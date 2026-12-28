@@ -15,3 +15,4 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 
 - O instalador silencioso terminava com sucesso mesmo quando uma saída recusava o motor.
 - Uma instalação interrompida entre duas gravações no registro deixava um valor na saída de som.
+- O ícone da bandeja ficava fino demais, principalmente em 16 pixels.

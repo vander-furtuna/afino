@@ -26,17 +26,19 @@ Até 24 px, o ícone fica reto e mais grosso, para continuar legível. A partir 
 | `icon/afino-aurora.ico` | Programas e atalhos. O mesmo arquivo está em `src/windows/afino.ico` |
 | `icon/afino-aurora-16.png` a `-256.png` | Tamanhos soltos: 16, 20, 24, 32, 40, 48, 64, 128 e 256 |
 | `icon/afino-aurora.svg` e `afino-aurora-small.svg` | Vetores, o normal e o de tamanho pequeno |
-| `icon/icone.py` | Gera tudo. Precisa de `resvg_py` e `Pillow` |
+| `icon/icon.py` | Gera tudo. Precisa de `resvg_py` e `Pillow` |
 
 Não use desfoque de SVG no ícone: alguns programas desenham quadrados no lugar da sombra. O script usa contornos finos empilhados.
 
 ## Ícone da bandeja [Proposta]
 
-O mesmo diapasão, em traço. Numa caixa de 20 × 20:
+O mesmo diapasão, em traço de 2,8 numa caixa de 20 × 20:
 
 ```text
-M5.5 2.5v5.5a4.5 4.5 0 0 0 9 0V2.5M10 12.5V17.5
+M5.5 2.4v5.6a4.5 4.5 0 0 0 9 0V2.4M10 12.5V17.7
 ```
+
+O código arredonda a espessura e a posição das hastes para pixels inteiros, com no mínimo 2 pixels. Sem isso, a haste cai entre dois pixels e parece fina e apagada. O primeiro traço, de 1,7, ficou fino demais no PC de Vander.
 
 | Estado | Desenho |
 | --- | --- |

@@ -2,6 +2,7 @@
 #pragma once
 #include <windows.h>
 #include <algorithm>
+#include <cmath>
 using std::min;
 using std::max;
 #include <objidl.h>
@@ -87,23 +88,27 @@ inline HICON trayIcon(IconState state, int size) {
         Graphics g(&picture);
         g.SetSmoothingMode(SmoothingModeAntiAlias);
         g.SetPixelOffsetMode(PixelOffsetModeHalf);
-        const float s = size / 20.0f, w = max(1.5f, 1.7f * s);
+        // whole pixels keep the prongs solid; a stroke that falls between two pixels looks thin and pale
+        const float s = size / 20.0f, w = max(2.0f, std::round(2.8f * s)), half = w / 2, middle = size / 2.0f;
+        const float side = std::round(4.5f * s - half) + half, top = std::round(2.4f * s - half) + half, bend = 8 * s;
         Pen pen(solid(ink), w);
         pen.SetStartCap(LineCapRound);
         pen.SetEndCap(LineCapRound);
         pen.SetLineJoin(LineJoinRound);
         GraphicsPath fork;
-        fork.AddLine(5.5f * s, 2.3f * s, 5.5f * s, 8 * s);
-        fork.AddArc(5.5f * s, 3.5f * s, 9 * s, 9 * s, 180, -180);
-        fork.AddLine(14.5f * s, 8 * s, 14.5f * s, 2.3f * s);
+        fork.AddLine(middle - side, top, middle - side, bend);
+        fork.AddArc(middle - side, bend - side, 2 * side, 2 * side, 180, -180);
+        fork.AddLine(middle + side, bend, middle + side, top);
         g.DrawPath(&pen, &fork);
-        g.DrawLine(&pen, 10 * s, 12.5f * s, 10 * s, 17.7f * s);
+        g.DrawLine(&pen, middle, bend + side, middle, 17.7f * s);
         if (state == IconState::Off) {
             // a gap around the slash keeps it readable at 16 pixels
-            Pen gap(Color(0, 0, 0, 0), w * 2.6f);
+            const float slash = max(1.5f, 2 * s);
+            Pen gap(Color(0, 0, 0, 0), slash + 2 * s);
             g.SetCompositingMode(CompositingModeSourceCopy);
             g.DrawLine(&gap, 2.5f * s, 17.5f * s, 17.5f * s, 2.5f * s);
             g.SetCompositingMode(CompositingModeSourceOver);
+            pen.SetWidth(slash);
             g.DrawLine(&pen, 2.8f * s, 17.2f * s, 17.2f * s, 2.8f * s);
         } else if (state == IconState::Repair) {
             const float d = 10.5f * s, x = size - d, y = size - d;
