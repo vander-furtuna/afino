@@ -1,8 +1,12 @@
 // audio effect loaded by the windows audio service
 #include "apo.h"
 #include "filtros.h"
-#include "prova.h"
+#include "ligacao.h"
+#include <mmdeviceapi.h>
+#include <propsys.h>
+#include <propidl.h>
 #include <atomic>
+#include <cstddef>
 #include <new>
 
 namespace {
@@ -10,6 +14,30 @@ namespace {
 std::atomic<long> g_objects{0};
 
 bool sameGuid(REFGUID a, REFGUID b) { return memcmp(&a, &b, sizeof(GUID)) == 0; }
+
+// windows starts every version of this structure the same way
+struct InitStart {
+    UINT32 size;
+    CLSID clsid;
+    IPropertyStore* endpoint;
+};
+static_assert(offsetof(InitStart, endpoint) == 24);
+const PROPERTYKEY kEndpointGuid = {{0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 4};
+
+// which output this copy of the engine is playing on
+std::wstring outputName(UINT32 size, const BYTE* data) {
+    std::wstring name;
+    if (data && size >= sizeof(InitStart)) {
+        const auto* start = reinterpret_cast<const InitStart*>(data);
+        PROPVARIANT v;
+        PropVariantInit(&v);
+        if (start->size == size && sameGuid(start->clsid, CLSID_Motor) && start->endpoint && SUCCEEDED(start->endpoint->GetValue(kEndpointGuid, &v)) && v.vt == VT_LPWSTR && v.pwszVal) name = v.pwszVal;
+        PropVariantClear(&v);
+    }
+    if (name.empty() || name.size() > 64 || name.find(L'\\') != std::wstring::npos) return L"GERAL";
+    CharUpperBuffW(name.data(), static_cast<DWORD>(name.size()));
+    return name;
+}
 
 // the engine only takes 32-bit float, from 1 to 8 channels
 bool readFormat(IAudioMediaType* type, UINT32& channels, double& rate) {
@@ -22,7 +50,7 @@ bool readFormat(IAudioMediaType* type, UINT32& channels, double& rate) {
     } else if (f->wFormatTag != WAVE_FORMAT_IEEE_FLOAT) {
         return false;
     }
-    if (f->nChannels < 1 || f->nChannels > motor::kMaxChannels) return false;
+    if (f->nChannels < 1 || f->nChannels > static_cast<WORD>(afino::kMaxChannels)) return false;
     if (f->nSamplesPerSec < 8000 || f->nSamplesPerSec > 384000) return false;
     channels = f->nChannels;
     rate = f->nSamplesPerSec;
@@ -46,7 +74,7 @@ public:
 
     HRESULT STDMETHODCALLTYPE Reset() override {
         if (locked_) return S_OK;
-        eq_.reset();
+        engine_.reset();
         return S_OK;
     }
 
@@ -66,7 +94,7 @@ public:
         p.flags = 15;  // in place, and same rate, channels and bits on both sides
         lstrcpynW(p.friendlyName, kEffectName, 256);
         p.majorVersion = 0;
-        p.minorVersion = 2;
+        p.minorVersion = 3;
         p.minInput = p.maxInput = p.minOutput = p.maxOutput = 1;
         p.maxInstances = 0xffffffff;
         p.numInterfaces = 1;
@@ -78,10 +106,10 @@ public:
         if (initialized_) return kApoAlreadyInitialized;
         if ((size && !data) || (!size && data)) return E_INVALIDARG;
         initialized_ = true;
-        proof_.open(true);
-        if (Proof* p = proof_.get()) {
-            p->version = 2;
-            ++p->created;
+        output_ = outputName(size, data);
+        if (link_.open(output_)) {
+            link_->version = 3;
+            ++link_->created;
         }
         return S_OK;
     }
@@ -114,9 +142,16 @@ public:
         if (inChannels != outChannels || inRate != outRate) return kApoFormatNotSupported;
         channels_ = inChannels;
         maxFrames_ = out[0]->maxFrameCount;
-        eq_.prepare(inRate, inChannels);
-        proof_.open(true);
-        if (Proof* p = proof_.get()) {
+        // the newest settings come from the tool; after a restart, from the registry
+        afino::Settings s;
+        link_.open(output_);
+        seen_ = 0;
+        if (!link_.get() || !link_->settings.read(s, seen_)) loadSettings(output_, s);
+        engine_.prepare(inRate, inChannels, s);
+        LARGE_INTEGER f;
+        QueryPerformanceFrequency(&f);
+        ticksPerSecond_ = f.QuadPart;
+        if (Shared* p = link_.get()) {
             p->rate = static_cast<UINT32>(inRate);
             p->channels = inChannels;
             ++p->prepared;
@@ -142,15 +177,28 @@ public:
             return;
         }
         const bool quiet = in[0]->flags == kBufferSilent;
+        Shared* shared = link_.get();
+        if (shared) {
+            afino::Settings s;
+            if (shared->settings.read(s, seen_)) engine_.change(s);
+        }
         const float* input = quiet ? nullptr : reinterpret_cast<const float*>(in[0]->buffer);
-        const double before = energy(input, frames);
-        eq_.process(input, output, frames, !proof_.get() || !proof_.get()->original);
-        if (Proof* p = proof_.get()) {
+        const double before = shared ? energy(input, frames) : 0;
+        LARGE_INTEGER start, end;
+        QueryPerformanceCounter(&start);
+        engine_.process(input, output, frames);
+        QueryPerformanceCounter(&end);
+        if (Shared* p = shared) {
+            const uint64_t ticks = end.QuadPart - start.QuadPart;
+            p->busyTicks.fetch_add(ticks, std::memory_order_relaxed);
+            const auto micros = static_cast<uint32_t>(ticks * 1000000 / ticksPerSecond_);
+            if (micros > p->slowestMicros.load(std::memory_order_relaxed)) p->slowestMicros.store(micros, std::memory_order_relaxed);
+            p->lowestGainMilli.store(static_cast<uint32_t>(engine_.lowestGain() * 1000), std::memory_order_relaxed);
             p->frames.fetch_add(frames, std::memory_order_relaxed);
             p->inputEnergy.store(p->inputEnergy.load(std::memory_order_relaxed) + before, std::memory_order_relaxed);
             p->outputEnergy.store(p->outputEnergy.load(std::memory_order_relaxed) + energy(output, frames), std::memory_order_relaxed);
         }
-        out[0]->flags = quiet && eq_.silent() ? kBufferSilent : kBufferValid;
+        out[0]->flags = quiet && engine_.silent() ? kBufferSilent : kBufferValid;
     }
 
     UINT32 STDMETHODCALLTYPE CalcInputFrames(UINT32 frames) override { return frames; }
@@ -189,7 +237,7 @@ private:
     }
 
     void noteRefusal(IAudioMediaType* type) {
-        Proof* p = proof_.get();
+        Shared* p = link_.get();
         const WAVEFORMATEX* f = type ? type->GetAudioFormat() : nullptr;
         if (!p) return;
         ++p->refused;
@@ -218,8 +266,11 @@ private:
 
     Inner inner_;
     IUnknown* outer_;
-    motor::Muffler eq_;
-    ProofLink proof_;
+    afino::Engine engine_;
+    Link link_;
+    std::wstring output_ = L"GERAL";
+    uint64_t ticksPerSecond_ = 1;
+    uint32_t seen_ = 0;
     UINT32 channels_ = 0, maxFrames_ = 0;
     bool initialized_ = false, locked_ = false;
 };

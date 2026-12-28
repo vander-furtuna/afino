@@ -5,6 +5,6 @@ cd "$(dirname "$0")/src"
 ZIG="python3 -m ziglang"
 FLAGS="-target x86_64-windows-gnu -std=c++20 -O2 -Wall -Wextra -fno-exceptions -fno-rtti -static -s"
 mkdir -p ../bin
-$ZIG c++ $FLAGS -shared motor.cpp motor.def -o ../bin/motor.dll -lole32 -ladvapi32
-$ZIG c++ $FLAGS -municode prototipo.cpp -o ../bin/prototipo.exe -lole32 -ladvapi32 -lpsapi
+$ZIG c++ $FLAGS -shared motor.cpp motor.def -o ../bin/motor.dll -lole32 -ladvapi32 -luser32
+$ZIG c++ $FLAGS -municode afino.cpp -o ../bin/afino.exe -lole32 -ladvapi32 -lpsapi -luser32
 rm -f ../bin/*.lib ../bin/*.pdb

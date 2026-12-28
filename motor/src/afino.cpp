@@ -1,10 +1,11 @@
-// command line tool for the engine prototype: test, install, measure and remove
+// command line tool for the engine: test, install, measure and remove
 #include "apo.h"
-#include "filtros.h"
-#include "prova.h"
+#include "presets.h"
+#include "ligacao.h"
 #include <mmdeviceapi.h>
 #include <audioclient.h>
 #include <conio.h>
+#include <propsys.h>
 #include <propidl.h>
 #include <psapi.h>
 #include <tlhelp32.h>
@@ -20,7 +21,7 @@ using std::wstring;
 constexpr wchar_t kRender[] = L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Render";
 constexpr wchar_t kAudio[] = L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Audio";
 constexpr wchar_t kProtected[] = L"DisableProtectedAudioDG";
-constexpr wchar_t kState[] = L"SOFTWARE\\EqualizadorPrototipo";
+constexpr wchar_t kOldState[] = L"SOFTWARE\\EqualizadorPrototipo";
 constexpr wchar_t kFx[] = L"{d04e05a6-594b-4fb6-a80d-01af5eed7d1d},";
 constexpr wchar_t kModes[] = L"{d3993a3f-99c2-4402-b5ec-a92a0367664b},";
 // places where windows takes effects: end of the output, mix of the programs, each program
@@ -101,6 +102,10 @@ struct Key {
     }
 };
 
+wstring upper(wstring s) {
+    CharUpperBuffW(s.data(), static_cast<DWORD>(s.size()));
+    return s;
+}
 bool sameText(const wstring& a, const wstring& b) { return _wcsicmp(a.c_str(), b.c_str()) == 0; }
 bool contains(const std::vector<wstring>& list, const wstring& s) {
     for (const auto& x : list) if (sameText(x, s)) return true;
@@ -110,7 +115,7 @@ bool contains(const std::vector<wstring>& list, const wstring& s) {
 wstring installFolder() {
     wchar_t p[MAX_PATH];
     const DWORD n = GetEnvironmentVariableW(L"ProgramW6432", p, MAX_PATH);
-    return (n && n < MAX_PATH ? wstring(p) : wstring(L"C:\\Program Files")) + L"\\EqualizadorPrototipo";
+    return (n && n < MAX_PATH ? wstring(p) : wstring(L"C:\\Program Files")) + L"\\Afino teste";
 }
 wstring toolFolder() {
     wchar_t p[MAX_PATH];
@@ -277,20 +282,20 @@ const char* slotText(Slot s) {
     switch (s) {
         case Slot::Single: return "pode receber o motor";
         case Slot::List: return "pode receber o motor, junto dos efeitos do fabricante";
-        case Slot::OldEffects: return "nao mexer: usa efeitos antigos do fabricante, que sairiam";
-        case Slot::Busy: return "nao mexer: o fabricante ja usa todas as etapas";
+        case Slot::OldEffects: return "não mexer: usa efeitos antigos do fabricante, que sairiam";
+        case Slot::Busy: return "não mexer: o fabricante já usa todas as etapas";
         default: return "motor instalado aqui";
     }
 }
 
 int list() {
     const auto all = outputs();
-    if (all.empty()) { puts("Nenhuma saida de som ativa."); return 1; }
+    if (all.empty()) { puts("Nenhuma saída de som ativa."); return 1; }
     for (size_t i = 0; i < all.size(); ++i) {
-        printf("%zu. %s%s\n   %s\n", i + 1, utf8(all[i].name).c_str(), all[i].isDefault ? "  (padrao)" : "", slotText(bestSlot(all[i].guid)));
+        printf("%zu. %s%s\n   %s\n", i + 1, utf8(all[i].name).c_str(), all[i].isDefault ? "  (padrão)" : "", slotText(bestSlot(all[i].guid)));
         Key k;
         DWORD v = 0;
-        if (k.read(fxPath(all[i].guid)) && k.number(kSysFxOff, v) && v) puts("   Atencao: os aprimoramentos de audio desta saida estao desligados no Windows.");
+        if (k.read(fxPath(all[i].guid)) && k.number(kSysFxOff, v) && v) puts("   Atenção: os aprimoramentos de áudio desta saída estão desligados no Windows.");
     }
     return 0;
 }
@@ -352,22 +357,22 @@ bool anotherEffectNeedsSwitch() {
 // true when nothing of ours is left
 bool cleanUp() {
     bool ok = detachAll();
-    if (!ok) puts("Nao consegui soltar o motor de todas as saidas.");
+    if (!ok) puts("Não consegui soltar o motor de todas as saídas.");
     Key state;
     DWORD before = 0;
     if (state.read(kState) && state.number(L"ProtecaoAntes", before) && before != 1) {
         if (anotherEffectNeedsSwitch()) {
-            puts("O Equalizer APO tambem usa a chave DisableProtectedAudioDG, entao ela ficou ligada.");
+            puts("O Equalizer APO também usa a chave DisableProtectedAudioDG, então ela ficou ligada.");
         } else {
             Key audio;
             LSTATUS e = audio.write(kAudio);
             if (e == ERROR_SUCCESS) e = before == 2 ? RegDeleteValueW(audio.h, kProtected) : audio.setNumber(kProtected, before);
-            if (e != ERROR_SUCCESS && e != ERROR_FILE_NOT_FOUND) { ok = false; puts("Nao consegui religar a protecao de audio do Windows."); }
+            if (e != ERROR_SUCCESS && e != ERROR_FILE_NOT_FOUND) { ok = false; puts("Não consegui religar a proteção de áudio do Windows."); }
         }
     }
     state.close();
     const LSTATUS a = RegDeleteTreeW(HKEY_LOCAL_MACHINE, kClassKey.c_str()), b = RegDeleteTreeW(HKEY_LOCAL_MACHINE, kApoKey.c_str());
-    if ((a != ERROR_SUCCESS && a != ERROR_FILE_NOT_FOUND) || (b != ERROR_SUCCESS && b != ERROR_FILE_NOT_FOUND)) { ok = false; puts("Nao consegui apagar o registro do efeito."); }
+    if ((a != ERROR_SUCCESS && a != ERROR_FILE_NOT_FOUND) || (b != ERROR_SUCCESS && b != ERROR_FILE_NOT_FOUND)) { ok = false; puts("Não consegui apagar o registro do efeito."); }
     const wstring dll = installFolder() + L"\\motor.dll";
     bool gone = false;
     for (int i = 0; i < 50 && !gone; ++i) {
@@ -389,7 +394,7 @@ bool registerEffect(const wstring& dll) {
     bool ok = c.write(kClassKey) == ERROR_SUCCESS && c.setText(L"", kEffectName) == ERROR_SUCCESS;
     ok = ok && p.write(kClassKey + L"\\InprocServer32") == ERROR_SUCCESS && p.setText(L"", dll) == ERROR_SUCCESS && p.setText(L"ThreadingModel", L"Both") == ERROR_SUCCESS;
     ok = ok && a.write(kApoKey) == ERROR_SUCCESS && a.setText(L"FriendlyName", kEffectName) == ERROR_SUCCESS && a.setText(L"Copyright", L"") == ERROR_SUCCESS;
-    const struct { const wchar_t* name; DWORD v; } numbers[] = {{L"MajorVersion", 0}, {L"MinorVersion", 2}, {L"Flags", 15}, {L"MinInputConnections", 1}, {L"MaxInputConnections", 1},
+    const struct { const wchar_t* name; DWORD v; } numbers[] = {{L"MajorVersion", 0}, {L"MinorVersion", 3}, {L"Flags", 15}, {L"MinInputConnections", 1}, {L"MaxInputConnections", 1},
         {L"MinOutputConnections", 1}, {L"MaxOutputConnections", 1}, {L"MaxInstances", 0xffffffff}, {L"NumAPOInterfaces", 1}};
     for (const auto& n : numbers) ok = ok && a.setNumber(n.name, n.v) == ERROR_SUCCESS;
     return ok && a.setText(L"APOInterface0", L"{FD7F2B29-24D0-4B5C-B177-592C39F9CA10}") == ERROR_SUCCESS;
@@ -489,24 +494,25 @@ bool playSilence(const wstring& guid) {
     return ok;
 }
 
-const char* stageText(int stage) { return stage == 7 ? "final da saida" : stage == 6 ? "mistura dos programas" : "cada programa"; }
+const char* stageText(int stage) { return stage == 7 ? "final da saída" : stage == 6 ? "mistura dos programas" : "cada programa"; }
 
 int install(int number) {
     const auto all = outputs();
-    if (number < 1 || number > static_cast<int>(all.size())) { puts("Escolha um numero da lista. Veja com: prototipo listar"); return 1; }
-    Key existing;
-    if (existing.read(kState)) { puts("O prototipo ja esta instalado. Remova antes com: prototipo remover"); return 1; }
+    if (number < 1 || number > static_cast<int>(all.size())) { puts("Escolha um número da lista. Veja com: afino listar"); return 1; }
+    Key existing, old;
+    if (existing.read(kState)) { puts("O motor já está instalado. Remova antes com: afino remover"); return 1; }
+    if (old.read(kOldState)) { puts("A versão anterior ainda está instalada. Na pasta dela, rode antes: prototipo remover"); return 1; }
     const Output& o = all[number - 1];
     const Slot best = bestSlot(o.guid);
     if (best != Slot::Single && best != Slot::List) { printf("%s: %s\n", utf8(o.name).c_str(), slotText(best)); return 1; }
-    printf("Saida: %s\n\nIsto vai:\n - parar o som algumas vezes, por ate um minuto no total\n - desligar uma protecao de audio do Windows (DisableProtectedAudioDG)\n   Programas com som protegido podem ficar sem som ate voce remover\n - colocar o motor nesta saida e conferir se o Windows usa ele\n - deixar o som abafado, sem agudos e um pouco mais baixo\n\nPara desfazer tudo: prototipo remover\n\nDigite SIM para continuar: ", utf8(o.name).c_str());
+    printf("Saída: %s\n\nIsto vai:\n - parar o som algumas vezes, por até um minuto no total\n - desligar uma proteção de áudio do Windows (DisableProtectedAudioDG)\n   Programas com som protegido podem ficar sem som até você remover\n - colocar o motor nesta saída e conferir se o Windows usa ele\n\nPara desfazer tudo: afino remover\n\nDigite SIM para continuar: ", utf8(o.name).c_str());
     char answer[16] = {};
     if (!fgets(answer, sizeof answer, stdin) || (strcmp(answer, "SIM\n") && strcmp(answer, "SIM\r\n"))) { puts("Nada foi alterado."); return 1; }
 
     AudioServices services;
     if (!services.stop()) {
         services.start();
-        puts("Nao consegui parar o servico de som. Nada foi alterado.");
+        puts("Não consegui parar o serviço de som. Nada foi alterado.");
         return 1;
     }
     const wstring dll = installFolder() + L"\\motor.dll";
@@ -522,9 +528,12 @@ int install(int number) {
         ok = ok && registerEffect(dll) && audio.setNumber(kProtected, 1) == ERROR_SUCCESS;
     }
     enablePrivilege(L"SeDebugPrivilege");
-    ProofLink link;
-    link.open(true);
-    const Proof* proof = link.get();
+    Link own, general;
+    own.open(upper(o.guid));
+    general.open(L"GERAL");
+    const auto total = [&](auto member) {
+        return (own.get() ? (own.get()->*member).load() : 0) + (general.get() ? (general.get()->*member).load() : 0);
+    };
     int working = 0;
     for (int stage : kStages) {
         if (!ok || working) break;
@@ -532,8 +541,8 @@ int install(int number) {
         if (slot != Slot::Single && slot != Slot::List) { printf("\nEtapa \"%s\": ocupada pelo fabricante\n", stageText(stage)); continue; }
         printf("\nEtapa \"%s\": ", stageText(stage));
         fflush(stdout);
-        const UINT64 frames = proof ? proof->frames.load() : 0;
-        const UINT32 created = proof ? proof->created.load() : 0, prepared = proof ? proof->prepared.load() : 0, refused = proof ? proof->refused.load() : 0;
+        const uint64_t frames = total(&Shared::frames);
+        const uint32_t created = total(&Shared::created), prepared = total(&Shared::prepared), refused = total(&Shared::refused);
         ok = attach(o.guid, slot, stage) && services.start();
         if (!ok) { puts("falhou ao configurar"); break; }
         bool played = false;
@@ -543,10 +552,10 @@ int install(int number) {
         }
         const DWORD pid = audioProcess();
         const int loaded = pid ? engineLoaded(pid) : -1;
-        const bool used = proof ? proof->frames != frames : loaded == 1;
-        printf("%s\n", used ? "o Windows usou o motor" : "o Windows nao usou o motor");
-        printf("  som de teste: %s, DLL no audiodg: %s", played ? "tocou" : "nao tocou", loaded == 1 ? "sim" : loaded == 0 ? "nao" : "nao deu para ver");
-        if (proof) printf(", criado: %u, preparado: %u, recusado: %u", proof->created - created, proof->prepared - prepared, proof->refused - refused);
+        const bool used = own.get() || general.get() ? total(&Shared::frames) != frames : loaded == 1;
+        printf("%s\n", used ? "o Windows usou o motor" : "o Windows não usou o motor");
+        printf("  som de teste: %s, DLL no audiodg: %s", played ? "tocou" : "não tocou", loaded == 1 ? "sim" : loaded == 0 ? "não" : "não deu para ver");
+        printf(", criado: %u, preparado: %u, recusado: %u", total(&Shared::created) - created, total(&Shared::prepared) - prepared, total(&Shared::refused) - refused);
         puts("");
         if (used) { working = stage; break; }
         if (!services.stop() || !detachAll()) { ok = false; break; }
@@ -557,21 +566,21 @@ int install(int number) {
         services.stop();
         const bool clean = cleanUp();
         const bool back = services.start();
-        puts(clean ? "Tudo voltou ao que era." : "Rode: prototipo remover");
-        if (!back) puts("O servico de som nao voltou. Reinicie o computador.");
+        puts(clean ? "Tudo voltou ao que era." : "Rode: afino remover");
+        if (!back) puts("O serviço de som não voltou. Reinicie o computador.");
         return 1;
     }
-    puts("\nInstalado. Toque uma musica: o som deve ficar abafado, sem agudos.\nPara ligar e desligar o efeito: prototipo comparar");
+    puts("\nInstalado, no preset Plano: o som não muda até você escolher outro.\nPara ouvir os presets: afino ouvir");
     return 0;
 }
 
 int removeAll() {
     AudioServices services;
-    if (!services.stop()) { services.start(); puts("Nao consegui parar o servico de som. Nada foi alterado."); return 1; }
+    if (!services.stop()) { services.start(); puts("Não consegui parar o serviço de som. Nada foi alterado."); return 1; }
     const bool ok = cleanUp();
     const bool back = services.start();
-    puts(ok ? "Removido. Nenhum arquivo ou chave do prototipo ficou." : "A remocao ficou incompleta. Rode o mesmo comando de novo.");
-    if (!back) puts("O servico de som nao voltou sozinho. Reinicie o computador.");
+    puts(ok ? "Removido. Nenhum arquivo ou chave do motor ficou." : "A remoção ficou incompleta. Rode o mesmo comando de novo.");
+    if (!back) puts("O serviço de som não voltou sozinho. Reinicie o computador.");
     return ok && back ? 0 : 1;
 }
 
@@ -592,155 +601,268 @@ struct TestFormat final : IAudioMediaType {
     HRESULT STDMETHODCALLTYPE GetUncompressedAudioFormat(UncompressedAudioFormat*) override { return E_NOTIMPL; }
 };
 
-double expectedDb(double rate, double hz) {
-    double db = 20 * std::log10(motor::Muffler::kGain);
-    for (double q : {motor::Muffler::kQ1, motor::Muffler::kQ2}) {
-        const motor::Coefficients k = motor::lowPass(rate, motor::Muffler::kHz, q);
-        const double w = 2 * 3.14159265358979323846 * hz / rate;
-        const auto mag = [&](double a, double b, double c) {
-            const double re = a + b * std::cos(w) + c * std::cos(2 * w), im = b * std::sin(w) + c * std::sin(2 * w);
-            return re * re + im * im;
-        };
-        db += 10 * std::log10(mag(k.b0, k.b1, k.b2) / mag(1, k.a1, k.a2));
+// stands in for the output that windows describes to the engine
+struct TestOutput final : IPropertyStore {
+    wstring name;
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID, void**) override { return E_NOINTERFACE; }
+    ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+    ULONG STDMETHODCALLTYPE Release() override { return 1; }
+    HRESULT STDMETHODCALLTYPE GetCount(DWORD*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE GetAt(DWORD, PROPERTYKEY*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE GetValue(REFPROPERTYKEY, PROPVARIANT* v) override {
+        v->pwszVal = static_cast<LPWSTR>(CoTaskMemAlloc((name.size() + 1) * 2));
+        if (!v->pwszVal) return E_OUTOFMEMORY;
+        memcpy(v->pwszVal, name.c_str(), (name.size() + 1) * 2);
+        v->vt = VT_LPWSTR;
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE SetValue(REFPROPERTYKEY, REFPROPVARIANT) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE Commit() override { return E_NOTIMPL; }
+};
+
+double expectedDb(const afino::Settings& s, double hz, double rate) {
+    double db = s.preDb;
+    for (uint32_t i = 0; i < s.count; ++i) {
+        afino::Band b = s.bands[i];
+        if (afino::fit(b, rate)) db += afino::responseDb(afino::design(b, rate), hz, rate);
     }
     return db;
 }
 
 int test() {
     HMODULE dll = LoadLibraryW((toolFolder() + L"\\motor.dll").c_str());
-    if (!dll) { puts("FALHOU: motor.dll nao abriu. Ela precisa estar na mesma pasta."); return 1; }
+    if (!dll) { puts("FALHOU: motor.dll não abriu. Ela precisa estar na mesma pasta."); return 1; }
     using Get = HRESULT(STDMETHODCALLTYPE*)(REFCLSID, REFIID, void**);
     auto get = reinterpret_cast<Get>(reinterpret_cast<void*>(GetProcAddress(dll, "DllGetClassObject")));
     IClassFactory* factory = nullptr;
-    if (!get || FAILED(get(CLSID_Motor, kIidClassFactory, reinterpret_cast<void**>(&factory)))) { puts("FALHOU: o motor nao respondeu."); return 1; }
+    if (!get || FAILED(get(CLSID_Motor, kIidClassFactory, reinterpret_cast<void**>(&factory)))) { puts("FALHOU: o motor não respondeu."); return 1; }
+    TestOutput output;
+    output.name = L"TESTE-" + std::to_wstring(GetCurrentProcessId());
+    Link link;
+    if (!link.open(output.name)) { puts("FALHOU: sem memória compartilhada."); return 1; }
+    struct { UINT32 size; CLSID clsid; IPropertyStore* endpoint; void* rest[8]; } start{sizeof start, CLSID_Motor, &output, {}};
+    static_assert(offsetof(decltype(start), endpoint) == 24);
     double worst = 0;
     int runs = 0;
-    for (DWORD rate : {44100u, 48000u, 96000u, 192000u}) {
-        for (WORD channels : {WORD{1}, WORD{2}, WORD{6}, WORD{8}}) {
-            for (double hz : {20.0, 50.0, 105.0, 300.0, 500.0, 1000.0, 2000.0}) {
-                IAudioProcessingObject* apo = nullptr;
-                IAudioProcessingObjectConfiguration* config = nullptr;
-                IAudioProcessingObjectRT* rt = nullptr;
-                IAudioSystemEffects* effects = nullptr;
-                IAudioMediaType* supported = nullptr;
-                TestFormat format(rate, channels);
-                if (FAILED(factory->CreateInstance(nullptr, kIidApo, reinterpret_cast<void**>(&apo))) || FAILED(apo->QueryInterface(kIidApoConfig, reinterpret_cast<void**>(&config))) ||
-                    FAILED(apo->QueryInterface(kIidApoRt, reinterpret_cast<void**>(&rt))) || FAILED(apo->QueryInterface(kIidEffects, reinterpret_cast<void**>(&effects))) ||
-                    FAILED(apo->Initialize(0, nullptr)) || apo->IsInputFormatSupported(nullptr, &format, &supported) != S_OK) { puts("FALHOU: o motor recusou a preparacao."); return 1; }
-                const UINT32 block = rate / 100, total = rate;
-                std::vector<float> buffer(block * channels);
-                ApoConnectionDescriptor d{0, reinterpret_cast<UINT_PTR>(buffer.data()), block, &format, 0};
-                ApoConnectionDescriptor* pd = &d;
-                if (FAILED(config->LockForProcess(1, &pd, 1, &pd))) { puts("FALHOU: o motor recusou o formato."); return 1; }
+    for (DWORD rate : {44100u, 48000u, 96000u}) {
+        TestFormat format(rate, 2);
+        const UINT32 block = rate / 100;
+        std::vector<float> buffer(block * 2);
+        IAudioProcessingObject* apo = nullptr;
+        IAudioProcessingObjectConfiguration* config = nullptr;
+        IAudioProcessingObjectRT* rt = nullptr;
+        IAudioMediaType* supported = nullptr;
+        ApoConnectionDescriptor d{0, reinterpret_cast<UINT_PTR>(buffer.data()), block, &format, 0};
+        ApoConnectionDescriptor* pd = &d;
+        if (FAILED(factory->CreateInstance(nullptr, kIidApo, reinterpret_cast<void**>(&apo))) || FAILED(apo->QueryInterface(kIidApoConfig, reinterpret_cast<void**>(&config))) ||
+            FAILED(apo->QueryInterface(kIidApoRt, reinterpret_cast<void**>(&rt))) || FAILED(apo->Initialize(sizeof start, reinterpret_cast<BYTE*>(&start))) ||
+            apo->IsInputFormatSupported(nullptr, &format, &supported) != S_OK || FAILED(config->LockForProcess(1, &pd, 1, &pd))) { puts("FALHOU: o motor recusou a preparação."); return 1; }
+        // the presets change while the engine plays, as they will in the app
+        for (const auto& preset : afino::factoryPresets()) {
+            const afino::Settings s = afino::build(preset.bands, {});
+            link->settings.write(s);
+            for (double hz : {30.0, 105.0, 1000.0, 8000.0}) {
                 double re = 0, im = 0;
+                const UINT32 total = block * 40;
                 for (UINT32 at = 0; at < total; at += block) {
-                    for (UINT32 i = 0; i < block; ++i)
-                        for (WORD c = 0; c < channels; ++c) buffer[i * channels + c] = static_cast<float>(0.5 * std::sin(2 * 3.14159265358979323846 * hz * (at + i) / rate));
+                    for (UINT32 i = 0; i < block; ++i) buffer[i * 2] = buffer[i * 2 + 1] = static_cast<float>(0.25 * std::sin(2 * 3.14159265358979323846 * hz * (at + i) / rate));
                     ApoConnectionProperty p{reinterpret_cast<UINT_PTR>(buffer.data()), block, kBufferValid, 0};
                     ApoConnectionProperty* pp = &p;
                     rt->APOProcess(1, &pp, 1, &pp);
                     if (at >= total / 2)
                         for (UINT32 i = 0; i < block; ++i) {
-                            const double w = 2 * 3.14159265358979323846 * hz * (at + i) / rate, v = buffer[i * channels + channels - 1];
-                            re += v * std::cos(w);
-                            im += v * std::sin(w);
+                            const double w = 2 * 3.14159265358979323846 * hz * (at + i) / rate;
+                            re += buffer[i * 2 + 1] * std::cos(w);
+                            im += buffer[i * 2 + 1] * std::sin(w);
                         }
                 }
-                const double level = 20 * std::log10(2 * std::sqrt(re * re + im * im) / (total / 2.0) / 0.5);
-                const double error = std::fabs(level - expectedDb(rate, hz));
+                const double error = std::fabs(20 * std::log10(2 * std::sqrt(re * re + im * im) / (total / 2.0) / 0.25) - expectedDb(s, hz, rate));
                 if (!(error <= worst)) worst = error;
                 ++runs;
-                config->UnlockForProcess();
-                effects->Release(); rt->Release(); config->Release(); apo->Release();
             }
         }
+        config->UnlockForProcess();
+        rt->Release(); config->Release(); apo->Release();
     }
     const bool ok = worst < 0.1;
-    printf("%s: %d combinacoes, maior erro de %.3f dB (limite 0,1).\nNada foi instalado.\n", ok ? "PASSOU" : "FALHOU", runs, worst);
+    printf("%s: 17 presets, %d medidas, maior erro de %.3f dB (limite 0,1).\nNada foi instalado.\n", ok ? "PASSOU" : "FALHOU", runs, worst);
     return ok ? 0 : 1;
 }
 
+// ---- the output that has the engine
+wstring installedOutput(int* stage = nullptr) {
+    Key state;
+    if (!state.read(kState)) return L"";
+    for (DWORD i = 0;; ++i) {
+        wchar_t name[256];
+        DWORD n = 256, type = 0;
+        if (RegEnumValueW(state.h, i, name, &n, nullptr, &type, nullptr, nullptr) != ERROR_SUCCESS) return L"";
+        DWORD flags = 0;
+        if (name[0] == L'{' && state.number(name, flags)) {
+            if (stage) *stage = flags >> 8;
+            return name;
+        }
+    }
+}
+
+// one door to the engine, whether or not windows told it which output it is on
+struct Remote {
+    wstring output = upper(installedOutput());
+    Link own, general;
+    bool open() { return !output.empty() && own.open(output) && general.open(L"GERAL"); }
+    Shared* active() const { return own->version || !general->version ? own.get() : general.get(); }
+    bool send(const afino::Settings& s) {
+        Key state;
+        if (state.write(kState) != ERROR_SUCCESS) return false;
+        std::vector<BYTE> bytes(sizeof s);
+        memcpy(bytes.data(), &s, sizeof s);
+        const bool ok = state.setRaw(L"Ajuste " + output, REG_BINARY, bytes) == ERROR_SUCCESS && state.setRaw(L"Ajuste GERAL", REG_BINARY, bytes) == ERROR_SUCCESS;
+        own->settings.write(s);
+        general->settings.write(s);
+        return ok;
+    }
+};
+
 // ---- memory, processor and proof
+double audioMemory(HANDLE p) {
+    PROCESS_MEMORY_COUNTERS_EX m{};
+    m.cb = sizeof m;
+    return GetProcessMemoryInfo(p, reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&m), sizeof m) ? m.PrivateUsage / 1048576.0 : 0;
+}
+
 int measure(int seconds) {
     enablePrivilege(L"SeDebugPrivilege");
     const DWORD pid = audioProcess();
     HANDLE p = pid ? OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ, FALSE, pid) : nullptr;
-    if (!p && pid) p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
-    if (!p) { puts("Toque uma musica antes de medir."); return 1; }
+    if (!p) { puts("Toque uma música antes de medir."); return 1; }
     const auto cpu = [&] {
         FILETIME a, b, k, u;
         GetProcessTimes(p, &a, &b, &k, &u);
         const auto n = [](FILETIME t) { return (static_cast<ULONGLONG>(t.dwHighDateTime) << 32) | t.dwLowDateTime; };
         return n(k) + n(u);
     };
-    ProofLink link;
-    link.open(true);
-    const Proof* proof = link.get();
-    const UINT64 frames0 = proof ? proof->frames.load() : 0;
-    const double in0 = proof ? proof->inputEnergy.load() : 0, out0 = proof ? proof->outputEnergy.load() : 0;
-    printf("Medindo por %d segundos, com a musica tocando...\n", seconds);
-    const ULONGLONG start = cpu();
-    Sleep(seconds * 1000);
-    const ULONGLONG used = cpu() - start;
-    PROCESS_MEMORY_COUNTERS_EX m{};
-    m.cb = sizeof m;
-    if (GetProcessMemoryInfo(p, reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&m), sizeof m)) printf("Memoria privada do audiodg: %.1f MB\n", m.PrivateUsage / 1048576.0);
-    else puts("O Windows nao deixou ler a memoria do audiodg.");
-    printf("Processador: %.2f%% de um nucleo\n", used / (seconds * 1e7) * 100);
+    Remote remote;
+    Shared* s = remote.open() ? remote.active() : nullptr;
+    LARGE_INTEGER frequency, t0, t1;
+    QueryPerformanceFrequency(&frequency);
+    const uint64_t frames0 = s ? s->frames.load() : 0, busy0 = s ? s->busyTicks.load() : 0;
+    const double in0 = s ? s->inputEnergy.load() : 0, out0 = s ? s->outputEnergy.load() : 0, memory0 = audioMemory(p);
+    if (s) s->slowestMicros = 0;
+    printf("Medindo por %d segundos. Deixe o som tocando.\n", seconds);
+    const ULONGLONG cpu0 = cpu();
+    QueryPerformanceCounter(&t0);
+    double highest = memory0;
+    DWORD exitCode = STILL_ACTIVE;
+    for (int i = 0; i < seconds && exitCode == STILL_ACTIVE; ++i) {
+        Sleep(1000);
+        highest = std::fmax(highest, audioMemory(p));
+        GetExitCodeProcess(p, &exitCode);
+        if (seconds > 30) printf("\r%d de %d s ", i + 1, seconds);
+    }
+    if (seconds > 30) printf("\r                  \r");
+    QueryPerformanceCounter(&t1);
+    const double elapsed = static_cast<double>(t1.QuadPart - t0.QuadPart) / frequency.QuadPart;
+    if (exitCode != STILL_ACTIVE) puts("ATENÇÃO: o serviço de som reiniciou no meio da medida.");
+    printf("Memória do audiodg: %.1f MB no início, %.1f MB no fim, %.1f MB no máximo\n", memory0, audioMemory(p), highest);
+    printf("Processador do audiodg: %.2f%% de um núcleo\n", (cpu() - cpu0) / (elapsed * 1e7) * 100);
     CloseHandle(p);
-    const int loaded = engineLoaded(pid);
-    printf("DLL no audiodg: %s\n", loaded == 1 ? "sim" : loaded == 0 ? "nao" : "nao deu para ver");
-    if (!proof) { puts("Nao consegui abrir a contagem do motor."); return 1; }
-    printf("Motor criado %u vezes, preparado %u, recusado %u\n", proof->created.load(), proof->prepared.load(), proof->refused.load());
-    if (proof->refused) printf("Ultimo formato recusado: tipo %u, %u bits\n", proof->refusedTag.load(), proof->refusedBits.load());
-    if (proof->rate) {
-        printf("Formato: %u Hz, %u canais\n", proof->rate.load(), proof->channels.load());
-        printf("Som que passou pelo motor: %.1f s de %d s\n", static_cast<double>(proof->frames - frames0) / proof->rate, seconds);
-        const double in = proof->inputEnergy - in0, out = proof->outputEnergy - out0;
-        if (in > 0 && out > 0) printf("Mudanca de volume feita pelo motor: %+.1f dB\n", 10 * std::log10(out / in));
-    }
+    if (!s) { puts("O motor não está instalado."); return 0; }
+    printf("Motor: DLL %s, criado %u, preparado %u, recusado %u\n", engineLoaded(audioProcess()) == 1 ? "carregada" : "não encontrada", s->created.load(), s->prepared.load(), s->refused.load());
+    if (s->refused) printf("Último formato recusado: tipo %u, %u bits\n", s->refusedTag.load(), s->refusedBits.load());
+    if (!s->rate) { puts("Nenhum som passou pelo motor ainda."); return 1; }
+    printf("Formato: %u Hz, %u canais, saída %s\n", s->rate.load(), s->channels.load(), s == remote.own.get() ? "reconhecida" : "não reconhecida");
+    printf("Som que passou pelo motor: %.1f s de %.1f s\n", static_cast<double>(s->frames - frames0) / s->rate, elapsed);
+    printf("Só o motor: %.3f%% de um núcleo, bloco mais lento de %.2f ms\n", static_cast<double>(s->busyTicks - busy0) / frequency.QuadPart / elapsed * 100, s->slowestMicros / 1000.0);
+    const double in = s->inputEnergy - in0, out = s->outputEnergy - out0;
+    if (in > 0 && out > 0) printf("Mudança de volume feita pelo motor: %+.1f dB\n", 10 * std::log10(out / in));
+    if (s->lowestGainMilli && s->lowestGainMilli < 1000) printf("Limitador: segurou até %.1f dB\n", 20 * std::log10(s->lowestGainMilli / 1000.0));
     return 0;
 }
 
-int compare() {
-    ProofLink link;
-    if (!link.open(true)) { puts("Nao consegui falar com o motor."); return 1; }
-    Proof* proof = link.get();
-    puts("Deixe a musica tocando.\nENTER troca entre abafado e original. S sai.\n");
-    for (;;) {
-        const UINT64 before = proof->frames;
-        Sleep(400);
-        printf("Agora: %s   %s\n", proof->original ? "ORIGINAL" : "ABAFADO ", proof->frames != before ? "(o motor esta recebendo som)" : "(o motor NAO esta recebendo som)");
-        const int key = _getwch();
-        if (key == L's' || key == L'S' || key == 3 || key == 27) break;
-        if (key == L'\r') proof->original = !proof->original;
-    }
-    proof->original = 0;
-    puts("Pronto. O efeito volta para abafado ate voce rodar: prototipo remover");
-    return 0;
-}
-
-// what windows has registered for the output that got the engine
 int showState() {
+    int stage = 0;
+    const wstring guid = installedOutput(&stage);
+    if (guid.empty()) { puts("O motor não está instalado."); return 1; }
     const int r = measure(5);
-    Key state;
-    if (!state.read(kState)) { puts("O prototipo nao esta instalado."); return r; }
-    for (const auto& o : outputs()) {
-        DWORD flags = 0;
-        if (!state.number(o.guid, flags)) continue;
-        printf("Saida: %s%s, etapa \"%s\"\n", utf8(o.name).c_str(), o.isDefault ? " (padrao)" : "", stageText(flags >> 8));
-        Key k;
-        if (!k.read(fxPath(o.guid))) continue;
+    for (const auto& o : outputs()) if (sameText(o.guid, guid)) printf("Saída: %s%s, etapa \"%s\"\n", utf8(o.name).c_str(), o.isDefault ? " (padrão)" : "", stageText(stage));
+    Key k;
+    if (k.read(fxPath(guid)))
         for (int n = 1; n <= 20; ++n)
             for (const auto& t : k.texts(fx(n))) printf("  %d: %s%s\n", n, utf8(t).c_str(), sameText(t, kClsidText) ? "  <- motor" : "");
-    }
     return r;
+}
+
+// ---- listening
+int listen() {
+    Remote remote;
+    if (!remote.open()) { puts("O motor não está instalado. Use antes: afino instalar NUMERO"); return 1; }
+    const auto& presets = afino::factoryPresets();
+    const int count = static_cast<int>(presets.size());
+    int chosen = 0;
+    afino::Mix mix;
+    bool on = true;
+    puts("Deixe a música tocando.\n\n"
+         "  cima e baixo         troca o preset\n"
+         "  esquerda e direita   força do preset\n"
+         "  1 2   graves    3 4   médios    5 6   agudos\n"
+         "  0                    volta força e tom ao normal\n"
+         "  ENTER                liga e desliga, para comparar\n"
+         "  S                    sai\n");
+    for (;;) {
+        const afino::Settings s = afino::build(presets[chosen].bands, mix, on);
+        if (!remote.send(s)) { puts("\nNão consegui guardar o ajuste."); return 1; }
+        const uint64_t before = remote.active()->frames;
+        printf("\r\x1b[K%2d. %s (%s)  força %.0f%%  graves %+.0f  médios %+.0f  agudos %+.0f  volume %.1f dB  %s", chosen + 1, presets[chosen].name, presets[chosen].use, mix.strength, mix.bass, mix.mid,
+               mix.treble, s.preDb, on ? "LIGADO" : "DESLIGADO");
+        fflush(stdout);
+        Sleep(150);
+        if (remote.active()->frames == before) printf("  [sem som no motor]");
+        fflush(stdout);
+        const auto step = [](float& v, float by, float low, float high) { v = std::fmin(high, std::fmax(low, v + by)); };
+        const int key = _getwch();
+        if (key == 0 || key == 0xE0) {
+            const int arrow = _getwch();
+            if (arrow == 72) chosen = (chosen + count - 1) % count;
+            if (arrow == 80) chosen = (chosen + 1) % count;
+            if (arrow == 75) step(mix.strength, -10, 0, 100);
+            if (arrow == 77) step(mix.strength, 10, 0, 100);
+        } else if (key == L'\r') on = !on;
+        else if (key == L'1') step(mix.bass, -1, -12, 12);
+        else if (key == L'2') step(mix.bass, 1, -12, 12);
+        else if (key == L'3') step(mix.mid, -1, -12, 12);
+        else if (key == L'4') step(mix.mid, 1, -12, 12);
+        else if (key == L'5') step(mix.treble, -1, -12, 12);
+        else if (key == L'6') step(mix.treble, 1, -12, 12);
+        else if (key == L'0') mix = {};
+        else if (key == L's' || key == L'S' || key == 3 || key == 27) break;
+    }
+    puts("\n\nO ajuste continua valendo.");
+    return 0;
+}
+
+int importFile(const wchar_t* path) {
+    Remote remote;
+    if (!remote.open()) { puts("O motor não está instalado. Use antes: afino instalar NUMERO"); return 1; }
+    FILE* f = _wfopen(path, L"rb");
+    if (!f) { puts("Não achei esse arquivo."); return 1; }
+    std::string text(65536, 0);
+    text.resize(fread(text.data(), 1, text.size(), f));
+    fclose(f);
+    const afino::Imported r = afino::parseText(text);
+    if (r.bands.empty()) { puts("Não achei nenhum filtro que eu entenda nesse arquivo."); return 1; }
+    afino::Settings s = afino::build(r.bands, {});
+    // the lower of the two volumes is the safe one
+    if (r.hasPre) s.preDb = std::fmin(s.preDb, r.preDb);
+    if (!remote.send(s)) { puts("Não consegui guardar o ajuste."); return 1; }
+    printf("Aplicado: %zu filtros, volume %.1f dB.\n", r.bands.size(), s.preDb);
+    if (r.skipped) printf("Linhas que não usei: %d\n", r.skipped);
+    return 0;
 }
 
 // ---- picture of everything the prototype touches, to compare before and after
 void dump(FILE* f, const wstring& path, int depth) {
     Key k;
-    if (!k.read(path)) { fprintf(f, "[%s] nao existe\n", utf8(path).c_str()); return; }
+    if (!k.read(path)) { fprintf(f, "[%s] não existe\n", utf8(path).c_str()); return; }
     fprintf(f, "[%s]\n", utf8(path).c_str());
     std::vector<wchar_t> name(16384);
     for (DWORD i = 0;; ++i) {
@@ -759,49 +881,71 @@ void dump(FILE* f, const wstring& path, int depth) {
 }
 int snapshot(const wchar_t* file) {
     FILE* f = _wfopen(file, L"wb");
-    if (!f) { puts("Nao consegui criar o arquivo."); return 1; }
+    if (!f) { puts("Não consegui criar o arquivo."); return 1; }
     dump(f, kAudio, 0);
     dump(f, kClassKey, 2);
     dump(f, kApoKey, 1);
     dump(f, kState, 1);
     Key root;
     if (root.read(kRender)) for (const auto& g : root.children()) dump(f, fxPath(g), 2);
-    fprintf(f, "pasta: %s\n", GetFileAttributesW(installFolder().c_str()) == INVALID_FILE_ATTRIBUTES ? "nao existe" : "existe");
+    fprintf(f, "pasta: %s\n", GetFileAttributesW(installFolder().c_str()) == INVALID_FILE_ATTRIBUTES ? "não existe" : "existe");
     fclose(f);
     puts("Foto salva.");
     return 0;
 }
 
 int help() {
-    puts("Prototipo do motor do equalizador\n\n"
-         "  prototipo testar              confere os filtros, sem instalar nada\n"
-         "  prototipo listar              mostra as saidas de som\n"
-         "  prototipo foto ARQUIVO        guarda o estado atual, para comparar depois\n"
-         "  prototipo instalar NUMERO     coloca o motor numa saida (administrador)\n"
-         "  prototipo estado              mostra se o Windows esta usando o motor (administrador)\n"
-         "  prototipo comparar            liga e desliga o efeito com a musica tocando (administrador)\n"
-         "  prototipo medir [SEGUNDOS]    memoria e processador do servico de som (administrador)\n"
-         "  prototipo remover             tira tudo (administrador)");
+    puts("Motor do Afino, versão de teste 3\n\n"
+         "  afino testar              confere os presets, sem instalar nada\n"
+         "  afino listar              mostra as saídas de som\n"
+         "  afino foto ARQUIVO        guarda o estado atual, para comparar depois\n\n"
+         "Como administrador:\n"
+         "  afino instalar NUMERO     coloca o motor numa saída\n"
+         "  afino ouvir               troca presets e ajustes com a música tocando\n"
+         "  afino importar ARQUIVO    usa um texto do Equalizer APO ou do AutoEq\n"
+         "  afino estado              mostra se o Windows está usando o motor\n"
+         "  afino medir [SEGUNDOS]    memória, processador e tempo do motor\n"
+         "  afino remover             tira tudo");
     return 0;
 }
 
 }  // namespace
 
-extern "C" int wmain(int argc, wchar_t** argv) {
-    SetConsoleOutputCP(CP_UTF8);
-    CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+namespace {
+
+int run(int argc, wchar_t** argv) {
     const wstring cmd = argc > 1 ? argv[1] : L"";
     if (cmd == L"testar") return test();
     if (cmd == L"listar") return list();
     if (cmd == L"foto" && argc > 2) return snapshot(argv[2]);
-    if (cmd != L"instalar" && cmd != L"medir" && cmd != L"estado" && cmd != L"comparar" && cmd != L"remover") return help();
+    bool known = false;
+    for (const wchar_t* c : {L"instalar", L"ouvir", L"importar", L"estado", L"medir", L"remover"}) known = known || cmd == c;
+    if (!known || (cmd == L"importar" && argc < 3)) return help();
     if (!isAdmin()) { puts("Abra o terminal como administrador e tente de novo."); return 1; }
+    if (cmd == L"ouvir") return listen();
+    if (cmd == L"importar") return importFile(argv[2]);
     if (cmd == L"estado") return showState();
-    if (cmd == L"comparar") return compare();
     if (cmd == L"medir") {
-        const int s = argc > 2 ? _wtoi(argv[2]) : 60;
-        return measure(s >= 5 && s <= 3600 ? s : 60);
+        const int seconds = argc > 2 ? _wtoi(argv[2]) : 60;
+        return measure(seconds >= 5 && seconds <= 7200 ? seconds : 60);
     }
-    if (!enablePrivilege(L"SeBackupPrivilege") || !enablePrivilege(L"SeRestorePrivilege")) { puts("Sem as permissoes necessarias. Nada foi alterado."); return 1; }
+    if (!enablePrivilege(L"SeBackupPrivilege") || !enablePrivilege(L"SeRestorePrivilege")) { puts("Sem as permissões necessárias. Nada foi alterado."); return 1; }
     return cmd == L"remover" ? removeAll() : install(argc > 2 ? _wtoi(argv[2]) : 0);
+}
+
+}  // namespace
+
+extern "C" int wmain(int argc, wchar_t** argv) {
+    const UINT before = GetConsoleOutputCP();
+    SetConsoleOutputCP(CP_UTF8);
+    HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD mode = 0;
+    const bool console = GetConsoleMode(out, &mode);
+    if (console) SetConsoleMode(out, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+    CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const int r = run(argc, argv);
+    fflush(stdout);
+    if (console) SetConsoleMode(out, mode);
+    SetConsoleOutputCP(before);
+    return r;
 }

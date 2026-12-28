@@ -7,7 +7,7 @@
 // {5DE68C57-4CDD-49FB-BAF7-BE72DCC82C9B}
 inline constexpr GUID CLSID_Motor = {0x5de68c57, 0x4cdd, 0x49fb, {0xba, 0xf7, 0xbe, 0x72, 0xdc, 0xc8, 0x2c, 0x9b}};
 inline constexpr wchar_t kClsidText[] = L"{5DE68C57-4CDD-49FB-BAF7-BE72DCC82C9B}";
-inline constexpr wchar_t kEffectName[] = L"Equalizador (prototipo)";
+inline constexpr wchar_t kEffectName[] = L"Afino (teste)";
 
 inline constexpr HRESULT kApoAlreadyInitialized = static_cast<HRESULT>(0x887D0001);
 inline constexpr HRESULT kApoNotInitialized = static_cast<HRESULT>(0x887D0002);

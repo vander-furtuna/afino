@@ -1,140 +1,244 @@
-// audio filters for the engine: no allocation, no locks, no system calls
+// the sound engine: no allocation, no locks and no system calls while it plays
 #pragma once
-#include <cmath>
-#include <cstdint>
-#include <initializer_list>
+#include "ajuste.h"
 
-namespace motor {
+namespace afino {
 
-constexpr int kMaxChannels = 8;
+constexpr uint32_t kMaxChannels = 8;
 
 struct Coefficients { double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0; };
 
-// low shelf from the audio eq cookbook (w3c)
-inline Coefficients lowShelf(double sampleRate, double hz, double gainDb, double q) {
-    const double a = std::pow(10.0, gainDb / 40.0);
-    const double w = 2.0 * 3.14159265358979323846 * hz / sampleRate;
-    const double c = std::cos(w);
-    const double s = 2.0 * std::sqrt(a) * std::sin(w) / (2.0 * q);
-    const double a0 = (a + 1) + (a - 1) * c + s;
-    Coefficients k;
-    k.b0 = a * ((a + 1) - (a - 1) * c + s) / a0;
-    k.b1 = 2 * a * ((a - 1) - (a + 1) * c) / a0;
-    k.b2 = a * ((a + 1) - (a - 1) * c - s) / a0;
-    k.a1 = -2 * ((a - 1) + (a + 1) * c) / a0;
-    k.a2 = ((a + 1) + (a - 1) * c - s) / a0;
-    return k;
+// formulas from the audio eq cookbook (w3c)
+inline Coefficients design(const Band& band, double rate) {
+    const double w = 2 * 3.14159265358979323846 * band.hz / rate, c = std::cos(w), al = std::sin(w) / (2.0 * band.q);
+    const double a = std::pow(10.0, band.gainDb / 40.0), s = 2 * std::sqrt(a) * al;
+    double b0 = 1, b1 = 0, b2 = 0, a0 = 1, a1 = 0, a2 = 0;
+    switch (band.kind) {
+        case Kind::Bell:
+            b0 = 1 + al * a; b1 = -2 * c; b2 = 1 - al * a;
+            a0 = 1 + al / a; a1 = -2 * c; a2 = 1 - al / a;
+            break;
+        case Kind::LowShelf:
+            b0 = a * ((a + 1) - (a - 1) * c + s); b1 = 2 * a * ((a - 1) - (a + 1) * c); b2 = a * ((a + 1) - (a - 1) * c - s);
+            a0 = (a + 1) + (a - 1) * c + s; a1 = -2 * ((a - 1) + (a + 1) * c); a2 = (a + 1) + (a - 1) * c - s;
+            break;
+        case Kind::HighShelf:
+            b0 = a * ((a + 1) + (a - 1) * c + s); b1 = -2 * a * ((a - 1) + (a + 1) * c); b2 = a * ((a + 1) + (a - 1) * c - s);
+            a0 = (a + 1) - (a - 1) * c + s; a1 = 2 * ((a - 1) - (a + 1) * c); a2 = (a + 1) - (a - 1) * c - s;
+            break;
+        case Kind::HighPass:
+            b0 = (1 + c) / 2; b1 = -(1 + c); b2 = b0;
+            a0 = 1 + al; a1 = -2 * c; a2 = 1 - al;
+            break;
+        case Kind::LowPass:
+            b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0;
+            a0 = 1 + al; a1 = -2 * c; a2 = 1 - al;
+            break;
+        default:  // notch
+            b0 = 1; b1 = -2 * c; b2 = 1;
+            a0 = 1 + al; a1 = -2 * c; a2 = 1 - al;
+    }
+    return {b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0};
 }
 
-// low pass from the audio eq cookbook (w3c)
-inline Coefficients lowPass(double sampleRate, double hz, double q) {
-    const double w = 2.0 * 3.14159265358979323846 * hz / sampleRate;
-    const double c = std::cos(w), s = std::sin(w) / (2.0 * q), a0 = 1 + s;
-    return {(1 - c) / 2 / a0, (1 - c) / a0, (1 - c) / 2 / a0, -2 * c / a0, (1 - s) / a0};
+// a band that does nothing costs nothing; one above what the format can carry is left out
+inline bool fit(Band& band, double rate) {
+    const bool usesGain = band.kind == Kind::Bell || band.kind == Kind::LowShelf || band.kind == Kind::HighShelf;
+    if (usesGain && band.gainDb == 0) return false;
+    if (band.hz < 0.49 * rate) return true;
+    if (band.kind != Kind::LowShelf && band.kind != Kind::HighPass) return false;
+    band.hz = static_cast<float>(0.49 * rate);
+    return true;
 }
 
-// test sound nobody can miss: no treble at all, and never louder than the original
-class Muffler {
+inline double responseDb(const Coefficients& k, double hz, double rate) {
+    const double w = 2 * 3.14159265358979323846 * hz / rate, c1 = std::cos(w), s1 = std::sin(w), c2 = std::cos(2 * w), s2 = std::sin(2 * w);
+    const auto power = [&](double x, double y, double z) {
+        const double re = x + y * c1 + z * c2, im = y * s1 + z * s2;
+        return re * re + im * im;
+    };
+    return 10 * std::log10(std::fmax(power(k.b0, k.b1, k.b2), 1e-30) / power(1, k.a1, k.a2));
+}
+
+// one complete curve with its own memory, so two can play during a change
+class Chain {
 public:
-    static constexpr double kHz = 500.0, kGain = 0.7, kQ1 = 0.541, kQ2 = 1.307;
-
-    void prepare(double sampleRate, uint32_t channels) {
-        first_ = lowPass(sampleRate, kHz, kQ1);
-        second_ = lowPass(sampleRate, kHz, kQ2);
-        channels_ = channels;
-        step_ = 1.0 / (sampleRate * 0.02);
-        amount_ = -1;
+    void load(const Settings& s, double rate) {
+        count_ = 0;
+        gain_ = std::pow(10.0, s.preDb / 20.0);
+        for (uint32_t i = 0; i < s.count; ++i) {
+            Band b = s.bands[i];
+            if (fit(b, rate)) bands_[count_++] = design(b, rate);
+        }
         reset();
     }
+    void reset() { std::memset(state_, 0, sizeof state_); }
 
-    void reset() {
-        for (auto& s : state_) s = {};
-    }
-
-    // input and output may be the same buffer; turning on or off fades for 20 ms
-    void process(const float* input, float* output, uint32_t frames, bool on) {
-        const double target = on ? 1.0 : 0.0;
-        if (amount_ < 0) amount_ = target;
-        for (uint32_t i = 0; i < frames; ++i) {
-            if (amount_ < target) amount_ = amount_ + step_ > target ? target : amount_ + step_;
-            else if (amount_ > target) amount_ = amount_ - step_ < target ? target : amount_ - step_;
-            for (uint32_t ch = 0; ch < channels_ && ch < kMaxChannels; ++ch) {
-                const uint32_t n = i * channels_ + ch;
-                float x = input ? input[n] : 0.0f;
-                if (!std::isfinite(x)) x = 0.0f;
-                State& s = state_[ch];
-                const double wet = run(second_, s.b1, s.b2, run(first_, s.a1, s.a2, x)) * kGain;
-                output[n] = amount_ == 0.0 ? x : static_cast<float>(x * (1 - amount_) + wet * amount_);
+    void run(const double* in, double* out, uint32_t frames, uint32_t channels) {
+        for (uint32_t i = 0; i < frames * channels; ++i) out[i] = in[i] * gain_;
+        for (uint32_t n = 0; n < count_; ++n) {
+            const Coefficients k = bands_[n];
+            for (uint32_t ch = 0; ch < channels; ++ch) {
+                double z1 = state_[n][ch].z1, z2 = state_[n][ch].z2;
+                for (double *p = out + ch, *end = out + frames * channels; p < end; p += channels) {
+                    const double x = *p, y = k.b0 * x + z1;
+                    z1 = k.b1 * x - k.a1 * y + z2;
+                    z2 = k.b2 * x - k.a2 * y;
+                    *p = y;
+                }
+                // values this small cannot be heard and slow the processor down
+                state_[n][ch] = std::fabs(z1) + std::fabs(z2) < 1e-10 ? State{} : State{z1, z2};
             }
         }
-        for (auto& s : state_)
-            for (double* z : {&s.a1, &s.a2, &s.b1, &s.b2}) if (std::fabs(*z) < 1e-15) *z = 0.0;
     }
-
-    bool silent() const {
-        for (const auto& s : state_) if (s.a1 != 0.0 || s.a2 != 0.0 || s.b1 != 0.0 || s.b2 != 0.0) return false;
+    bool silent(uint32_t channels) const {
+        for (uint32_t n = 0; n < count_; ++n)
+            for (uint32_t ch = 0; ch < channels; ++ch) if (state_[n][ch].z1 != 0 || state_[n][ch].z2 != 0) return false;
         return true;
     }
 
 private:
-    static double run(const Coefficients& k, double& z1, double& z2, double x) {
-        const double y = k.b0 * x + z1;
-        z1 = k.b1 * x - k.a1 * y + z2;
-        z2 = k.b2 * x - k.a2 * y;
-        return y;
-    }
-    struct State { double a1 = 0, a2 = 0, b1 = 0, b2 = 0; };
-    Coefficients first_, second_;
-    State state_[kMaxChannels];
-    uint32_t channels_ = 0;
-    double step_ = 0, amount_ = -1;
-};
-
-// fixed prototype curve: +6 dB below 105 Hz, with 6 dB taken from the volume first
-class PrototypeEq {
-public:
-    void prepare(double sampleRate, uint32_t channels) {
-        coefficients_ = lowShelf(sampleRate, 105.0, 6.0, 0.71);
-        channels_ = channels;
-        reset();
-    }
-
-    void reset() {
-        for (auto& s : state_) s = {};
-    }
-
-    // input and output may be the same buffer
-    void process(const float* input, float* output, uint32_t frames) {
-        const Coefficients k = coefficients_;
-        for (uint32_t ch = 0; ch < channels_ && ch < kMaxChannels; ++ch) {
-            double z1 = state_[ch].z1, z2 = state_[ch].z2;
-            for (uint32_t i = 0; i < frames; ++i) {
-                const uint32_t n = i * channels_ + ch;
-                double x = input ? input[n] : 0.0;
-                if (!std::isfinite(x)) x = 0.0;
-                x *= kPreGain;
-                const double y = k.b0 * x + z1;
-                z1 = k.b1 * x - k.a1 * y + z2;
-                z2 = k.b2 * x - k.a2 * y;
-                output[n] = static_cast<float>(y);
-            }
-            // drop values too small to hear, they slow the processor down
-            state_[ch].z1 = std::fabs(z1) < 1e-15 ? 0.0 : z1;
-            state_[ch].z2 = std::fabs(z2) < 1e-15 ? 0.0 : z2;
-        }
-    }
-
-    bool silent() const {
-        for (const auto& s : state_) if (s.z1 != 0.0 || s.z2 != 0.0) return false;
-        return true;
-    }
-
-private:
-    static constexpr double kPreGain = 0.5011872336272722;  // -6 dB
     struct State { double z1 = 0, z2 = 0; };
-    Coefficients coefficients_;
-    State state_[kMaxChannels];
-    uint32_t channels_ = 0;
+    Coefficients bands_[kMaxBands];
+    State state_[kMaxBands][kMaxChannels];
+    uint32_t count_ = 0;
+    double gain_ = 1;
 };
 
-}  // namespace motor
+// holds peaks at full scale with no added delay; every channel moves together
+class Limiter {
+public:
+    void prepare(double rate) {
+        holdFrames_ = static_cast<uint32_t>(rate * 0.010);
+        release_ = 1 - std::exp(-1 / (rate * 0.080));
+        reset();
+    }
+    void reset() { gain_ = 1; hold_ = 0; }
+    double gain() const { return gain_; }
+    // returns the lowest gain used
+    double run(double* samples, uint32_t frames, uint32_t channels) {
+        double lowest = 1;
+        for (uint32_t i = 0; i < frames; ++i, samples += channels) {
+            double peak = 0;
+            for (uint32_t ch = 0; ch < channels; ++ch) peak = std::fmax(peak, std::fabs(samples[ch]));
+            const double need = peak > 1 ? 1 / peak : 1;
+            if (gain_ < 1) {
+                if (hold_) --hold_;
+                else if ((gain_ += (1 - gain_) * release_) > 0.99999) gain_ = 1;
+            }
+            if (need < gain_) { gain_ = need; hold_ = holdFrames_; }
+            if (gain_ < 1) for (uint32_t ch = 0; ch < channels; ++ch) samples[ch] *= gain_;
+            lowest = std::fmin(lowest, gain_);
+        }
+        return lowest;
+    }
+
+private:
+    double gain_ = 1, release_ = 0;
+    uint32_t hold_ = 0, holdFrames_ = 0;
+};
+
+class Engine {
+public:
+    void prepare(double rate, uint32_t channels, const Settings& s) {
+        rate_ = rate;
+        channels_ = channels;
+        warmFrames_ = static_cast<uint32_t>(rate * 0.020);
+        fadeFrames_ = static_cast<uint32_t>(rate * 0.030);
+        limiter_.prepare(rate);
+        settings_ = s;
+        chains_[active_].load(s, rate);
+        changing_ = pending_ = false;
+        amount_ = s.on ? 1 : 0;
+        lowestGain_ = 1;
+    }
+
+    void reset() {
+        for (auto& c : chains_) c.reset();
+        limiter_.reset();
+    }
+
+    // can be called at any time by the thread that plays; the change is faded in
+    void change(const Settings& s) {
+        next_ = s;
+        pending_ = true;
+    }
+
+    // input and output may be the same buffer; no input means silence
+    void process(const float* input, float* output, uint32_t frames) {
+        for (uint32_t done = 0; done < frames; done += kBlock) {
+            const uint32_t n = frames - done < kBlock ? frames - done : kBlock;
+            block(input ? input + done * channels_ : nullptr, output + done * channels_, n);
+        }
+    }
+
+    bool silent() const { return !changing_ && !pending_ && (amount_ == 0 || chains_[active_].silent(channels_)); }
+    bool changing() const { return changing_ || pending_; }
+    double lowestGain() const { return lowestGain_; }
+
+private:
+    static constexpr uint32_t kBlock = 256;
+
+    void block(const float* input, float* output, uint32_t frames) {
+        const uint32_t total = frames * channels_;
+        for (uint32_t i = 0; i < total; ++i) {
+            const float x = input ? input[i] : 0.0f;
+            dry_[i] = std::isfinite(x) ? x : 0.0;
+        }
+        startChange();
+        const double target = settings_.on ? 1 : 0;
+        if (amount_ == 0 && target == 0) {
+            for (uint32_t i = 0; i < total; ++i) output[i] = static_cast<float>(dry_[i]);
+            return;
+        }
+        chains_[active_].run(dry_, wet_, frames, channels_);
+        if (changing_) mixChange(frames);
+        if (settings_.limiter) lowestGain_ = std::fmin(lowestGain_, limiter_.run(wet_, frames, channels_));
+        else limiter_.reset();
+        const double step = 1 / (0.020 * rate_);
+        for (uint32_t i = 0; i < frames; ++i) {
+            if (amount_ < target) amount_ = std::fmin(target, amount_ + step);
+            else if (amount_ > target) amount_ = std::fmax(target, amount_ - step);
+            for (uint32_t n = i * channels_; n < (i + 1) * channels_; ++n)
+                output[n] = static_cast<float>(amount_ == 1 ? wet_[n] : dry_[n] + (wet_[n] - dry_[n]) * amount_);
+        }
+        if (amount_ == 0) reset();
+    }
+
+    void startChange() {
+        if (!pending_ || changing_) return;
+        pending_ = false;
+        const bool sameCurve = next_.preDb == settings_.preDb && next_.count == settings_.count &&
+                               std::memcmp(next_.bands, settings_.bands, sizeof(Band) * next_.count) == 0;
+        settings_ = next_;
+        if (sameCurve) return;
+        // nobody is listening to the curve, so it can change at once
+        if (amount_ == 0) { chains_[active_].load(settings_, rate_); return; }
+        chains_[active_ ^ 1].load(settings_, rate_);
+        changing_ = true;
+        position_ = 0;
+    }
+
+    // the new curve plays unheard for a moment to settle, then takes over
+    void mixChange(uint32_t frames) {
+        chains_[active_ ^ 1].run(dry_, fresh_, frames, channels_);
+        for (uint32_t i = 0; i < frames; ++i, ++position_) {
+            const double t = position_ < warmFrames_ ? 0 : std::fmin(1.0, static_cast<double>(position_ - warmFrames_ + 1) / fadeFrames_);
+            for (uint32_t n = i * channels_; n < (i + 1) * channels_; ++n) wet_[n] += (fresh_[n] - wet_[n]) * t;
+        }
+        if (position_ >= warmFrames_ + fadeFrames_) {
+            active_ ^= 1;
+            changing_ = false;
+        }
+    }
+
+    Chain chains_[2];
+    Limiter limiter_;
+    Settings settings_, next_;
+    double dry_[kBlock * kMaxChannels], wet_[kBlock * kMaxChannels], fresh_[kBlock * kMaxChannels];
+    double rate_ = 48000, amount_ = 1, lowestGain_ = 1;
+    uint32_t channels_ = 2, active_ = 0, warmFrames_ = 0, fadeFrames_ = 0, position_ = 0;
+    bool changing_ = false, pending_ = false;
+};
+
+}  // namespace afino
