@@ -1,4 +1,6 @@
 # arquivos gerados
-motor/bin/
+build/
+out/
+.vs/
+CMakeUserPresets.json
 __pycache__/
-app/bin/
