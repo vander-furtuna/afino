@@ -4,15 +4,15 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
 
 ## De onde partir
 
-- **Branch:** `feature/project-standards`. Ela sai de `claude/bandeja-e-instalador`, que tem o código em andamento da etapa 3, e reorganiza o projeto.
-- **Nada disso está na `main` ainda.** O pull request vai para `develop` e leva junto o código da etapa 3, que está pela metade.
+- **Branch:** `develop`, que já tem os padrões do projeto, a bandeja e o instalador. Crie a sua a partir dela.
+- **A etapa 3 está perto do fim,** e nada dela está na `main` ainda.
 - **O merge é sempre de Vander.** O projeto segue o Git Flow do [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Estado de cada parte
 
 | Parte | Onde | Situação |
 | --- | --- | --- |
-| Motor | `src/engine/engine.cpp` e `src/core` | Pronto. Versão 4, com sinal de vida. A versão 3 é a que rodou no Windows |
+| Motor | `src/engine/engine.cpp` e `src/core` | Pronto. Versão 4, com sinal de vida. Ouvida no Windows |
 | Ferramenta de teste | `src/cli/cli.cpp` | Pronta. O executável se chama `afino-teste.exe`, porque `afino.exe` é a bandeja |
 | Casos de uso | `src/application` | Ligar o motor à saída, soltar e desfazer, e a chave da proteção. Saíram de `src/windows/system.h` sem mudar o que fazem |
 | Bandeja | `src/tray` | Escrita. Rodou no PC de Vander, com painel, menu, atalho e comparação. Falta testar o início com o Windows |
@@ -23,7 +23,7 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
 
 1. **A desinstalação falhou no Wine.** Mensagem: "Não consegui soltar o motor de todas as saídas", numa saída sem a chave `FxProperties`. A causa provável é a permissão de apagar, que o código não pedia: no Windows, o modo de backup a concede sozinho, e o Wine pode ignorar esse modo. O código agora pede a permissão. **Falta confirmar no Wine ou numa saída sem a chave:** o teste com o instalador foi nos fones, que já a tinham. Um teste cobre esse caminho no registro do usuário, sem o modo de backup. As saídas do PC de Vander já têm a chave, inclusive Epson e NVIDIA, então testar nelas não passa por ele.
 2. **Resolvido:** com `/silencioso`, uma saída recusada agora faz o instalador terminar com 1, também na primeira instalação. O teste cobre a regra; falta ver o programa recusar uma saída de verdade.
-3. **Resolvido:** o instalador avisa sobre o Equalizer APO. Falta ver o aviso num computador com ele.
+3. **Resolvido:** o instalador avisa sobre o Equalizer APO. O aviso foi visto no PC de Vander.
 4. **O painel não fala com leitor de tela.** O menu do botão direito, que é nativo, cobre as mesmas ações.
 5. **O atalho tem três opções fixas,** e Ctrl + Alt + E pode tomar o AltGr + E do teclado.
 6. **O efeito ainda se chama "Afino (teste)"** no registro, em `src/windows/apo.h`.
@@ -65,19 +65,16 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 
 **Fechar a etapa 3**
 
-2. Conversar com Vander sobre as perguntas 1 a 5 de [13-open-questions.md](13-open-questions.md).
-3. Confirmar o problema 1 acima.
-4. Testar o instalador de novo, depois das correções: foto, instalar, usar, desinstalar, foto, comparar.
-5. Testar o que falta da bandeja: iniciar com o Windows, tema claro e escuro, outra cor de destaque, escala da tela em 125% e 150%.
-6. Medir a memória da bandeja. A meta é 10 MB.
-7. Repetir numa saída sem efeitos do fabricante, como a da NVIDIA.
-8. Abrir o pull request com o que faltar da etapa 3 para `develop`.
+1. Conversar com Vander sobre as perguntas 1 a 5 de [13-open-questions.md](13-open-questions.md).
+2. Confirmar o problema 1 acima, e ver uma recusa real no modo silencioso.
+3. Testar o que falta da bandeja: iniciar com o Windows, tema claro, outra cor de destaque, escala da tela em 125% e 150%, e memória depois de horas.
+4. Repetir numa saída sem efeitos do fabricante, como a da NVIDIA.
 
 **Em seguida**
 
-9. Etapa 4: escolher a linguagem da janela, montar o projeto WinUI 3, fazer o modo simples e os presets, e ouvir os 17.
-10. Etapa 5: modo avançado, importar e exportar.
-11. Etapa 6: outros computadores, placas de som e jogos.
+5. Etapa 4: escolher a linguagem da janela, montar o projeto WinUI 3, fazer o modo simples e os presets, e ouvir os 17.
+6. Etapa 5: modo avançado, importar e exportar.
+7. Etapa 6: outros computadores, placas de som e jogos.
 
 ## Convenções
 

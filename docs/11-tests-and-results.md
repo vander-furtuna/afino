@@ -21,7 +21,7 @@ Saídas vistas pelo `listar`: Epson, alto-falantes Realtek, monitor pela NVIDIA 
 
 ### A propriedade que muda sozinha
 
-Na comparação de antes e depois aparece `{00123682-6AD4-4737-98CC-6092E12453CC},0`, nos fones. Ela já mudou de valor sem o Afino instalado, e o motor não a escreve. A causa provável é o driver Realtek ou o DTS, sem confirmação. **Não conte essa diferença como resto do Afino.**
+Na comparação de antes e depois aparece `{00123682-6AD4-4737-98CC-6092E12453CC},0`, nos fones. Ela já mudou de valor sem o Afino instalado, e o motor não a escreve. A causa provável é o driver Realtek ou o DTS, sem confirmação. Ela aparece também na subchave `Volatile`, que é temporária: no teste do instalador, sumiu dali, e o valor permanente ficou igual. **Não conte essa diferença como resto do Afino.**
 
 O valor `{c4f6b0fa-…},3` também muda: é o horário do serviço de som.
 
@@ -37,6 +37,21 @@ Nos fones Realtek, com o código do pull request 2. O que depende de ouvir e olh
 | Desinstalar pelo Windows, apagando as preferências | Foto idêntica à de antes. Sem pasta, atalho, preferências ou chaves do Afino |
 
 **Não entrou neste teste:** iniciar com o Windows, tema, cor de destaque e escala da tela, memória da bandeja, outras saídas e uma saída sem `FxProperties`.
+
+### Aviso, ícone novo e memória da bandeja, no mesmo dia
+
+Nos fones Realtek, com os pull requests 3 e 4 juntos.
+
+| Teste | Resultado |
+| --- | --- |
+| Aviso do Equalizer APO na tela do instalador | Apareceu inteiro, segundo Vander |
+| Ícone na barra, em 16 pixels, no tema escuro | "Ficou perfeito" |
+| Memória da bandeja, parada por 47 s | 2,4 MB só dela. 20,9 MB com as partes divididas com outros programas |
+| Depois de abrir e fechar o painel dez vezes | 2,5 MB só dela, e 21,3 MB no total. Sem sinal de vazamento |
+| Processador da bandeja | Cerca de 0,5 s em 5 minutos, com o uso do painel. Parada, abaixo do que dá para medir |
+| Desinstalar, apagando as preferências | Sem pasta, atalho, preferências ou chaves do Afino. As fotos diferem só na propriedade que muda sozinha |
+
+O número comparável com o Gerenciador de Tarefas é o de 2,4 MB. **Não entrou neste teste:** a memória depois de horas, e uma recusa real no modo silencioso.
 
 ## Fora do Windows
 
@@ -72,7 +87,7 @@ O Wine imita o Windows no Linux e não carrega efeitos de áudio. Serve para ver
 ## O que falta testar
 
 1. Ouvir os presets que ficaram de fora do roteiro: a comparação pedida foi de 4 dos 17.
-2. Bandeja: iniciar com o Windows, temas, escala da tela e memória. Instalador: outras saídas.
+2. Bandeja: iniciar com o Windows, temas, escala da tela e memória depois de horas. Instalador: outras saídas.
 3. Atraso e curva por gravação: tocar uma varredura e gravar a saída, com e sem o motor.
 4. Memória e processador com um preset com filtros, por 10 minutos.
 5. Fone Bluetooth, incluindo entrar em chamada.

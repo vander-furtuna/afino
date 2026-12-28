@@ -45,4 +45,4 @@ Pelo teclado: Tab troca de controle, setas escolhem o preset, Espaço aciona e E
 
 A cada 2 s, a bandeja abre as memórias que existirem, renova o sinal e reenvia o ajuste para as novas. A cada minuto, ela confere se alguma saída precisa de reparo. Se precisar, o ícone muda e o menu ganha "Reparar saída de som...".
 
-A meta é até 10 MB de memória. Por isso ela é Win32 com GDI+, sem WinUI, e o painel só existe enquanto está aberto.
+A meta é até 10 MB de memória, e ela usou 2,5 MB no PC de Vander. Por isso ela é Win32 com GDI+, sem WinUI, e o painel só existe enquanto está aberto.
