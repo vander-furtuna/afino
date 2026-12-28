@@ -9,13 +9,18 @@ O motor é uma DLL que o serviço de áudio do Windows carrega na saída de som 
 
 ## O que já rodou num Windows
 
-O protótipo anterior rodou num Windows real, em fones Realtek, em 28/12/2026. O motor recebeu todo o som de um streaming de música, o efeito foi ouvido e a remoção não deixou diferença. **Este motor completo ainda não rodou em nenhum Windows.** O jeito de instalar e remover é o mesmo, e os testes abaixo rodam fora dele.
+Testado em 28/12/2026, num PC com fones Realtek:
+
+- **Protótipo:** o efeito foi ouvido com streaming de música.
+- **Motor completo:** os 17 presets passaram no comando `testar`. No preset Plano, com música, os 10 minutos passaram pelo motor, com 0,038% de um núcleo e memória estável. O `remover` tirou tudo o que o motor pôs.
+
+**Falta ouvir os outros presets com música**, e conferir a troca de presets, um vídeo por assinatura e um jogo.
 
 ## O que ele muda no Windows
 
 - Copia `motor.dll` para `C:\Program Files\Afino teste`.
 - Registra o efeito e o liga à saída de som escolhida. Os efeitos do fabricante continuam.
-- Liga a chave `DisableProtectedAudioDG`, porque a DLL ainda não é assinada. Com ela ligada, programas com som protegido podem ficar sem som.
+- Liga a chave `DisableProtectedAudioDG`, porque a DLL ainda não é assinada. Com ela ligada, programas com som protegido podem ficar sem som. Se ela já estava ligada, por exemplo por causa do Equalizer APO, o motor não mexe nela, nem ao remover.
 - Guarda o estado anterior e o ajuste em `HKLM\SOFTWARE\AfinoTeste`, para desfazer tudo depois.
 
 ## Antes de testar
@@ -36,7 +41,7 @@ Extraia o zip numa pasta nova e abra o Terminal como administrador nela. Pause a
 5. Escolha Grave reforçado, saia com S e teste um vídeo de um serviço de assinatura e um jogo. Os dois precisam ter som.
 6. `.\afino medir 600`, com o som tocando: 10 minutos de memória e processador.
 7. `.\afino remover`
-8. `.\afino foto depois.txt` e `fc.exe antes.txt depois.txt`
+8. `.\afino foto depois.txt` e `fc.exe antes.txt depois.txt`. Pode aparecer a propriedade `{00123682-6AD4-4737-98CC-6092E12453CC},0`: ela também muda sem o motor instalado, e o motor não escreve nela.
 
 ## Se algo der errado
 

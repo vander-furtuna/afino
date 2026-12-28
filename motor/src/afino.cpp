@@ -505,7 +505,12 @@ int install(int number) {
     const Output& o = all[number - 1];
     const Slot best = bestSlot(o.guid);
     if (best != Slot::Single && best != Slot::List) { printf("%s: %s\n", utf8(o.name).c_str(), slotText(best)); return 1; }
-    printf("Saída: %s\n\nIsto vai:\n - parar o som algumas vezes, por até um minuto no total\n - desligar uma proteção de áudio do Windows (DisableProtectedAudioDG)\n   Programas com som protegido podem ficar sem som até você remover\n - colocar o motor nesta saída e conferir se o Windows usa ele\n\nPara desfazer tudo: afino remover\n\nDigite SIM para continuar: ", utf8(o.name).c_str());
+    Key protection;
+    DWORD off = 0;
+    const bool alreadyOff = protection.read(kAudio) && protection.number(kProtected, off) && off == 1;
+    printf("Saída: %s\n\nIsto vai:\n - parar o som algumas vezes, por até um minuto no total\n%s - colocar o motor nesta saída e conferir se o Windows usa ele\n\nPara desfazer tudo: afino remover\n\nDigite SIM para continuar: ", utf8(o.name).c_str(),
+           alreadyOff ? " - manter como está a proteção de áudio do Windows, que já estava desligada (DisableProtectedAudioDG)\n"
+                      : " - desligar uma proteção de áudio do Windows (DisableProtectedAudioDG)\n   Programas com som protegido podem ficar sem som até você remover\n");
     char answer[16] = {};
     if (!fgets(answer, sizeof answer, stdin) || (strcmp(answer, "SIM\n") && strcmp(answer, "SIM\r\n"))) { puts("Nada foi alterado."); return 1; }
 
