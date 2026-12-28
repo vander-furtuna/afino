@@ -25,7 +25,7 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
 2. **Resolvido:** com `/silencioso`, uma saída recusada agora faz o instalador terminar com 1, também na primeira instalação. O teste cobre a regra; falta ver o programa recusar uma saída de verdade.
 3. **Resolvido:** o instalador avisa sobre o Equalizer APO. O aviso foi visto no PC de Vander.
 4. **O painel não fala com leitor de tela.** O menu do botão direito, que é nativo, cobre as mesmas ações.
-5. **O atalho tem três opções fixas,** e Ctrl + Alt + E pode tomar o AltGr + E do teclado.
+5. **O atalho tem três opções fixas.** O padrão passou a ser Ctrl + Alt + F9, porque Ctrl + Alt + E toma o AltGr + E do teclado.
 6. **O efeito ainda se chama "Afino (teste)"** no registro, em `src/windows/apo.h`.
 7. **Resolvido:** a versão agora só é escrita em `CMakeLists.txt`.
 8. **Força, tom e presets da pessoa** não chegam à bandeja.
@@ -65,7 +65,7 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 
 **Fechar a etapa 3**
 
-1. Conversar com Vander sobre as perguntas 1 a 5 de [13-open-questions.md](13-open-questions.md).
+1. Ouvir "Segure para comparar" com o volume igualado, e testar o atalho Ctrl + Alt + F9.
 2. Confirmar o problema 1 acima, e ver uma recusa real no modo silencioso.
 3. Testar o que falta da bandeja: iniciar com o Windows, tema claro, outra cor de destaque, escala da tela em 125% e 150%, e memória depois de horas.
 4. Repetir numa saída sem efeitos do fabricante, como a da NVIDIA.

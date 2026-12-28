@@ -34,7 +34,7 @@ atalho=0
 {GUID DA SAÍDA}=Rock
 ```
 
-`atalho`: 0 é Ctrl + Alt + E, 1 é Ctrl + Alt + F9 e 2 é nenhum. O preset vai pelo nome; nome desconhecido vira Plano. Este formato é provisório: ele não guarda tom, força nem presets da pessoa.
+`atalho`: 0 é Ctrl + Alt + E, 1 é Ctrl + Alt + F9, o padrão, e 2 é nenhum. O preset vai pelo nome; nome desconhecido vira Plano. Este formato é provisório: ele não guarda tom, força nem presets da pessoa.
 
 ## Importar texto [Implementado na linha de comando]
 

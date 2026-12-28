@@ -1,29 +1,10 @@
 # O que falta modelar
 
-Perguntas em aberto, com opções. Nenhuma foi decidida por Vander. Quando houver uma sugestão, ela está marcada como tal.
+Perguntas em aberto, com opções. As que Vander já decidiu estão marcadas. Quando houver uma sugestão, ela está marcada como tal.
 
 ## Antes de fechar a etapa 3
 
-**1. Qual instalador?**
-
-- **Seguir com o próprio:** já existe, tem o Afino inteiro num arquivo e compila em qualquer sistema. Há mais código nosso para manter e testar.
-- **Trocar pelo Inno Setup:** pronto, conhecido e com desinstalador testado por muita gente. É grátis para uso não comercial, só compila no Windows, e a parte do registro de áudio continuaria sendo nossa.
-
-**2. Qual atalho padrão?** Ctrl + Alt + E foi modelado, mas o Windows trata AltGr como Ctrl + Alt. No teclado brasileiro, AltGr + E digita um símbolo (a conferir), e o atalho o tomaria.
-
-- Manter Ctrl + Alt + E.
-- Usar uma tecla de função, como Ctrl + Alt + F9.
-- Começar sem atalho e deixar a pessoa gravar o dela.
-
-**3. O que fazer com o volume ao voltar para o som original?** Sair, comparar ou desligar tira o pré-ganho, e o som sobe: até 10,9 dB no preset Volume baixo.
-
-- Deixar como está: é o som original mesmo.
-- Igualar o volume só em "Segure para comparar". A comparação fica mais justa, porque o mais alto costuma parecer melhor.
-- Subir o volume mais devagar ao desligar e sair.
-
-**4. Avisar sobre o Equalizer APO na instalação?** Já avisa, sempre que ele estiver no computador. Falta escolher se continua assim ou se avisa só quando ele agir na mesma saída.
-
-**5. Ligar por saída ou para tudo?** Nas telas, cada saída tem a própria chave, e há uma chave geral. A bandeja só tem a geral.
+As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho, volume do som original, aviso do Equalizer APO e chave por saída. As respostas estão em [01-vision-and-decisions.md](01-vision-and-decisions.md). A numeração das outras não mudou.
 
 ## Etapa 4: janela, modo simples e presets
 

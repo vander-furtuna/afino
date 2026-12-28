@@ -87,3 +87,5 @@ O desenho mostra "Iniciar com o Windows" ligado só como exemplo.
 ![Bandeja, escuro](images/tray-dark.png)
 
 Os detalhes e o que já foi programado estão em [08-tray.md](08-tray.md).
+
+Os desenhos mostram o atalho Ctrl + Alt + E. O padrão mudou depois para Ctrl + Alt + F9.

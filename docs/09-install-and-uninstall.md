@@ -56,6 +56,6 @@ Um executável só, feito com caixas de diálogo do Windows. Ele carrega a DLL e
 
 A ordem da instalação: fecha a bandeja, para o som, guarda o estado, grava os arquivos, registra o efeito, tenta as etapas em cada saída conferindo o uso, cria a entrada em Aplicativos e abre a bandeja sem administrador. Se nenhuma saída aceitar na primeira instalação, desfaz tudo.
 
-**Desvio da modelagem** [Em aberto]: o documento previa o Inno Setup, grátis para uso não comercial. O código seguiu com um instalador próprio, porque o Inno só compila no Windows e o trabalho era feito fora dele. No PC de Vander, os dois são possíveis. As opções estão em [13-open-questions.md](13-open-questions.md).
+**Desvio da modelagem** [Decidido]: o documento previa o Inno Setup. O instalador próprio fica, pelos motivos em [adr/0005](adr/0005-own-installer.md).
 
 O instalador não tem assinatura, então o SmartScreen pode mostrar um aviso.

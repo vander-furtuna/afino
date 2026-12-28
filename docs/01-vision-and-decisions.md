@@ -23,6 +23,11 @@ A ordem do trabalho também foi pedida: primeiro modelar bem, depois ir para o c
 | Código aberto | O projeto será aberto, com licença Apache 2.0 e verificação automática no GitHub |
 | Idioma | Estrutura, código e Git em inglês. Guias e textos do app em português |
 | Fluxo | Git Flow |
+| Instalador | Manter o próprio, em vez do Inno Setup |
+| Atalho padrão | Ctrl + Alt + F9. Ctrl + Alt + E continua no menu |
+| Volume do som original | Igualado ao do preset só em "Segure para comparar". Desligar e sair devolvem o som original de verdade |
+| Equalizer APO | O instalador avisa sempre que ele estiver no computador |
+| Ligar e desligar | Chave geral na bandeja. A chave de cada saída entra na janela, na etapa 4 |
 | Continuação | Assume o desenvolvimento localmente, com o Claude Code |
 
 ## O que é proposta [Proposta]
