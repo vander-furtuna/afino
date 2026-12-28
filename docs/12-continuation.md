@@ -22,8 +22,8 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
 ## Problemas conhecidos
 
 1. **A desinstalação falhou no Wine.** Mensagem: "Não consegui soltar o motor de todas as saídas", numa saída sem a chave `FxProperties`. A causa provável é a permissão de apagar, que o código não pedia: no Windows, o modo de backup a concede sozinho, e o Wine pode ignorar esse modo. O código agora pede a permissão. **Falta confirmar no Wine ou numa saída sem a chave:** o teste com o instalador foi nos fones, que já a tinham. Um teste cobre esse caminho no registro do usuário, sem o modo de backup. As saídas do PC de Vander já têm a chave, inclusive Epson e NVIDIA, então testar nelas não passa por ele.
-2. **Falha com código de sucesso.** Com `/silencioso`, se o app já está instalado e a nova saída é recusada, o instalador termina com 0. `start` olha só `ok`, e não `failed`.
-3. **Falta avisar sobre o Equalizer APO** antes de instalar.
+2. **Resolvido:** com `/silencioso`, uma saída recusada agora faz o instalador terminar com 1, também na primeira instalação. O teste cobre a regra; falta ver o programa recusar uma saída de verdade.
+3. **Resolvido:** o instalador avisa sobre o Equalizer APO. Falta ver o aviso num computador com ele.
 4. **O painel não fala com leitor de tela.** O menu do botão direito, que é nativo, cobre as mesmas ações.
 5. **O atalho tem três opções fixas,** e Ctrl + Alt + E pode tomar o AltGr + E do teclado.
 6. **O efeito ainda se chama "Afino (teste)"** no registro, em `src/windows/apo.h`.
@@ -66,7 +66,7 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 **Fechar a etapa 3**
 
 2. Conversar com Vander sobre as perguntas 1 a 5 de [13-open-questions.md](13-open-questions.md).
-3. Corrigir os problemas 1, 2 e 3 acima.
+3. Confirmar o problema 1 acima.
 4. Testar o instalador de novo, depois das correções: foto, instalar, usar, desinstalar, foto, comparar.
 5. Testar o que falta da bandeja: iniciar com o Windows, tema claro e escuro, outra cor de destaque, escala da tela em 125% e 150%.
 6. Medir a memória da bandeja. A meta é 10 MB.

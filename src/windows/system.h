@@ -2,6 +2,7 @@
 #pragma once
 #include "../application/audio_protection.h"
 #include "../application/engine_outputs.h"
+#include "../application/other_equalizer.h"
 #include "apo.h"
 #include "shared_memory.h"
 #include "version.h"
@@ -280,16 +281,13 @@ inline const char* slotText(Slot s) {
     }
 }
 
-inline bool anotherEffectNeedsSwitch() {
-    Key k;
-    return k.read(L"SOFTWARE\\EqualizerAPO");
-}
+inline bool equalizerApoInstalled() { return afino::hasEqualizerApo(windowsRegistry); }
 
 // true when nothing of ours is left
 inline bool cleanUp() {
     bool ok = detachAll();
     if (!ok) place.say("Não consegui soltar o motor de todas as saídas.");
-    switch (audioProtection().restore(anotherEffectNeedsSwitch())) {
+    switch (audioProtection().restore(equalizerApoInstalled())) {
         case afino::AudioProtection::Restored::Done: break;
         case afino::AudioProtection::Restored::KeptForOther: place.say("O Equalizer APO também usa a chave DisableProtectedAudioDG, então ela ficou ligada."); break;
         case afino::AudioProtection::Restored::Failed: ok = false; place.say("Não consegui religar a proteção de áudio do Windows."); break;

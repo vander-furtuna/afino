@@ -12,6 +12,8 @@ add_executable(unit_tests
   unit/boundaries_test.cpp
   unit/engine_outputs_test.cpp
   unit/engine_test.cpp
+  unit/install_result_test.cpp
+  unit/other_equalizer_test.cpp
   unit/preferences_test.cpp
   unit/presets_test.cpp
   unit/settings_test.cpp)
