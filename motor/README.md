@@ -1,5 +1,7 @@
 # Motor do Afino
 
+> Esta ferramenta de teste e o app instalado não convivem: remova um antes de instalar o outro. O estado do projeto está em [docs](../docs/README.md).
+
 O motor é uma DLL que o serviço de áudio do Windows carrega na saída de som escolhida. Este é o motor completo, ainda sem janela: o controle é pela linha de comando.
 
 - **Filtros:** até 20 bandas, mais 3 de tom. Sino, prateleira grave e aguda, passa-altas, passa-baixas e corte estreito.
@@ -27,25 +29,25 @@ Testado em 28/12/2026, num PC com fones Realtek:
 
 - Escolha um momento em que você possa ficar sem som e reiniciar.
 - Crie um ponto de restauração do Windows.
-- Guarde esta pasta até o fim, porque o `afino.exe` é o que desfaz a instalação.
+- Guarde esta pasta até o fim, porque o `afino-teste.exe` é o que desfaz a instalação.
 - Comece com o volume baixo. O preset Plano toca mais alto do que os outros.
 
 ## Roteiro de teste
 
 Extraia o zip numa pasta nova e abra o Terminal como administrador nela. Pause a música antes de instalar.
 
-1. `.\afino testar`: confere os 17 presets sem instalar nada. Se der FALHOU, pare aqui.
-2. `.\afino foto antes.txt`
-3. `.\afino listar` e depois `.\afino instalar 4`, com o número dos seus fones. Digite SIM quando ele pedir.
-4. Toque uma música e rode `.\afino ouvir`. Compare, com ENTER, estes presets: Grave reforçado, Voz clara, Sala hi-fi 1974 e Volume baixo. Ouça se há estalo ao trocar.
+1. `.\afino-teste testar`: confere os 17 presets sem instalar nada. Se der FALHOU, pare aqui.
+2. `.\afino-teste foto antes.txt`
+3. `.\afino-teste listar` e depois `.\afino-teste instalar 4`, com o número dos seus fones. Digite SIM quando ele pedir.
+4. Toque uma música e rode `.\afino-teste ouvir`. Compare, com ENTER, estes presets: Grave reforçado, Voz clara, Sala hi-fi 1974 e Volume baixo. Ouça se há estalo ao trocar.
 5. Escolha Grave reforçado, saia com S e teste um vídeo de um serviço de assinatura e um jogo. Os dois precisam ter som.
-6. `.\afino medir 600`, com o som tocando: 10 minutos de memória e processador.
-7. `.\afino remover`
-8. `.\afino foto depois.txt` e `fc.exe antes.txt depois.txt`. Pode aparecer a propriedade `{00123682-6AD4-4737-98CC-6092E12453CC},0`: ela também muda sem o motor instalado, e o motor não escreve nela.
+6. `.\afino-teste medir 600`, com o som tocando: 10 minutos de memória e processador.
+7. `.\afino-teste remover`
+8. `.\afino-teste foto depois.txt` e `fc.exe antes.txt depois.txt`. Pode aparecer a propriedade `{00123682-6AD4-4737-98CC-6092E12453CC},0`: ela também muda sem o motor instalado, e o motor não escreve nela.
 
 ## Se algo der errado
 
-1. Rode `.\afino remover`, no Terminal como administrador.
+1. Rode `.\afino-teste remover`, no Terminal como administrador.
 2. Se o som não voltar, reinicie o computador e rode o mesmo comando de novo.
 3. Se ainda assim não voltar, use o ponto de restauração.
 
@@ -63,7 +65,8 @@ Extraia o zip numa pasta nova e abra o Terminal como administrador nela. Pause a
 | `src/ajuste.h` | O ajuste que o motor recebe, com limites conferidos |
 | `src/presets.h` | Presets, tom, força e leitura do texto do Equalizer APO e do AutoEq |
 | `src/motor.cpp` e `src/apo.h` | A DLL que o Windows carrega |
-| `src/ligacao.h` | Memória dividida entre o motor e a linha de comando |
+| `src/ligacao.h` | Memória dividida entre o motor e quem manda o ajuste |
+| `src/sistema.h` | Registro, serviço de som e saídas. O instalador usa o mesmo código |
 | `src/afino.cpp` | Linha de comando: instalar, ouvir, medir e remover |
 
 ## Compilar e testar
@@ -71,7 +74,7 @@ Extraia o zip numa pasta nova e abra o Terminal como administrador nela. Pause a
 Precisa de Python com `ziglang`, `numpy` e `scipy`. Funciona em qualquer sistema.
 
 ```sh
-./compilar.sh              # gera bin/motor.dll e bin/afino.exe
+./compilar.sh              # gera bin/motor.dll e bin/afino-teste.exe
 python3 testes/som.py      # filtros, presets, limitador e trocas
 python3 testes/registro.py # instalação e remoção num registro simulado
 ```

@@ -1,0 +1,57 @@
+# Instalação e remoção
+
+O pedido de Vander é desinstalar "sem dor de cabeça". Código em `app/src/instalador.cpp`, que usa `motor/src/sistema.h`. **Em andamento:** rodou só no Wine, com o serviço de som simulado, e a desinstalação falhou num caso. Veja [12-continuacao.md](12-continuacao.md).
+
+## Regras [Proposta]
+
+- **Administrador só** ao instalar, reparar, atualizar, mudar as saídas e desinstalar. No dia a dia, nunca.
+- **Sem reiniciar o computador.** O serviço de som reinicia, com alguns segundos de silêncio.
+- **O que não é do Afino fica como está,** o Equalizer APO incluído.
+- **Aceite:** comparar registro e pastas antes e depois, com diferença zero.
+
+## O que entra e como sai
+
+| O que | Onde | Como sai |
+| --- | --- | --- |
+| `motor.dll`, `afino.exe`, `manutencao.exe` | `C:\Program Files\Afino` | Arquivos e pasta apagados |
+| Registro do efeito | `HKLM\SOFTWARE\Classes` | Chaves removidas |
+| Ligação a cada saída | `FxProperties` da saída | Volta ao valor guardado antes |
+| `DisableProtectedAudioDG` | `HKLM\…\CurrentVersion\Audio` | Volta ao valor anterior, se nenhum outro efeito depender dela |
+| Estado para desfazer | `HKLM\SOFTWARE\Afino` | Removido por último, só se o resto deu certo |
+| Entrada em Aplicativos | `HKLM\…\Uninstall\Afino` | Removida |
+| Atalho no menu Iniciar | Pasta comum de programas | Removido |
+| Início com o Windows | `HKCU\…\Run`, valor `Afino` | Removido de quem está com sessão aberta |
+| Preferências | `%APPDATA%\Afino` | A pessoa escolhe: guardar ou apagar |
+
+## O registro do estado anterior
+
+Em `HKLM\SOFTWARE\Afino`:
+
+| Valor | Conteúdo |
+| --- | --- |
+| `ProtecaoAntes` | Como `DisableProtectedAudioDG` estava: 0, 1 ou 2 (não existia) |
+| `{GUID}` | O que foi feito na saída. Bit 1: modos criados. Bit 2: chave criada. Bit 4: já havia lista. Bit 8: entrou na lista. Do bit 256 em diante: a etapa |
+| `Lista {GUID}` e `Original {GUID}` | A lista de efeitos de antes, para voltar idêntica |
+
+**`DisableProtectedAudioDG`:** se já estava em 1, o Afino não a altera, nem ao sair. Se estava desligada e o Equalizer APO foi instalado depois, ela fica ligada, porque ele depende dela.
+
+**Driver que reescreveu a saída:** se o motor já não está lá, a remoção não mexe nos valores novos.
+
+## O programa de instalação
+
+Um executável só, feito com caixas de diálogo do Windows. Ele carrega a DLL e a bandeja dentro e fica na pasta como `manutencao.exe`.
+
+| Chamada | O que faz |
+| --- | --- |
+| Sem nada, primeira vez | Pergunta a saída, ou todas, e instala |
+| Sem nada, já instalado | Oferece saídas, atualizar ou reparar, e desinstalar |
+| `/saidas` | Coloca ou tira o Afino de uma saída |
+| `/reparar` | Regrava os arquivos e recoloca o motor onde ele falta |
+| `/desinstalar` | Pergunta sobre as preferências e remove |
+| `/silencioso`, com `/saida {GUID}` | Faz sem perguntar |
+
+A ordem da instalação: fecha a bandeja, para o som, guarda o estado, grava os arquivos, registra o efeito, tenta as etapas em cada saída conferindo o uso, cria a entrada em Aplicativos e abre a bandeja sem administrador. Se nenhuma saída aceitar na primeira instalação, desfaz tudo.
+
+**Desvio da modelagem** [Em aberto]: o documento previa o Inno Setup, grátis para uso não comercial. O código seguiu com um instalador próprio, porque o Inno só compila no Windows e o trabalho era feito fora dele. No PC de Vander, os dois são possíveis. As opções estão em [13-a-modelar.md](13-a-modelar.md).
+
+O instalador não tem assinatura, então o SmartScreen pode mostrar um aviso.

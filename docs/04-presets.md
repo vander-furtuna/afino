@@ -1,0 +1,64 @@
+# Presets
+
+São 17: o Plano, 8 tradicionais e 8 profissionais. [Implementado] em `motor/src/presets.h`. A escolha das curvas é [Proposta]; ter presets tradicionais e profissionais é pedido de Vander.
+
+**Ninguém ouviu os presets com música ainda.** Os números foram calculados e conferidos, e a escuta faz parte da etapa 4.
+
+Presets de fábrica não mudam. Ao duplicar, a cópia é da pessoa. [Proposta]
+
+## Plano
+
+Nenhum filtro, pré-ganho 0 dB.
+
+## Tradicionais
+
+Cinco sinos com Q 0,7. Os ganhos vêm dos presets do Android, com licença Apache 2.0, que pede o aviso de crédito. A largura é escolha nossa, então o som não é idêntico ao do Android.
+
+| Preset | 60 Hz | 230 Hz | 910 Hz | 3,6 kHz | 14 kHz | Pré-ganho |
+| --- | --- | --- | --- | --- | --- | --- |
+| Clássica | +5 | +3 | −2 | +4 | +4 | −5,4 dB |
+| Dance | +6 | 0 | +2 | +4 | +1 | −6,0 dB |
+| Folk | +3 | 0 | 0 | +2 | −1 | −3,0 dB |
+| Heavy metal | +4 | +1 | +9 | +3 | 0 | −9,5 dB |
+| Hip hop | +5 | +3 | 0 | +1 | +3 | −5,4 dB |
+| Jazz | +4 | +2 | −2 | +2 | +5 | −5,1 dB |
+| Pop | −1 | +2 | +5 | +1 | −2 | −5,4 dB |
+| Rock | +5 | +3 | −1 | +3 | +5 | −5,4 dB |
+
+## Profissionais
+
+LS é prateleira grave, HS é prateleira aguda, PK é sino e HP é passa-altas.
+
+| Preset | Para que serve | Filtros | Pré-ganho | Fonte |
+| --- | --- | --- | --- | --- |
+| Grave de referência | Fone de som neutro | LS 105 Hz, +6 dB, Q 0,71 | −6,0 dB | Curva Harman 2018 com e sem grave, nos dados do AutoEq |
+| Grave contido | Quem prefere menos grave | LS 105 Hz, +4 dB, Q 0,71 | −4,0 dB | Olive, 2022: 21% preferem 2 dB a menos |
+| Grave reforçado | Quem prefere mais grave | LS 105 Hz, +10 dB, Q 0,71 | −10,0 dB | Mesma pesquisa: 15% preferem de 4 a 6 dB a mais |
+| Sala de referência | Caixas neutras na sala | LS 105 Hz, +6,6 dB, Q 0,71; HS 2,5 kHz, −2,4 dB, Q 0,71 | −6,6 dB | Olive e outros, 2013, por fonte secundária |
+| Sala hi-fi 1974 | Caixas, som mais suave | HS 304 Hz, −1,2 dB, Q 0,71; HS 2,9 kHz, −4,7 dB, Q 0,34 | 0 dB | Brüel & Kjær, 1974, por fonte secundária |
+| Cinema (curva X) | Conferir mixagem de cinema | HS 3,18 kHz, −3 dB, Q 0,87; HS 11,3 kHz, −10,2 dB, Q 0,52 | 0 dB | SMPTE ST 202, tabela 1 |
+| Volume baixo | Ouvir baixo sem perder grave | LS 131 Hz, +11,7 dB, Q 0,35; HS 10,2 kHz, +4,5 dB, Q 0,83 | −10,9 dB | ISO 226, de 80 para 60 phon, tabela de 2003 |
+| Voz clara | Aulas, chamadas e podcasts | HP 80 Hz, Q 0,71; PK 200 Hz, −2 dB, Q 1; PK 1,8 kHz, +3 dB, Q 0,8 | −3,0 dB | Região de 1 a 2,5 kHz, a mais importante para entender a fala. Os valores são nossos |
+
+O pré-ganho da tabela é o do cálculo em 48 kHz, arredondado. O código usa o pior caso entre 44,1, 48 e 96 kHz, então o valor real difere em até 0,13 dB.
+
+Os links de todas as fontes estão no [anexo](anexo-modelagem-original.md).
+
+## Tom e força [Implementado no motor, fora da bandeja]
+
+| Controle | O que faz | Faixa na tela |
+| --- | --- | --- |
+| Graves | Prateleira grave em 120 Hz, Q 0,71 | −12 a +12 dB, passo de 0,5 |
+| Médios | Sino em 1 kHz, Q 0,6 | −12 a +12 dB, passo de 0,5 |
+| Agudos | Prateleira aguda em 5 kHz, Q 0,71 | −12 a +12 dB, passo de 0,5 |
+| Força do preset | Multiplica os ganhos do preset. Não mexe no tom | 0 a 100%, passo de 5 |
+
+A função `afino::build(bandas, mix, ligado)` junta preset, força e tom, e calcula o pré-ganho. Ao trocar de preset, a tela modelada zera os três controles de tom.
+
+A força não altera filtros sem ganho: em 0%, o passa-altas do Voz clara continua. [Em aberto] se deve ser assim.
+
+## Regras
+
+- **Nenhum preset usa marca no nome.** O crédito fica na descrição.
+- **Curva Harman completa não vira preset,** porque ela é o resultado desejado no ouvido, e a correção depende do modelo do fone. Na primeira versão, a pessoa importa a correção pronta do AutoEq, em texto.
+- **A ISO 226 tem edição de 2023,** paga. Os valores mudam um pouco.

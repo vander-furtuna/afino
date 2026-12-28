@@ -1,0 +1,89 @@
+# Telas
+
+As telas são [Proposta] e Vander as viu. A única mudança que ele pediu foi seguir as cores de personalização do Windows. Nenhuma tela da janela foi programada ainda.
+
+Os textos, cores e medidas exatos estão em `telas-fonte/`. As imagens usam a fonte Inter no lugar da Segoe UI, que é da Microsoft. No app, use a Segoe UI Variable.
+
+## Medidas comuns
+
+| Item | Valor |
+| --- | --- |
+| Janela | 1200 × 760 |
+| Barra de título | 48 px, com o ícone em 20 px e o nome em 12 px |
+| Menu lateral | 232 px. Itens com 36 px, ícone de 16 px e marca de 3 × 16 px na cor de destaque |
+| Conteúdo | Margem de 28 px em cima e 40 px dos lados, canto de 8 px |
+| Título da página | 28/36 px, peso 600, Segoe UI Variable Display |
+| Texto | 14/20 px. Apoio em 12/16 px |
+| Botões e listas | 32 px de altura, canto de 4 px |
+| Cartões e curva | Canto de 8 px |
+| Chave | 40 × 20 px |
+
+A chave "Ligado" e o atalho ficam no topo do menu lateral, em todas as telas.
+
+## 1. Modo simples
+
+![Modo simples, claro](imagens/simples-claro.png)
+
+![Modo simples, escuro](imagens/simples-escuro.png)
+
+De cima para baixo: nome da saída em uso, troca entre Simples e Avançado, "Segure para comparar", curva de 888 × 248, frase de estado, lista de presets em grupos, "Salvar como preset" e quatro controles deslizantes.
+
+A lista desta tela tem 16 presets. O Cinema (curva X) ficou de fora do modo simples no desenho. [Em aberto]
+
+## 2. Modo avançado
+
+![Modo avançado, claro](imagens/avancado-claro.png)
+
+![Modo avançado, escuro](imagens/avancado-escuro.png)
+
+Curva com linhas em 50, 100, 200, 500, 1k, 2k, 5k e 10k, e escala de −12 a +12 dB. A tabela tem caixa de seleção, número, filtro, frequência, ganho, Q e mais opções, em linhas de 36 px. À direita, pré-ganho e medidores.
+
+O exemplo desenhado: LS 105 Hz +6 dB Q 0,71; PK 210 Hz −1,5 dB Q 1; PK 3,2 kHz −2,5 dB Q 2; PK 6,1 kHz −3,5 dB Q 4; HS 10 kHz +2 dB Q 0,71.
+
+## 3. Presets
+
+![Presets, claro](imagens/presets-claro.png)
+
+![Presets, escuro](imagens/presets-escuro.png)
+
+Cada linha tem 48 px, com uma miniatura da curva de 72 × 28, o nome e a origem. O painel de detalhes tem 304 px.
+
+## 4. Dispositivos
+
+![Dispositivos, claro](imagens/dispositivos-claro.png)
+
+![Dispositivos, escuro](imagens/dispositivos-escuro.png)
+
+| Estado da saída | Texto |
+| --- | --- |
+| Tocando agora | Em uso agora |
+| Desconectada | Desconectado, ajuste guardado |
+| Perdeu o motor | Precisa de reparo, e o aviso no topo com "Reparar" |
+| Chave desligada | Som original |
+
+No rodapé: "Programas que usam ASIO ou o modo exclusivo tocam sem o equalizador."
+
+## 5. Configurações
+
+![Configurações, claro](imagens/configuracoes-claro.png)
+
+![Configurações, escuro](imagens/configuracoes-escuro.png)
+
+| Grupo | Item | Controle |
+| --- | --- | --- |
+| Uso | Iniciar com o Windows. Abre só o ícone da bandeja, sem janela | Chave, desligada até a pessoa escolher |
+| Uso | Ao fechar a janela. O equalizador segue ligado pela bandeja | Lista, com "Continuar na bandeja" |
+| Uso | Ligar ou desligar de qualquer lugar | Botão que grava outro atalho |
+| Som | Proteção contra distorção. Baixa o volume antes do reforço e segura os picos | Chave |
+| Motor de áudio | Versão e em quantas saídas funciona | "Reparar" |
+| Motor de áudio | Desinstalar. A pessoa escolhe se guarda os presets | "Desinstalar" |
+
+O desenho mostra "Iniciar com o Windows" ligado só como exemplo.
+
+## 6. Bandeja
+
+![Bandeja, claro](imagens/bandeja-claro.png)
+
+![Bandeja, escuro](imagens/bandeja-escuro.png)
+
+Os detalhes e o que já foi programado estão em [08-bandeja.md](08-bandeja.md).
