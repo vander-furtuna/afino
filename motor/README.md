@@ -12,9 +12,9 @@ O motor é uma DLL que o serviço de áudio do Windows carrega na saída de som 
 Testado em 28/12/2026, num PC com fones Realtek:
 
 - **Protótipo:** o efeito foi ouvido com streaming de música.
-- **Motor completo:** os 17 presets passaram no comando `testar`. No preset Plano, com música, os 10 minutos passaram pelo motor, com 0,038% de um núcleo e memória estável. O `remover` tirou tudo o que o motor pôs.
+- **Motor completo:** os 17 presets passaram no comando `testar`. No preset Plano, com música, os 10 minutos passaram pelo motor, com 0,038% de um núcleo e memória estável. Um vídeo por assinatura e um jogo também tiveram som. O `remover` tirou tudo o que o motor pôs.
 
-**Falta ouvir os outros presets com música**, e conferir a troca de presets, um vídeo por assinatura e um jogo.
+**Falta ouvir os outros presets com música** e a troca de um para outro.
 
 ## O que ele muda no Windows
 
