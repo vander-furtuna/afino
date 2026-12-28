@@ -1,6 +1,6 @@
 # Instalação e remoção
 
-O pedido de Vander é desinstalar "sem dor de cabeça". Código em `src/installer/installer.cpp`, que usa `src/windows/system.h`. **Em andamento:** rodou só no Wine, com o serviço de som simulado, e a desinstalação falhou num caso. Veja [12-continuation.md](12-continuation.md).
+O pedido de Vander é desinstalar "sem dor de cabeça". Código em `src/installer/installer.cpp`, que usa `src/windows/system.h`. **Em andamento:** instalou e desinstalou nos fones de Vander sem deixar restos. No Wine, a desinstalação falhou num caso que ainda falta confirmar. Veja [12-continuation.md](12-continuation.md).
 
 ## Regras [Proposta]
 

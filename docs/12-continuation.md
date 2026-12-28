@@ -15,13 +15,13 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
 | Motor | `src/engine/engine.cpp` e `src/core` | Pronto. Versão 4, com sinal de vida. A versão 3 é a que rodou no Windows |
 | Ferramenta de teste | `src/cli/cli.cpp` | Pronta. O executável se chama `afino-teste.exe`, porque `afino.exe` é a bandeja |
 | Casos de uso | `src/application` | Ligar o motor à saída, soltar e desfazer, e a chave da proteção. Saíram de `src/windows/system.h` sem mudar o que fazem |
-| Bandeja | `src/tray` | Escrita. Painel visto só no Wine. Menu, atalho, ícone e início com o Windows sem teste |
-| Instalador | `src/installer/installer.cpp` | Escrito. Uma passada no Wine, com falha na desinstalação |
+| Bandeja | `src/tray` | Escrita. Rodou no PC de Vander, com painel, menu, atalho e comparação. Falta testar o início com o Windows |
+| Instalador | `src/installer/installer.cpp` | Escrito. Instalou e desinstalou nos fones Realtek sem deixar restos. Falta o caso do problema 1 |
 | Janela em WinUI 3 | Não existe | Só modelada |
 
 ## Problemas conhecidos
 
-1. **A desinstalação falhou no Wine.** Mensagem: "Não consegui soltar o motor de todas as saídas", numa saída sem a chave `FxProperties`. A causa provável é a permissão de apagar, que o código não pedia: no Windows, o modo de backup a concede sozinho, e o Wine pode ignorar esse modo. O código agora pede a permissão. **Falta confirmar no Wine e com o instalador no Windows.** Um teste cobre esse caminho no registro do usuário, sem o modo de backup. As saídas do PC de Vander já têm a chave, inclusive Epson e NVIDIA, então testar nelas não passa por ele.
+1. **A desinstalação falhou no Wine.** Mensagem: "Não consegui soltar o motor de todas as saídas", numa saída sem a chave `FxProperties`. A causa provável é a permissão de apagar, que o código não pedia: no Windows, o modo de backup a concede sozinho, e o Wine pode ignorar esse modo. O código agora pede a permissão. **Falta confirmar no Wine ou numa saída sem a chave:** o teste com o instalador foi nos fones, que já a tinham. Um teste cobre esse caminho no registro do usuário, sem o modo de backup. As saídas do PC de Vander já têm a chave, inclusive Epson e NVIDIA, então testar nelas não passa por ele.
 2. **Falha com código de sucesso.** Com `/silencioso`, se o app já está instalado e a nova saída é recusada, o instalador termina com 0. `start` olha só `ok`, e não `failed`.
 3. **Falta avisar sobre o Equalizer APO** antes de instalar.
 4. **O painel não fala com leitor de tela.** O menu do botão direito, que é nativo, cobre as mesmas ações.
@@ -42,7 +42,7 @@ Os detalhes estão no [CONTRIBUTING.md](../CONTRIBUTING.md). Nenhum desses coman
 
 O alvo `installer_simulated` gera `simulado.exe`, que mexe de verdade no registro e nos arquivos, e só finge o serviço de som. Use em máquina virtual, nunca no PC do dia a dia. A variável `AFINO_FAIL_STAGES=N` faz as N primeiras etapas serem recusadas.
 
-**A DLL agora é compilada com o MSVC.** A que rodou no PC de Vander foi feita com o Zig, então repita a escuta com a nova.
+**A DLL agora é compilada com o MSVC.** Ela já foi ouvida no PC de Vander, em 28/12/2026.
 
 ## Cuidados no PC de Vander
 
@@ -63,16 +63,12 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 
 ## Próximos passos
 
-**Primeiro, o motor**
-
-1. Ouvir os presets com música: `afino-teste instalar 4` e depois `afino-teste ouvir`. Compare Grave reforçado, Voz clara, Sala hi-fi 1974 e Volume baixo. Se houver estalo, o lugar é `Engine::mixChange`, em `src/core/filters.h`.
-
-**Depois, fechar a etapa 3**
+**Fechar a etapa 3**
 
 2. Conversar com Vander sobre as perguntas 1 a 5 de [13-open-questions.md](13-open-questions.md).
 3. Corrigir os problemas 1, 2 e 3 acima.
-4. Testar o instalador nos fones: foto, instalar, usar, desinstalar, foto, comparar.
-5. Testar a bandeja: ligar, trocar, comparar, atalho, sair, encerrar pelo Gerenciador de Tarefas (o som original volta em até 6 s), iniciar com o Windows, tema claro e escuro, outra cor de destaque, escala da tela em 125% e 150%.
+4. Testar o instalador de novo, depois das correções: foto, instalar, usar, desinstalar, foto, comparar.
+5. Testar o que falta da bandeja: iniciar com o Windows, tema claro e escuro, outra cor de destaque, escala da tela em 125% e 150%.
 6. Medir a memória da bandeja. A meta é 10 MB.
 7. Repetir numa saída sem efeitos do fabricante, como a da NVIDIA.
 8. Abrir o pull request com o que faltar da etapa 3 para `develop`.

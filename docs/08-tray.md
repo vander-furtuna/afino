@@ -1,6 +1,6 @@
 # Bandeja
 
-Código em `src/tray/tray.cpp`, `visual.h` e `src/core/preferences.h`. **Em andamento:** compila e abre no Wine, e nunca rodou num Windows.
+Código em `src/tray/tray.cpp`, `visual.h` e `src/core/preferences.h`. **Em andamento:** funcionou no PC de Vander em 28/12/2026. Falta testar o início com o Windows, os temas e a escala da tela.
 
 ## Como funciona
 

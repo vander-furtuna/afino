@@ -47,8 +47,8 @@ Pastas de apoio:
 | Etapa | Situação |
 | --- | --- |
 | 1. Protótipo do motor | Pronto. Ouvido no PC de Vander |
-| 2. Motor completo | Pronto e na `main`. No Windows, tocou no preset Plano. Falta ouvir os outros presets com música |
-| 3. Bandeja e instalador | **Em andamento.** O código compila e abre no Wine, nunca rodou num Windows e tem problemas conhecidos |
+| 2. Motor completo | Pronto e na `main`. Ouvido no Windows, com troca de presets |
+| 3. Bandeja e instalador | **Em andamento.** Instalou, funcionou e saiu sem restos no PC de Vander. Ainda há problemas conhecidos |
 | 4. Janela, modo simples e presets | Só modelada |
 | 5. Modo avançado | Só modelada |
 | 6. Versão de teste em outros computadores | Não começou |

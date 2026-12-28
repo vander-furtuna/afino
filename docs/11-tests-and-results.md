@@ -25,6 +25,19 @@ Na comparação de antes e depois aparece `{00123682-6AD4-4737-98CC-6092E12453CC
 
 O valor `{c4f6b0fa-…},3` também muda: é o horário do serviço de som.
 
+### Versão compilada com o MSVC, no mesmo dia
+
+Nos fones Realtek, com o código do pull request 2. O que depende de ouvir e olhar é relato de Vander.
+
+| Teste | Resultado |
+| --- | --- |
+| Motor: instalar, trocar presets com música e remover | "Tudo ocorreu como esperado" |
+| Foto antes e depois do motor | Idênticas |
+| Instalador e bandeja: painel, presets, comparar, menu, atalho, encerrar o processo e abrir de novo | Todos os itens passaram |
+| Desinstalar pelo Windows, apagando as preferências | Foto idêntica à de antes. Sem pasta, atalho, preferências ou chaves do Afino |
+
+**Não entrou neste teste:** iniciar com o Windows, tema, cor de destaque e escala da tela, memória da bandeja, outras saídas e uma saída sem `FxProperties`.
+
 ## Fora do Windows
 
 | Teste | O que confere | Resultado |
@@ -58,8 +71,8 @@ O Wine imita o Windows no Linux e não carrega efeitos de áudio. Serve para ver
 
 ## O que falta testar
 
-1. Ouvir os presets e a troca entre eles, com música. Atenção a estalo e distorção.
-2. Bandeja e instalador num Windows, do começo ao fim, com a foto de antes e depois.
+1. Ouvir os presets que ficaram de fora do roteiro: a comparação pedida foi de 4 dos 17.
+2. Bandeja: iniciar com o Windows, temas, escala da tela e memória. Instalador: outras saídas.
 3. Atraso e curva por gravação: tocar uma varredura e gravar a saída, com e sem o motor.
 4. Memória e processador com um preset com filtros, por 10 minutos.
 5. Fone Bluetooth, incluindo entrar em chamada.

@@ -17,4 +17,4 @@ Os scripts só rodavam bem no Linux e não tinham testes, análise de memória n
 ## Consequências
 
 - Não se compila mais no Linux.
-- A DLL que rodou no PC de Vander foi feita com o Zig. A do MSVC passou nos testes automáticos, mas **precisa ser ouvida num Windows** antes de uma versão.
+- A DLL que rodou no PC de Vander foi feita com o Zig. A do MSVC passou nos testes automáticos e foi ouvida no mesmo PC em 28/12/2026.

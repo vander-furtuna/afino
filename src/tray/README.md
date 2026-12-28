@@ -1,6 +1,6 @@
 # Bandeja e instalador do Afino
 
-**Em andamento.** Compila e abre no Wine. Nunca rodou num Windows, e há problemas conhecidos em [docs/12-continuation.md](../../docs/12-continuation.md). Não use no dia a dia ainda.
+**Em andamento.** Funcionou num Windows, em 28/12/2026, e ainda há problemas conhecidos em [docs/12-continuation.md](../../docs/12-continuation.md). Não use no dia a dia ainda.
 
 | Arquivo | O que faz |
 | --- | --- |

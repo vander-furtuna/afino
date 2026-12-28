@@ -16,7 +16,7 @@ Testado em 28/12/2026, num PC com fones Realtek:
 - **Protótipo:** o efeito foi ouvido com streaming de música.
 - **Motor completo:** os 17 presets passaram no comando `testar`. No preset Plano, com música, os 10 minutos passaram pelo motor, com 0,038% de um núcleo e memória estável. Um vídeo por assinatura e um jogo também tiveram som. O `remover` tirou tudo o que o motor pôs.
 
-**Falta ouvir os outros presets com música** e a troca de um para outro.
+- **Versão compilada com o MSVC:** instalada, ouvida com troca de presets e removida sem deixar restos.
 
 ## O que ele muda no Windows
 
