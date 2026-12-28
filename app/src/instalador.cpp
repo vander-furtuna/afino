@@ -1,0 +1,553 @@
+// installs, repairs and removes everything; the same program stays in the app folder as manutencao.exe
+#include "preferencias.h"
+#include "recursos.h"
+#include <commctrl.h>
+#include <shellapi.h>
+#include <shobjidl.h>
+#include <memory>
+#include <thread>
+
+namespace {
+
+constexpr wchar_t kUninstall[] = L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Afino";
+constexpr wchar_t kSelf[] = L"manutencao.exe";
+constexpr UINT kTrayRefresh = WM_APP + 2;
+
+HINSTANCE g_instance;
+bool g_silent = false;
+std::string g_log;
+
+wstring ownPath() {
+    wchar_t p[MAX_PATH];
+    return wstring(p, GetModuleFileNameW(nullptr, p, MAX_PATH));
+}
+wstring inFolder(const wchar_t* name) { return place.folder + L"\\" + name; }
+bool runsFromFolder() { return sameText(ownPath(), inFolder(kSelf)); }
+bool notThere(DWORD e) { return e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND; }
+
+// ---- the person who is signed in, who may not be the administrator that gave permission
+struct Person {
+    HANDLE token = nullptr;
+    Person() {
+        DWORD pid = 0;
+        GetWindowThreadProcessId(GetShellWindow(), &pid);
+        HANDLE process = pid ? OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid) : nullptr, theirs = nullptr;
+        if (process && OpenProcessToken(process, TOKEN_DUPLICATE | TOKEN_QUERY, &theirs)) {
+            DuplicateTokenEx(theirs, TOKEN_QUERY | TOKEN_DUPLICATE | TOKEN_ASSIGN_PRIMARY | TOKEN_ADJUST_DEFAULT | TOKEN_ADJUST_SESSIONID | TOKEN_IMPERSONATE, nullptr, SecurityImpersonation, TokenPrimary, &token);
+            CloseHandle(theirs);
+        }
+        if (process) CloseHandle(process);
+    }
+    ~Person() { if (token) CloseHandle(token); }
+
+    // opens the app without administrator rights
+    bool open(const wstring& program) const {
+        STARTUPINFOW s{};
+        s.cb = sizeof s;
+        PROCESS_INFORMATION p{};
+        wstring line = L"\"" + program + L"\"";
+        if (!token || !CreateProcessWithTokenW(token, 0, program.c_str(), line.data(), 0, nullptr, place.folder.c_str(), &s, &p)) return false;
+        AllowSetForegroundWindow(p.dwProcessId);
+        CloseHandle(p.hThread);
+        CloseHandle(p.hProcess);
+        return true;
+    }
+
+    // done with the rights of the person, so a trick inside their folder cannot reach anyone else's files
+    bool forgetPreferences() const {
+        if (!token || !ImpersonateLoggedOnUser(token)) return false;
+        const wstring folder = userFolder(token);
+        bool ok = !folder.empty();
+        if (ok) {
+            DeleteFileW((folder + kPreferencesFile + L".novo").c_str());
+            ok = DeleteFileW((folder + kPreferencesFile).c_str()) || notThere(GetLastError());
+            RemoveDirectoryW(folder.c_str());
+        }
+        RevertToSelf();
+        return ok;
+    }
+};
+
+// ---- pieces of the installation
+bool closeTray() {
+    if (const HWND w = FindWindowW(kTrayClass, nullptr)) PostMessageW(w, WM_CLOSE, 0, 0);
+    // whatever is left belongs to other people signed in, or did not answer
+    const wstring program = inFolder(L"afino.exe");
+    for (int round = 0; round < 50; ++round) {
+        bool running = false;
+        HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        PROCESSENTRY32W e{};
+        e.dwSize = sizeof e;
+        for (BOOL more = Process32FirstW(snap, &e); more; more = Process32NextW(snap, &e)) {
+            if (!sameText(e.szExeFile, L"afino.exe")) continue;
+            HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE, FALSE, e.th32ProcessID);
+            wchar_t path[MAX_PATH];
+            DWORD n = MAX_PATH;
+            if (p && QueryFullProcessImageNameW(p, 0, path, &n) && sameText(path, program)) {
+                running = true;
+                if (round > 20) TerminateProcess(p, 0);
+            }
+            if (p) CloseHandle(p);
+        }
+        CloseHandle(snap);
+        if (!running) return true;
+        Sleep(100);
+    }
+    place.say("O Afino continuou aberto.");
+    return false;
+}
+
+bool writeFile(const wstring& path, const void* data, DWORD size) {
+    for (int i = 0; i < 50; ++i) {
+        HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (f != INVALID_HANDLE_VALUE) {
+            DWORD done = 0;
+            const bool ok = WriteFile(f, data, size, &done, nullptr) && done == size;
+            CloseHandle(f);
+            return ok;
+        }
+        Sleep(200);  // the audio service lets go of the old engine a moment after it stops
+    }
+    return false;
+}
+
+bool unpack(int id, const wchar_t* name) {
+    HRSRC r = FindResourceW(nullptr, MAKEINTRESOURCEW(id), MAKEINTRESOURCEW(10));  // raw data
+    HGLOBAL h = r ? LoadResource(nullptr, r) : nullptr;
+    const bool ok = h && writeFile(inFolder(name), LockResource(h), SizeofResource(nullptr, r));
+    if (!ok) place.say("Não consegui gravar: " + utf8(inFolder(name)));
+    return ok;
+}
+
+bool writeFiles() {
+    bool ok = CreateDirectoryW(place.folder.c_str(), nullptr) || GetLastError() == ERROR_ALREADY_EXISTS;
+    ok = ok && unpack(IDR_MOTOR, L"motor.dll") && unpack(IDR_BANDEJA, L"afino.exe");
+    if (ok && !runsFromFolder()) ok = CopyFileW(ownPath().c_str(), inFolder(kSelf).c_str(), FALSE);
+    return ok;
+}
+
+wstring shortcutPath() {
+    PWSTR p = nullptr;
+    wstring s;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_CommonPrograms, 0, nullptr, &p)) && p) s = wstring(p) + L"\\Afino.lnk";
+    CoTaskMemFree(p);
+    return s;
+}
+
+bool addToWindows() {
+    Key k;
+    const wstring tool = L"\"" + inFolder(kSelf) + L"\"";
+    bool ok = k.write(kUninstall) == ERROR_SUCCESS;
+    const std::pair<const wchar_t*, wstring> texts[] = {{L"DisplayName", L"Afino"}, {L"DisplayVersion", wide(AFINO_VERSAO_TEXTO)}, {L"Publisher", L"Afino"}, {L"DisplayIcon", inFolder(L"afino.exe")},
+        {L"InstallLocation", place.folder}, {L"UninstallString", tool + L" /desinstalar"}, {L"QuietUninstallString", tool + L" /desinstalar /silencioso"}, {L"ModifyPath", tool}};
+    for (const auto& t : texts) ok = ok && k.setText(t.first, t.second) == ERROR_SUCCESS;
+    DWORD size = 0;
+    for (const wchar_t* name : {L"motor.dll", L"afino.exe", kSelf}) {
+        WIN32_FILE_ATTRIBUTE_DATA a{};
+        if (GetFileAttributesExW(inFolder(name).c_str(), GetFileExInfoStandard, &a)) size += a.nFileSizeLow / 1024;
+    }
+    ok = ok && k.setNumber(L"EstimatedSize", size) == ERROR_SUCCESS && k.setNumber(L"NoRepair", 1) == ERROR_SUCCESS;
+
+    static const GUID linkClass = {0x00021401, 0, 0, {0xC0, 0, 0, 0, 0, 0, 0, 0x46}}, linkIid = {0x000214F9, 0, 0, {0xC0, 0, 0, 0, 0, 0, 0, 0x46}}, fileIid = {0x0000010B, 0, 0, {0xC0, 0, 0, 0, 0, 0, 0, 0x46}};
+    IShellLinkW* link = nullptr;
+    IPersistFile* file = nullptr;
+    if (SUCCEEDED(CoCreateInstance(linkClass, nullptr, CLSCTX_INPROC_SERVER, linkIid, reinterpret_cast<void**>(&link)))) {
+        link->SetPath(inFolder(L"afino.exe").c_str());
+        link->SetWorkingDirectory(place.folder.c_str());
+        link->SetDescription(L"Equalizador de som");
+        if (SUCCEEDED(link->QueryInterface(fileIid, reinterpret_cast<void**>(&file)))) { file->Save(shortcutPath().c_str(), TRUE); file->Release(); }
+        link->Release();
+    }
+    return ok;
+}
+
+bool removeFromWindows() {
+    const wstring link = shortcutPath();
+    bool ok = link.empty() || DeleteFileW(link.c_str()) || notThere(GetLastError());
+    // starting with windows is a choice of each person, so look at everyone who is signed in
+    wchar_t sid[256];
+    for (DWORD i = 0;; ++i) {
+        DWORD n = 256;
+        if (RegEnumKeyExW(HKEY_USERS, i, sid, &n, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
+        wchar_t command[600];
+        DWORD size = sizeof command;
+        const wstring run = wstring(sid) + L"\\" + kRun;
+        if (RegGetValueW(HKEY_USERS, run.c_str(), kAppName, RRF_RT_REG_SZ, nullptr, command, &size) != ERROR_SUCCESS || !wcsstr(upper(command).c_str(), upper(place.folder).c_str())) continue;
+        ok = RegDeleteKeyValueW(HKEY_USERS, run.c_str(), kAppName) == ERROR_SUCCESS && ok;
+        RegDeleteKeyValueW(HKEY_USERS, (wstring(sid) + L"\\" + kRunAllowed).c_str(), kAppName);
+    }
+    const LSTATUS e = RegDeleteTreeW(HKEY_LOCAL_MACHINE, kUninstall);
+    return (e == ERROR_SUCCESS || e == ERROR_FILE_NOT_FOUND) && ok;
+}
+
+// remembers how windows was before the engine; a second installation must not overwrite that
+bool openProtection() {
+    Key state, audio;
+    DWORD now = 2, before = 0;
+    if (state.write(place.state) != ERROR_SUCCESS || audio.write(kAudio) != ERROR_SUCCESS) return false;
+    audio.number(kProtected, now);
+    if (now == 1 && state.number(L"ProtecaoAntes", before)) return true;
+    return state.setNumber(L"ProtecaoAntes", now) == ERROR_SUCCESS && audio.setNumber(kProtected, 1) == ERROR_SUCCESS;
+}
+
+bool installed() { Key k; return k.read(kAppState); }
+
+// the program cannot erase itself while it runs, so the command prompt finishes the job a second later
+void eraseSelf() {
+    if (!runsFromFolder()) {
+        DeleteFileW(inFolder(kSelf).c_str());
+        RemoveDirectoryW(place.folder.c_str());
+        return;
+    }
+    wchar_t system[MAX_PATH];
+    GetSystemDirectoryW(system, MAX_PATH);
+    const wstring file = L"\"" + inFolder(kSelf) + L"\"", program = wstring(system) + L"\\cmd.exe";
+    wstring line = L"\"" + program + L"\" /d /c \"for /l %i in (1,1,60) do @(del /f /q " + file + L" 2>nul & if not exist " + file + L" (rmdir \"" + place.folder + L"\" & exit) else ping -n 2 127.0.0.1 >nul)\"";
+    STARTUPINFOW s{};
+    s.cb = sizeof s;
+    PROCESS_INFORMATION p{};
+    if (CreateProcessW(program.c_str(), line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, system, &s, &p)) { CloseHandle(p.hThread); CloseHandle(p.hProcess); }
+}
+
+bool undoEverything(AudioServices& services) {
+    services.stop();
+    const bool ok = cleanUp();
+    if (ok) removeFromWindows();
+    services.start();
+    if (ok) eraseSelf();
+    return ok;
+}
+
+// ---- the jobs
+// the services are stopped on arrival and running on departure
+bool addOutput(const wstring& guid, AudioServices& services) {
+    bool ok = true;
+    detachAll(guid);
+    forget(guid);
+    const bool works = tryStages(guid, services, ok) != 0;
+    if (!works) {
+        services.stop();
+        detachAll(guid);
+        forget(guid);
+    }
+    services.start();
+    return works;
+}
+
+struct Result { bool ok = false; int failed = 0; };
+
+Result install(const std::vector<wstring>& wanted) {
+    Result r;
+    const bool first = !installed();
+    if (!closeTray()) return r;
+    AudioServices services;
+    if (!services.stop()) { services.start(); place.say("Não consegui parar o serviço de som. Nada foi alterado."); return r; }
+    if (!openProtection() || !writeFiles() || !registerEffect(inFolder(L"motor.dll"))) {
+        place.say("Não consegui gravar os arquivos ou o registro.");
+        if (first) undoEverything(services);
+        return r;
+    }
+    // an update keeps the outputs that already work
+    std::vector<wstring> guids;
+    for (const auto& o : installedOutputs()) if (needsRepair(o.first, o.second)) guids.push_back(o.first);
+    for (const auto& g : wanted) if (findSlot(g, 7) != Slot::Ours && !contains(guids, g)) guids.push_back(g);
+    for (const auto& g : guids) {
+        if (!services.stop()) { place.say("Não consegui parar o serviço de som."); ++r.failed; break; }
+        if (!addOutput(g, services)) ++r.failed;
+    }
+    if (first && installedOutputs().empty()) {
+        place.say("O Windows não aceitou o motor em nenhuma saída escolhida.");
+        undoEverything(services);
+        return r;
+    }
+    r.ok = addToWindows();
+    r.ok = services.start() && r.ok;
+    return r;
+}
+
+Result strict(Result r) { r.ok = r.ok && !r.failed; return r; }
+
+Result changeOutput(const wstring& guid, bool add) {
+    if (add) return strict(install({guid}));
+    Result r;
+    AudioServices services;
+    if (!services.stop()) { services.start(); place.say("Não consegui parar o serviço de som. Nada foi alterado."); return r; }
+    r.ok = detachAll(guid);
+    if (r.ok) forget(guid);
+    r.ok = services.start() && r.ok;
+    return r;
+}
+
+Result uninstall(bool forgetPerson) {
+    Result r;
+    if (!closeTray()) return r;
+    AudioServices services;
+    if (!services.stop()) { services.start(); place.say("Não consegui parar o serviço de som. Nada foi alterado."); return r; }
+    // while something is left, windows keeps listing the app, so it can be tried again
+    r.ok = cleanUp() && removeFromWindows();
+    if (!services.start()) place.say("O serviço de som não voltou sozinho. Reinicie o computador.");
+    if (r.ok && forgetPerson && !Person().forgetPreferences()) place.say("Suas preferências ficaram na pasta AppData\\Roaming\\Afino.");
+    if (r.ok) eraseSelf();
+    return r;
+}
+
+// ---- windows
+HRESULT CALLBACK toFront(HWND w, UINT m, WPARAM, LPARAM, LONG_PTR) {
+    if (m == TDN_CREATED) SetForegroundWindow(w);
+    return S_OK;
+}
+
+TASKDIALOGCONFIG base(const wchar_t* title, const wchar_t* text) {
+    TASKDIALOGCONFIG c{};
+    c.cbSize = sizeof c;
+    c.hInstance = g_instance;
+    c.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION;
+    c.pszWindowTitle = L"Afino";
+    c.pszMainIcon = MAKEINTRESOURCEW(IDI_AFINO);
+    c.pszMainInstruction = title;
+    c.pszContent = text;
+    c.pfCallback = toFront;
+    return c;
+}
+
+void tell(const wchar_t* title, const wstring& text, bool details = false) {
+    if (g_silent) return;
+    TASKDIALOGCONFIG c = base(title, text.c_str());
+    c.dwCommonButtons = TDCBF_OK_BUTTON;
+    const wstring log = wide(g_log);
+    if (details && !log.empty()) {
+        c.pszExpandedInformation = log.c_str();
+        c.pszExpandedControlText = L"Ocultar detalhes";
+        c.pszCollapsedControlText = L"Ver detalhes";
+        c.dwFlags |= TDF_EXPAND_FOOTER_AREA;
+    }
+    TaskDialogIndirect(&c, nullptr, nullptr, nullptr);
+}
+
+struct Work {
+    std::function<Result()> job;
+    Result result;
+    std::thread thread;
+    std::atomic<bool> done{false};
+};
+
+HRESULT CALLBACK working(HWND w, UINT m, WPARAM a, LPARAM, LONG_PTR data) {
+    auto* work = reinterpret_cast<Work*>(data);
+    if (m == TDN_CREATED) {
+        SetForegroundWindow(w);
+        SendMessageW(w, TDM_SET_PROGRESS_BAR_MARQUEE, TRUE, 0);
+        SendMessageW(w, TDM_ENABLE_BUTTON, IDCANCEL, FALSE);
+        work->thread = std::thread([work, w] {
+            CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+            work->result = work->job();
+            CoUninitialize();
+            work->done = true;
+            SendMessageW(w, TDM_ENABLE_BUTTON, IDCANCEL, TRUE);
+            SendMessageW(w, TDM_CLICK_BUTTON, IDCANCEL, 0);
+        });
+    }
+    // closing halfway would leave the sound stopped
+    if (m == TDN_BUTTON_CLICKED && a == IDCANCEL && !work->done) return S_FALSE;
+    return S_OK;
+}
+
+Result run(const wchar_t* title, std::function<Result()> job) {
+    if (g_silent) return job();
+    auto work = std::make_unique<Work>();
+    work->job = std::move(job);
+    TASKDIALOGCONFIG c = base(title, L"O som para algumas vezes, por até um minuto. Não desligue o computador.");
+    c.dwFlags |= TDF_SHOW_MARQUEE_PROGRESS_BAR;
+    c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+    c.pfCallback = working;
+    c.lpCallbackData = reinterpret_cast<LONG_PTR>(work.get());
+    TaskDialogIndirect(&c, nullptr, nullptr, nullptr);
+    if (!work->thread.joinable()) return work->job();
+    work->thread.join();
+    return work->result;
+}
+
+void openTray() {
+    if (g_silent) return;
+    if (const HWND w = FindWindowW(kTrayClass, nullptr)) PostMessageW(w, kTrayRefresh, 0, 0);
+    else if (!Person().open(inFolder(L"afino.exe"))) tell(L"O Afino está pronto", L"Abra pelo menu Iniciar.");
+}
+
+const wchar_t* whyNot(Slot s) { return s == Slot::OldEffects ? L"o driver usa um formato antigo de efeitos" : L"o fabricante ocupa todos os lugares"; }
+
+int firstTime(const std::vector<wstring>& asked) {
+    const auto all = outputs();
+    std::vector<const Output*> good;
+    wstring bad;
+    for (const auto& o : all) {
+        const Slot s = bestSlot(o.guid);
+        if (s == Slot::Single || s == Slot::List) good.push_back(&o);
+        else bad += L"\n" + o.name + L": " + whyNot(s) + L".";
+    }
+    if (good.empty()) {
+        tell(L"Nenhuma saída de som pode receber o Afino", all.empty() ? wstring(L"Ligue um fone ou uma caixa e abra o instalador de novo.") : L"Nada foi alterado." + bad);
+        return 1;
+    }
+    std::vector<wstring> chosen = asked;
+    if (!g_silent) {
+        std::vector<TASKDIALOG_BUTTON> choices;
+        int standard = 1000;
+        for (size_t i = 0; i < good.size(); ++i) {
+            choices.push_back({static_cast<int>(1000 + i), good[i]->name.c_str()});
+            if (good[i]->isDefault) standard = static_cast<int>(1000 + i);
+        }
+        if (good.size() > 1) choices.push_back({999, L"Todas as saídas acima"});
+        const TASKDIALOG_BUTTON buttons[] = {{IDOK, L"Instalar"}};
+        Key audio;
+        DWORD off = 0;
+        const bool already = audio.read(kAudio) && audio.number(kProtected, off) && off == 1;
+        const wstring text = L"Em qual saída de som o Afino deve funcionar? Dá para mudar depois.\n\nO som para algumas vezes durante a instalação. Pause a música antes." + (bad.empty() ? L"" : L"\n\nFicam de fora:" + bad);
+        const wstring more = wstring(L"O Afino grava os arquivos em ") + place.folder + L", liga o motor à saída escolhida e " +
+            (already ? L"mantém a chave DisableProtectedAudioDG, que já estava ligada neste computador."
+                     : L"liga a chave DisableProtectedAudioDG do Windows, porque o motor ainda não tem assinatura digital. Com ela ligada, programas com som protegido podem ficar sem som.") +
+            L"\n\nPara desfazer tudo, desinstale o Afino em Configurações do Windows, Aplicativos.";
+        TASKDIALOGCONFIG c = base(L"Instalar o Afino", text.c_str());
+        c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+        c.pButtons = buttons;
+        c.cButtons = 1;
+        c.nDefaultButton = IDOK;
+        c.pRadioButtons = choices.data();
+        c.cRadioButtons = static_cast<UINT>(choices.size());
+        c.nDefaultRadioButton = standard;
+        c.pszExpandedInformation = more.c_str();
+        c.pszCollapsedControlText = L"O que muda no Windows";
+        c.pszExpandedControlText = L"O que muda no Windows";
+        int button = 0, radio = 0;
+        if (FAILED(TaskDialogIndirect(&c, &button, &radio, nullptr)) || button != IDOK) return 2;
+        chosen.clear();
+        for (size_t i = 0; i < good.size(); ++i) if (radio == 999 || radio == static_cast<int>(1000 + i)) chosen.push_back(good[i]->guid);
+    }
+    if (chosen.empty()) for (const auto* o : good) if (o->isDefault) chosen.push_back(o->guid);
+    if (chosen.empty()) chosen.push_back(good[0]->guid);
+    const Result r = run(L"Instalando o Afino", [&] { return install(chosen); });
+    if (!r.ok) {
+        if (installed()) tell(L"A instalação ficou incompleta", L"Abra o instalador de novo para reparar ou desinstalar. Se o som não voltar, reinicie o computador antes.", true);
+        else tell(L"O Afino não foi instalado", L"O que já tinha mudado foi desfeito. Os detalhes dizem onde parou.", true);
+        return 1;
+    }
+    if (r.failed) tell(L"O Afino está pronto, mas não em todas as saídas", L"Saídas que o Windows não aceitou: " + std::to_wstring(r.failed) + L". As outras funcionam.", true);
+    openTray();
+    return 0;
+}
+
+int report(const Result& r, const wchar_t* good, const wstring& text, const wchar_t* bad) {
+    openTray();
+    if (r.ok) { tell(good, text); return 0; }
+    tell(bad, L"Os detalhes dizem onde parou. Se o som não voltar, reinicie o computador.", true);
+    return 1;
+}
+
+int askRepair() {
+    return report(run(L"Reparando o Afino", [] { return strict(install({})); }), L"Reparo concluído", L"O motor está de volta em todas as saídas do Afino.", L"O reparo não funcionou");
+}
+
+int askOutputs() {
+    const auto all = outputs();
+    const auto mine = installedOutputs();
+    const auto has = [&](const Output& o) { for (const auto& m : mine) if (sameText(m.first, o.guid)) return true; return false; };
+    std::vector<wstring> labels(all.size());
+    std::vector<TASKDIALOG_BUTTON> choices;
+    for (size_t i = 0; i < all.size(); ++i) {
+        const Slot s = bestSlot(all[i].guid);
+        if (has(all[i])) labels[i] = L"Tirar de: " + all[i].name + L"\nO som desta saída volta ao original";
+        else if (s == Slot::Single || s == Slot::List) labels[i] = L"Usar em: " + all[i].name + L"\nO Afino passa a funcionar também nesta saída";
+        else continue;
+        choices.push_back({static_cast<int>(1000 + i), labels[i].c_str()});
+    }
+    if (choices.empty()) { tell(L"Nenhuma saída de som disponível", L"Ligue um fone ou uma caixa e tente de novo."); return 1; }
+    TASKDIALOGCONFIG c = base(L"Saídas de som", L"Escolha onde o Afino funciona. O som para por alguns segundos.");
+    c.dwFlags |= TDF_USE_COMMAND_LINKS;
+    c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+    c.pButtons = choices.data();
+    c.cButtons = static_cast<UINT>(choices.size());
+    int button = 0;
+    if (FAILED(TaskDialogIndirect(&c, &button, nullptr, nullptr)) || button < 1000) return 2;
+    const Output& o = all[button - 1000];
+    if (has(o)) return report(run(L"Tirando o Afino da saída", [&] { return changeOutput(o.guid, false); }), L"Saída retirada", L"O som voltou ao original em: " + o.name, L"Não consegui tirar o Afino da saída");
+    return report(run(L"Adicionando a saída", [&] { return changeOutput(o.guid, true); }), L"Saída adicionada", L"O Afino funciona agora em: " + o.name, L"Não consegui adicionar a saída");
+}
+
+int askUninstall() {
+    BOOL forgetPerson = FALSE;
+    if (!g_silent) {
+        const TASKDIALOG_BUTTON buttons[] = {{IDOK, L"Desinstalar"}};
+        TASKDIALOGCONFIG c = base(L"Desinstalar o Afino?", L"O som volta ao original e o Afino sai do Windows. O som para por alguns segundos.");
+        c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+        c.pButtons = buttons;
+        c.cButtons = 1;
+        c.nDefaultButton = IDOK;
+        c.pszVerificationText = L"Apagar também minhas preferências";
+        int button = 0;
+        if (FAILED(TaskDialogIndirect(&c, &button, nullptr, &forgetPerson)) || button != IDOK) return 2;
+    }
+    const Result r = run(L"Desinstalando o Afino", [&] { return uninstall(forgetPerson); });
+    if (r.ok) tell(L"O Afino foi desinstalado", g_log.empty() ? wstring(L"O som está como era antes.") : wide(g_log));
+    else tell(L"A remoção ficou incompleta", L"Desinstale de novo pelas Configurações do Windows. Se o som não voltar, reinicie o computador antes.", true);
+    return r.ok ? 0 : 1;
+}
+
+int askMaintenance() {
+    const TASKDIALOG_BUTTON choices[] = {{1001, L"Escolher saídas de som\nColocar ou tirar o Afino de um fone ou de uma caixa"}, {1003, L"Atualizar ou reparar\nGrava os arquivos desta versão e recoloca o motor onde ele faltar"}, {1004, L"Desinstalar\nDevolve o som original e remove tudo"}};
+    TASKDIALOGCONFIG c = base(L"O Afino já está instalado", L"O que você quer fazer?");
+    c.dwFlags |= TDF_USE_COMMAND_LINKS;
+    c.dwCommonButtons = TDCBF_CLOSE_BUTTON;
+    c.pButtons = choices;
+    c.cButtons = 3;
+    int button = 0;
+    if (FAILED(TaskDialogIndirect(&c, &button, nullptr, nullptr))) return 1;
+    if (button == 1001) return askOutputs();
+    if (button == 1003) return askRepair();
+    return button == 1004 ? askUninstall() : 2;
+}
+
+int start(int argc, wchar_t** argv) {
+    place = {kAppState, programFiles() + L"\\Afino", {L"motor.dll", L"afino.exe"}, [](const std::string& text) { g_log += (g_log.empty() ? "" : "\n") + text; }, false};
+    wstring what;
+    std::vector<wstring> asked;
+    for (int i = 1; i < argc; ++i) {
+        const wstring a = argv[i];
+        if (a == L"/silencioso") g_silent = true;
+        else if (a == L"/saida" && i + 1 < argc) asked.push_back(argv[++i]);
+        else if (a[0] == L'/') what = a;
+    }
+    HANDLE only = CreateMutexW(nullptr, FALSE, L"Global\\AfinoManutencao");
+    if (GetLastError() == ERROR_ALREADY_EXISTS) { tell(L"O instalador já está aberto", L"Termine o que ele está fazendo e tente de novo."); return 1; }
+    USHORT process = 0, machine = 0;
+    if (IsWow64Process2(GetCurrentProcess(), &process, &machine) && machine != IMAGE_FILE_MACHINE_AMD64) { tell(L"Este computador não é compatível", L"Por enquanto o Afino só funciona em processadores Intel e AMD de 64 bits."); return 1; }
+    if (!isAdmin() || !enablePrivilege(L"SeBackupPrivilege") || !enablePrivilege(L"SeRestorePrivilege")) { tell(L"Falta a permissão de administrador", L"Nada foi alterado."); return 1; }
+    Key test, old;
+    if (test.read(kTestState) || old.read(kOldState)) { tell(L"A versão de teste do motor ainda está instalada", L"Remova antes, com o comando remover da pasta dela. Nada foi alterado."); return 1; }
+    int r = 0;
+    if (!installed()) {
+        if (what == L"/desinstalar") { removeFromWindows(); eraseSelf(); tell(L"O Afino já não está instalado", L"Nada mais precisa ser feito."); }
+        else r = firstTime(asked);
+    } else if (what == L"/desinstalar") r = askUninstall();
+    else if (what == L"/reparar") r = askRepair();
+    else if (what == L"/saidas" && !g_silent) r = askOutputs();
+    else if (g_silent) r = install(asked).ok ? 0 : 1;
+    else r = askMaintenance();
+    CloseHandle(only);
+    return r;
+}
+
+}  // namespace
+
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
+    g_instance = instance;
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    int argc = 0;
+    wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    const int r = start(argc, argv);
+    if (g_silent && !g_log.empty()) {
+        // a quiet run still tells whoever is listening what happened
+        DWORD done = 0;
+        const std::string text = g_log + "\n";
+        const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+        if (out && out != INVALID_HANDLE_VALUE) WriteFile(out, text.data(), static_cast<DWORD>(text.size()), &done, nullptr);
+    }
+    return r;
+}
