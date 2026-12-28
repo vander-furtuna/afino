@@ -21,7 +21,7 @@ Perguntas em aberto, com opções. Nenhuma foi decidida por Vander. Quando houve
 - Igualar o volume só em "Segure para comparar". A comparação fica mais justa, porque o mais alto costuma parecer melhor.
 - Subir o volume mais devagar ao desligar e sair.
 
-**4. Avisar sobre o Equalizer APO na instalação?** Foi modelado e falta programar. Falta escolher quando avisar: sempre que ele estiver instalado, ou só se ele agir na mesma saída.
+**4. Avisar sobre o Equalizer APO na instalação?** Já avisa, sempre que ele estiver no computador. Falta escolher se continua assim ou se avisa só quando ele agir na mesma saída.
 
 **5. Ligar por saída ou para tudo?** Nas telas, cada saída tem a própria chave, e há uma chave geral. A bandeja só tem a geral.
 
