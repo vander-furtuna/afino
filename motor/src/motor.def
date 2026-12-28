@@ -1,0 +1,4 @@
+LIBRARY motor
+EXPORTS
+  DllGetClassObject PRIVATE
+  DllCanUnloadNow PRIVATE

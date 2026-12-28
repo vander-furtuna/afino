@@ -1,0 +1,10 @@
+#!/bin/sh
+# builds the windows files from any system that has python and the ziglang package
+set -e
+cd "$(dirname "$0")/src"
+ZIG="python3 -m ziglang"
+FLAGS="-target x86_64-windows-gnu -std=c++20 -O2 -Wall -Wextra -fno-exceptions -fno-rtti -static -s"
+mkdir -p ../bin
+$ZIG c++ $FLAGS -shared motor.cpp motor.def -o ../bin/motor.dll -lole32 -ladvapi32
+$ZIG c++ $FLAGS -municode prototipo.cpp -o ../bin/prototipo.exe -lole32 -ladvapi32 -lpsapi
+rm -f ../bin/*.lib ../bin/*.pdb
