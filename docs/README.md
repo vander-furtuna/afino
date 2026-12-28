@@ -2,7 +2,9 @@
 
 O Afino é um equalizador de som nativo para Windows, leve em memória, para quem só quer um som melhor e para quem ajusta banda por banda. Esta pasta reúne tudo o que foi modelado até 28/12/2026, o que já virou código e o que ainda falta decidir. Ela vale sozinha: não é preciso abrir nenhum link para continuar o projeto.
 
-**Para continuar o desenvolvimento, comece por [12-continuacao.md](12-continuacao.md).**
+Os nomes de arquivos e pastas estão em inglês, e os textos, em português.
+
+**Para continuar o desenvolvimento, comece por [12-continuation.md](12-continuation.md).**
 
 ## Como ler as marcas
 
@@ -17,27 +19,28 @@ O Afino é um equalizador de som nativo para Windows, leve em memória, para que
 
 | Arquivo | O que tem |
 | --- | --- |
-| [01-visao-e-decisoes.md](01-visao-e-decisoes.md) | Objetivo, pedidos e decisões, metas |
-| [02-arquitetura.md](02-arquitetura.md) | As três peças, como conversam e o que acontece quando algo falha |
-| [03-motor-de-audio.md](03-motor-de-audio.md) | Filtros e fórmulas, limites, pré-ganho, limitador, troca sem estalo, registro do efeito |
+| [01-vision-and-decisions.md](01-vision-and-decisions.md) | Objetivo, pedidos e decisões, metas |
+| [02-architecture.md](02-architecture.md) | As três peças, como conversam e o que acontece quando algo falha |
+| [03-audio-engine.md](03-audio-engine.md) | Filtros e fórmulas, limites, pré-ganho, limitador, troca sem estalo, registro do efeito |
 | [04-presets.md](04-presets.md) | Os 17 presets com números e fontes, tom e força |
-| [05-funcoes-e-modos.md](05-funcoes-e-modos.md) | Modo simples, modo avançado e a lista de funções por versão |
-| [06-telas.md](06-telas.md) | As telas, com imagens, medidas, estados e textos |
-| [07-nome-icone-e-cores.md](07-nome-icone-e-cores.md) | Nome, ícone Aurora, cores de personalização do Windows |
-| [08-bandeja.md](08-bandeja.md) | Ícone, painel, menu, atalho e início com o Windows |
-| [09-instalacao-e-remocao.md](09-instalacao-e-remocao.md) | Instalar, reparar, atualizar e desinstalar sem deixar restos |
-| [10-dados-e-formatos.md](10-dados-e-formatos.md) | Preset em JSON, preferências, importação de texto, memória dividida |
-| [11-testes-e-resultados.md](11-testes-e-resultados.md) | O que passou, onde, com números, e o que falta testar |
-| [12-continuacao.md](12-continuacao.md) | Estado de cada parte, como compilar, problemas conhecidos, próximos passos |
-| [13-a-modelar.md](13-a-modelar.md) | Perguntas em aberto, com opções, sem decidir por Vander |
-| [14-riscos.md](14-riscos.md) | Riscos e como tratar |
-| [anexo-modelagem-original.md](anexo-modelagem-original.md) | O documento de modelagem, com todas as fontes |
+| [05-features-and-modes.md](05-features-and-modes.md) | Modo simples, modo avançado e a lista de funções por versão |
+| [06-screens.md](06-screens.md) | As telas, com imagens, medidas, estados e textos |
+| [07-name-icon-and-colors.md](07-name-icon-and-colors.md) | Nome, ícone Aurora, cores de personalização do Windows |
+| [08-tray.md](08-tray.md) | Ícone, painel, menu, atalho e início com o Windows |
+| [09-install-and-uninstall.md](09-install-and-uninstall.md) | Instalar, reparar, atualizar e desinstalar sem deixar restos |
+| [10-data-and-formats.md](10-data-and-formats.md) | Preset em JSON, preferências, importação de texto, memória dividida |
+| [11-tests-and-results.md](11-tests-and-results.md) | O que passou, onde, com números, e o que falta testar |
+| [12-continuation.md](12-continuation.md) | Estado de cada parte, como compilar, problemas conhecidos, próximos passos |
+| [13-open-questions.md](13-open-questions.md) | Perguntas em aberto, com opções, sem decidir por Vander |
+| [14-risks.md](14-risks.md) | Riscos e como tratar |
+| [adr](adr/README.md) | Decisões de arquitetura, com os motivos |
+| [original-design.md](original-design.md) | O documento de modelagem, com todas as fontes |
 
 Pastas de apoio:
 
-- `imagens/`: as telas em PNG, no claro e no escuro.
-- `telas-fonte/`: o HTML de cada tela, com cores, medidas e textos exatos. Não abre pronto no navegador, porque depende de um script que não está aqui. Serve para consulta.
-- `icone/`: o ícone Aurora em `.ico`, PNG e SVG, e o script que o desenha.
+- `images/`: as telas em PNG, no claro e no escuro.
+- `screen-sources/`: o HTML de cada tela, com cores, medidas e textos exatos. Não abre pronto no navegador, porque depende de um script que não está aqui. Serve para consulta.
+- `icon/`: o ícone Aurora em `.ico`, PNG e SVG, e o script que o desenha.
 
 ## Estado em uma tabela
 

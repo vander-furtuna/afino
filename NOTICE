@@ -1,0 +1,7 @@
+Afino
+Copyright 2026 Vanderlei Furtuna
+
+This product includes equalizer preset gains from the Android Open Source
+Project (frameworks/av, EffectBundle.h), licensed under the Apache License 2.0.
+
+The filter formulas come from the Audio EQ Cookbook, published by the W3C.

@@ -1,6 +1,6 @@
 # Presets
 
-São 17: o Plano, 8 tradicionais e 8 profissionais. [Implementado] em `motor/src/presets.h`. A escolha das curvas é [Proposta]; ter presets tradicionais e profissionais é pedido de Vander.
+São 17: o Plano, 8 tradicionais e 8 profissionais. [Implementado] em `src/core/presets.h`. A escolha das curvas é [Proposta]; ter presets tradicionais e profissionais é pedido de Vander.
 
 **Ninguém ouviu os presets com música ainda.** Os números foram calculados e conferidos, e a escuta faz parte da etapa 4.
 
@@ -42,7 +42,7 @@ LS é prateleira grave, HS é prateleira aguda, PK é sino e HP é passa-altas.
 
 O pré-ganho da tabela é o do cálculo em 48 kHz, arredondado. O código usa o pior caso entre 44,1, 48 e 96 kHz, então o valor real difere em até 0,13 dB.
 
-Os links de todas as fontes estão no [anexo](anexo-modelagem-original.md).
+Os links de todas as fontes estão no [anexo](original-design.md).
 
 ## Tom e força [Implementado no motor, fora da bandeja]
 

@@ -1,0 +1,10 @@
+# Decisões de arquitetura
+
+Cada arquivo registra uma decisão, o motivo e o que ela custa. Uma decisão aceita não é reescrita: a nova aponta para a antiga.
+
+| Nº | Decisão |
+| --- | --- |
+| [0001](0001-ports-and-adapters.md) | Portas e adaptadores, com o núcleo sem Windows |
+| [0002](0002-cmake-and-msvc.md) | CMake com presets e MSVC |
+| [0003](0003-testing-strategy.md) | Catch2 e três níveis de teste |
+| [0004](0004-git-flow.md) | Git Flow, com Conventional Commits |
