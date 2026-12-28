@@ -1,0 +1,94 @@
+# Testes e resultados
+
+## No PC de Vander, em 28/12/2026
+
+Windows com fones Realtek, saída padrão. O computador tem o Equalizer APO 1.4.2, e `DisableProtectedAudioDG` já valia 1 antes do Afino.
+
+| Teste | Resultado |
+| --- | --- |
+| Protótipo 1 | Instalou e saiu limpo, mas ele não notou diferença no som |
+| Protótipo 2, com som abafado | "agora sim notei a diferença!". Tocou com streaming de música, na etapa final, junto dos efeitos da Realtek |
+| Motor completo, `testar` | Passou: 17 presets, 204 medidas, maior erro de 0,000 dB |
+| Motor completo, `medir 600` | 605,0 s de 605,0 s pelo motor, sem recusas |
+| Processador | 0,038% de um núcleo só no motor. Bloco mais lento: 0,16 ms |
+| Memória do `audiodg` | 65,4 MB no início, 64,7 MB no fim |
+| Vídeo por assinatura e jogo | "Os dois tiveram som" |
+| `remover` | Nada do Afino ficou |
+
+**O motor completo só tocou no preset Plano,** que não tem filtro. Filtros, limitador e trocas ainda não foram ouvidos num Windows com música.
+
+Saídas vistas pelo `listar`: Epson, alto-falantes Realtek, monitor pela NVIDIA e fones Realtek. Todas podem receber o motor; as duas da Realtek, junto dos efeitos do fabricante.
+
+### A propriedade que muda sozinha
+
+Na comparação de antes e depois aparece `{00123682-6AD4-4737-98CC-6092E12453CC},0`, nos fones. Ela já mudou de valor sem o Afino instalado, e o motor não a escreve. A causa provável é o driver Realtek ou o DTS, sem confirmação. **Não conte essa diferença como resto do Afino.**
+
+O valor `{c4f6b0fa-…},3` também muda: é o horário do serviço de som.
+
+### Versão compilada com o MSVC, no mesmo dia
+
+Nos fones Realtek, com o código do pull request 2. O que depende de ouvir e olhar é relato de Vander.
+
+| Teste | Resultado |
+| --- | --- |
+| Motor: instalar, trocar presets com música e remover | "Tudo ocorreu como esperado" |
+| Foto antes e depois do motor | Idênticas |
+| Instalador e bandeja: painel, presets, comparar, menu, atalho, encerrar o processo e abrir de novo | Todos os itens passaram |
+| Desinstalar pelo Windows, apagando as preferências | Foto idêntica à de antes. Sem pasta, atalho, preferências ou chaves do Afino |
+
+**Não entrou neste teste:** iniciar com o Windows, tema, cor de destaque e escala da tela, memória da bandeja, outras saídas e uma saída sem `FxProperties`.
+
+## Fora do Windows
+
+| Teste | O que confere | Resultado |
+| --- | --- | --- |
+| `tests/conformance/sound.py` | Filtros contra o SciPy | Diferença de 5,9e−08 |
+| | Curva dos presets | Erro de 0,0008 dB |
+| | Topo depois do pré-ganho | 0,000 dB |
+| | Limitador | Pico máximo de 1,0000 |
+| | 54 trocas de ajuste | Ruído de −87 dB; num corte seco seria −22 dB |
+| | 817 ajustes aleatórios, escrita e leitura ao mesmo tempo, importação | Passaram |
+| | Custo em estéreo, na máquina de teste | 0,23% de um núcleo com 3 bandas e 1,17% com 23, acima da meta de 1% no caso extremo |
+| `tests/unit/engine_outputs_test.cpp` | 8.798 instalações simuladas: uma saída, três saídas, etapas trocadas, driver que reescreve a saída, reparo e remoção | Todas voltaram ao que era |
+
+## Suíte automática, em 28/12/2026
+
+`scripts/build.ps1`, no PC de Vander, com o MSVC: 30 testes em `dev` e em `release`, e 29 com o AddressSanitizer, que não roda o de conformidade. Todos passaram. As mesmas 8.798 instalações simuladas agora rodam sobre o código de verdade.
+
+Um teste novo interrompe a instalação depois de cada gravação no registro. Ele encontrou um valor que ficava para trás, já corrigido.
+
+## No Wine, uma passada rápida
+
+O Wine imita o Windows no Linux e não carrega efeitos de áudio. Serve para ver se os programas abrem, não para aprovar.
+
+| Teste | Resultado |
+| --- | --- |
+| `afino-teste testar` | Passou. Confirmou também que o som original volta quando o app para de avisar que está vivo |
+| Painel da bandeja | Abre, mostra a saída, a curva e o preset guardado |
+| Instalar, com o som simulado | Gravou arquivos, registro e entrada em Aplicativos |
+| **Desinstalar, com o som simulado** | **Falhou:** "Não consegui soltar o motor de todas as saídas" |
+| **Saída recusada numa instalação que já existe** | **Terminou com código de sucesso** no modo silencioso |
+
+## O que falta testar
+
+1. Ouvir os presets que ficaram de fora do roteiro: a comparação pedida foi de 4 dos 17.
+2. Bandeja: iniciar com o Windows, temas, escala da tela e memória. Instalador: outras saídas.
+3. Atraso e curva por gravação: tocar uma varredura e gravar a saída, com e sem o motor.
+4. Memória e processador com um preset com filtros, por 10 minutos.
+5. Fone Bluetooth, incluindo entrar em chamada.
+6. Atualização do driver, com aviso e reparo.
+7. Reinício, suspensão, troca de usuário e desligamento.
+8. Outros computadores, placas de som e jogos.
+
+## Como comparar antes e depois
+
+No Terminal como administrador, na pasta do `afino-teste.exe`:
+
+```powershell
+.\afino-teste foto antes.txt
+# instalar, usar e desinstalar
+.\afino-teste foto depois.txt
+fc.exe antes.txt depois.txt
+```
+
+A foto cobre registro do efeito, propriedades de todas as saídas, chaves e pasta do app. O atalho do menu Iniciar e `%APPDATA%\Afino` precisam ser conferidos à mão.

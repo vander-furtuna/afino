@@ -1,0 +1,713 @@
+// the tray icon: turns the equalizer on and off, changes presets and keeps the engine informed that the app is open
+#include "visual.h"
+#include "../core/presets.h"
+#include "../windows/windows_preferences.h"
+#include "../windows/resources.h"
+#include <dwmapi.h>
+#include <shellapi.h>
+#include <windowsx.h>
+#include <wtsapi32.h>
+#include <memory>
+
+namespace {
+
+constexpr UINT kIconMessage = WM_APP + 1, kRefreshMessage = WM_APP + 2, kShowMessage = WM_APP + 3;
+constexpr UINT_PTR kBeatTimer = 1, kRefreshTimer = 2;
+enum : UINT { kToggle = 1, kRepair, kStartUp, kOutputs, kUninstall, kQuit, kShortcutFirst = 20, kPresetFirst = 100 };
+
+struct Door { Link link; bool sent = false; };
+
+HINSTANCE g_instance;
+HWND g_main, g_panel;
+UINT g_taskbarCreated;
+afino::Preferences g_prefs;
+Output g_output;                               // where the sound plays now
+std::vector<std::pair<wstring, int>> g_installed;
+std::map<wstring, std::unique_ptr<Door>> g_doors;
+bool g_ready = false, g_repair = false, g_comparing = false, g_present = true, g_shortcutOk = true;
+HICON g_icon;
+Theme g_theme;
+
+const std::vector<afino::Preset>& presets() { return afino::factoryPresets(); }
+
+int presetOf(const wstring& output) {
+    const auto it = g_prefs.presets.find(utf8(upper(output)));
+    if (it != g_prefs.presets.end())
+        for (size_t i = 0; i < presets().size(); ++i) if (it->second == presets()[i].name) return static_cast<int>(i);
+    return 0;
+}
+
+// ---- talking to the engine
+afino::Settings settingsFor(const wstring& output) {
+    const bool original = g_comparing && sameText(output, g_output.guid);
+    afino::Settings s = afino::build(presets()[presetOf(output)].bands, {}, g_prefs.on && !original);
+    s.owned = 1;
+    return s;
+}
+
+// the engine creates the memory when the sound starts, so keep trying
+void beat() {
+    if (!g_present) return;
+    std::vector<wstring> names{L"GERAL"};
+    for (const auto& o : g_installed) names.push_back(upper(o.first));
+    for (const auto& name : names) {
+        auto& door = g_doors[name];
+        if (!door) door = std::make_unique<Door>();
+        if (!door->link.open(name, false)) continue;
+        door->link->heartbeat = awakeTime();
+        if (door->sent) continue;
+        door->link->settings.write(settingsFor(name == L"GERAL" ? g_output.guid : name));
+        door->sent = true;
+    }
+}
+
+void sendAll() {
+    for (auto& d : g_doors) if (d.second) d.second->sent = false;
+    beat();
+}
+
+void sayGoodbye() {
+    if (!g_present) return;
+    for (auto& d : g_doors) {
+        if (!d.second || !d.second->link.get()) continue;
+        afino::Settings s;
+        s.on = 0;
+        s.owned = 1;
+        d.second->link->settings.write(s);
+    }
+}
+
+// ---- which output is playing
+struct Watcher final : IMMNotificationClient {
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) override {
+        static const GUID mine = {0x7991EEC9, 0x7E89, 0x4D85, {0x83, 0x90, 0x6C, 0x70, 0x3C, 0xEC, 0x60, 0xC0}}, unknown = {0, 0, 0, {0xC0, 0, 0, 0, 0, 0, 0, 0x46}};
+        const bool ok = !memcmp(&iid, &mine, sizeof iid) || !memcmp(&iid, &unknown, sizeof iid);
+        *out = ok ? this : nullptr;
+        return ok ? S_OK : E_NOINTERFACE;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return 2; }
+    ULONG STDMETHODCALLTYPE Release() override { return 1; }
+    HRESULT changed() { PostMessageW(g_main, kRefreshMessage, 0, 0); return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnDeviceStateChanged(LPCWSTR, DWORD) override { return changed(); }
+    HRESULT STDMETHODCALLTYPE OnDeviceAdded(LPCWSTR) override { return changed(); }
+    HRESULT STDMETHODCALLTYPE OnDeviceRemoved(LPCWSTR) override { return changed(); }
+    HRESULT STDMETHODCALLTYPE OnDefaultDeviceChanged(EDataFlow flow, ERole role, LPCWSTR) override { return flow == eRender && role == eMultimedia ? changed() : S_OK; }
+    HRESULT STDMETHODCALLTYPE OnPropertyValueChanged(LPCWSTR, const PROPERTYKEY) override { return S_OK; }
+
+    IMMDeviceEnumerator* source = nullptr;
+    void stop() {
+        if (!source) return;
+        source->UnregisterEndpointNotificationCallback(this);
+        source->Release();
+        source = nullptr;
+    }
+    // asked again now and then, because the audio service may have restarted
+    void start() {
+        stop();
+        if (SUCCEEDED(CoCreateInstance(kEnumeratorClass, nullptr, CLSCTX_ALL, kEnumeratorIid, reinterpret_cast<void**>(&source)))) source->RegisterEndpointNotificationCallback(this);
+    }
+} g_watcher;
+
+void showIcon(bool fresh);
+
+void refresh() {
+    g_watcher.start();
+    const wstring before = g_output.guid;
+    g_output = {};
+    for (const auto& o : outputs()) if (o.isDefault) g_output = o;
+    g_installed = installedOutputs();
+    g_ready = g_repair = false;
+    for (const auto& o : g_installed) {
+        g_ready = g_ready || sameText(o.first, g_output.guid);
+        g_repair = g_repair || needsRepair(o.first, o.second);
+    }
+    if (sameText(before, g_output.guid)) beat();
+    else sendAll();
+    showIcon(false);
+    if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
+}
+
+// ---- tray icon
+IconState iconState() { return g_repair ? IconState::Repair : g_prefs.on && g_ready ? IconState::On : IconState::Off; }
+
+wstring stateText() {
+    if (g_output.guid.empty()) return L"Nenhuma saída de som";
+    if (g_repair) return L"Uma saída precisa de reparo";
+    if (!g_ready) return L"Fora desta saída de som";
+    return g_prefs.on ? L"Ligado" : L"Desligado";
+}
+
+int smallIconSize() {
+    const HWND bar = FindWindowW(L"Shell_TrayWnd", nullptr);
+    const UINT dpi = bar ? GetDpiForWindow(bar) : GetDpiForSystem();
+    return GetSystemMetricsForDpi(SM_CXSMICON, dpi ? dpi : 96);
+}
+
+void showIcon(bool fresh) {
+    NOTIFYICONDATAW n{};
+    n.cbSize = sizeof n;
+    n.hWnd = g_main;
+    n.uID = 1;
+    n.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
+    n.uCallbackMessage = kIconMessage;
+    const HICON old = g_icon;
+    n.hIcon = g_icon = trayIcon(iconState(), smallIconSize());
+    wstring tip = L"Afino: " + stateText();
+    if (g_ready && g_prefs.on && !g_repair) tip += L", " + wide(presets()[presetOf(g_output.guid)].name);
+    lstrcpynW(n.szTip, tip.c_str(), ARRAYSIZE(n.szTip));
+    if (fresh || !Shell_NotifyIconW(NIM_MODIFY, &n)) {
+        Shell_NotifyIconW(NIM_ADD, &n);
+        n.uVersion = NOTIFYICON_VERSION_4;
+        Shell_NotifyIconW(NIM_SETVERSION, &n);
+    }
+    if (old) DestroyIcon(old);
+}
+
+// ---- what the person can do
+void changed() {
+    savePreferences(g_prefs);
+    sendAll();
+    showIcon(false);
+    if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
+}
+void toggle() { g_prefs.on = !g_prefs.on; changed(); }
+void choose(int preset) {
+    if (g_output.guid.empty()) return;
+    g_prefs.presets[utf8(upper(g_output.guid))] = presets()[preset].name;
+    changed();
+}
+void compare(bool now) {
+    if (g_comparing == now) return;
+    g_comparing = now;
+    sendAll();
+    if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
+}
+
+wstring ownPath() {
+    wchar_t p[MAX_PATH];
+    return wstring(p, GetModuleFileNameW(nullptr, p, MAX_PATH));
+}
+
+bool startsWithWindows() {
+    BYTE allowed[16] = {};
+    DWORD size = sizeof allowed;
+    if (RegGetValueW(HKEY_CURRENT_USER, kRun, kAppName, RRF_RT_REG_SZ, nullptr, nullptr, nullptr) != ERROR_SUCCESS) return false;
+    // the task manager can switch it off without removing it
+    return RegGetValueW(HKEY_CURRENT_USER, kRunAllowed, kAppName, RRF_RT_REG_BINARY, nullptr, allowed, &size) != ERROR_SUCCESS || !(allowed[0] & 1);
+}
+void startWithWindows(bool yes) {
+    RegDeleteKeyValueW(HKEY_CURRENT_USER, kRunAllowed, kAppName);
+    if (!yes) { RegDeleteKeyValueW(HKEY_CURRENT_USER, kRun, kAppName); return; }
+    const wstring command = L"\"" + ownPath() + L"\" /bandeja";
+    RegSetKeyValueW(HKEY_CURRENT_USER, kRun, kAppName, REG_SZ, command.c_str(), static_cast<DWORD>((command.size() + 1) * 2));
+}
+
+void applyShortcut() {
+    UnregisterHotKey(g_main, 1);
+    const ShortcutInfo& s = shortcutInfo(g_prefs.shortcut);
+    g_shortcutOk = !s.key || RegisterHotKey(g_main, 1, s.modifiers | MOD_NOREPEAT, s.key);
+}
+
+// anything that changes windows is done by the other program, which asks for permission
+void maintenance(const wchar_t* what) {
+    const wstring self = ownPath(), tool = self.substr(0, self.find_last_of(L'\\')) + L"\\manutencao.exe";
+    ShellExecuteW(g_main, nullptr, tool.c_str(), what, nullptr, SW_SHOWNORMAL);
+}
+
+void command(UINT id) {
+    if (id >= kPresetFirst && id < kPresetFirst + presets().size()) return choose(static_cast<int>(id - kPresetFirst));
+    if (id >= kShortcutFirst && id < kShortcutFirst + static_cast<UINT>(Shortcut::Count)) {
+        g_prefs.shortcut = static_cast<Shortcut>(id - kShortcutFirst);
+        savePreferences(g_prefs);
+        applyShortcut();
+        if (!g_shortcutOk) MessageBoxW(nullptr, L"Outro programa já usa este atalho. Escolha outro em Configurações.", L"Afino", MB_ICONINFORMATION | MB_SETFOREGROUND);
+        return;
+    }
+    switch (id) {
+        case kToggle: return toggle();
+        case kRepair: return maintenance(L"/reparar");
+        case kOutputs: return maintenance(L"/saidas");
+        case kUninstall: return maintenance(L"/desinstalar");
+        case kStartUp: return startWithWindows(!startsWithWindows());
+        case kQuit: DestroyWindow(g_main); return;
+    }
+}
+
+void menu(int x, int y) {
+    HMENU all = CreatePopupMenu(), list = CreatePopupMenu(), config = CreatePopupMenu(), keys = CreatePopupMenu();
+    const ShortcutInfo& shortcut = shortcutInfo(g_prefs.shortcut);
+    wstring first = g_prefs.on ? L"&Desligar equalizador" : L"&Ligar equalizador";
+    if (shortcut.key && g_shortcutOk) first += wstring(L"\t") + shortcut.text;
+    if (g_repair) {
+        AppendMenuW(all, MF_STRING, kRepair, L"&Reparar saída de som...");
+        AppendMenuW(all, MF_SEPARATOR, 0, nullptr);
+    }
+    AppendMenuW(all, MF_STRING, kToggle, first.c_str());
+    for (size_t i = 0; i < presets().size(); ++i) AppendMenuW(list, MF_STRING, kPresetFirst + i, wide(presets()[i].name).c_str());
+    CheckMenuRadioItem(list, kPresetFirst, kPresetFirst + static_cast<UINT>(presets().size()) - 1, kPresetFirst + presetOf(g_output.guid), MF_BYCOMMAND);
+    AppendMenuW(all, MF_POPUP | (g_ready ? 0 : MF_GRAYED), reinterpret_cast<UINT_PTR>(list), L"&Preset");
+    AppendMenuW(all, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(config, MF_STRING | (startsWithWindows() ? MF_CHECKED : 0), kStartUp, L"&Iniciar com o Windows");
+    for (int i = 0; i < static_cast<int>(Shortcut::Count); ++i) AppendMenuW(keys, MF_STRING, kShortcutFirst + i, shortcutInfo(static_cast<Shortcut>(i)).text);
+    CheckMenuRadioItem(keys, kShortcutFirst, kShortcutFirst + static_cast<UINT>(Shortcut::Count) - 1, kShortcutFirst + static_cast<UINT>(g_prefs.shortcut), MF_BYCOMMAND);
+    AppendMenuW(config, MF_POPUP, reinterpret_cast<UINT_PTR>(keys), L"&Atalho para ligar e desligar");
+    AppendMenuW(config, MF_STRING, kOutputs, L"&Escolher saídas de som...");
+    AppendMenuW(config, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(config, MF_STRING, kUninstall, L"&Desinstalar...");
+    AppendMenuW(all, MF_POPUP, reinterpret_cast<UINT_PTR>(config), L"&Configurações");
+    AppendMenuW(all, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(all, MF_STRING, kQuit, L"&Sair e voltar ao som original");
+    SetForegroundWindow(g_main);
+    const UINT side = GetSystemMetrics(SM_MENUDROPALIGNMENT) ? TPM_RIGHTALIGN : TPM_LEFTALIGN;
+    const UINT id = TrackPopupMenuEx(all, side | TPM_BOTTOMALIGN | TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, x, y, g_main, nullptr);
+    PostMessageW(g_main, WM_NULL, 0, 0);
+    DestroyMenu(all);
+    if (id) command(id);
+}
+
+// ---- the panel that opens with a left click
+namespace panel {
+
+constexpr int kWidth = 340, kHeader = 70, kCurve = 88, kRow = 36, kListTop = kHeader + kCurve + 10, kListHeight = kRow * 5 + kRow / 2, kFooterTop = kListTop + kListHeight + 8, kHeight = kFooterTop + 49;
+enum Part { kNone = -1, kSwitch, kList, kCompareButton, kOther, kParts };
+
+int g_dpi = 96, g_scroll = 0, g_row = -1, g_hoverRow = -1;
+Part g_focus = kSwitch, g_hover = kNone, g_down = kNone;
+bool g_keyboard = false;
+ULONGLONG g_closedAt = 0;
+HFONT g_title, g_body, g_small;
+
+int px(int v) { return MulDiv(v, g_dpi, 96); }
+RECT area(Part p) {
+    switch (p) {
+        case kSwitch: return {px(kWidth - 60), px(27), px(kWidth - 20), px(47)};
+        case kList: return {px(8), px(kListTop), px(kWidth - 8), px(kListTop + kListHeight)};
+        case kCompareButton: return {px(12), px(kFooterTop + 9), px(172), px(kFooterTop + 41)};
+        case kOther: return {px(kWidth - 132), px(kFooterTop + 9), px(kWidth - 12), px(kFooterTop + 41)};
+        default: return {};
+    }
+}
+const wchar_t* otherText() { return g_repair ? L"Reparar" : g_ready ? L"Opções" : L"Adicionar"; }
+int maxScroll() { return max(0, static_cast<int>(presets().size()) * px(kRow) - px(kListHeight)); }
+void scrollTo(int y) { g_scroll = max(0, min(maxScroll(), y)); InvalidateRect(g_panel, nullptr, FALSE); }
+void reveal(int row) {
+    const int top = row * px(kRow), room = px(kListHeight) - px(kRow);
+    if (top < g_scroll) scrollTo(top);
+    else if (top > g_scroll + room) scrollTo(top - room);
+}
+
+void text(HDC dc, const wstring& s, RECT r, HFONT font, COLORREF color, UINT format = 0) {
+    SelectObject(dc, font);
+    SetTextColor(dc, color);
+    DrawTextW(dc, s.c_str(), static_cast<int>(s.size()), &r, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS | format);
+}
+
+void box(Gdiplus::Graphics& g, const RECT& r, float radius, COLORREF fill, const COLORREF* edge = nullptr) {
+    Gdiplus::GraphicsPath p;
+    const float in = edge ? 0.5f : 0;
+    roundRect(p, r.left + in, r.top + in, r.right - r.left - 2 * in, r.bottom - r.top - 2 * in, radius);
+    Gdiplus::SolidBrush b(solid(fill));
+    g.FillPath(&b, &p);
+    if (edge) { Gdiplus::Pen pen(solid(*edge)); g.DrawPath(&pen, &p); }
+}
+
+void curve(Gdiplus::Graphics& g) {
+    using namespace Gdiplus;
+    const afino::Settings s = settingsFor(g_output.guid);
+    const float top = static_cast<float>(px(kHeader)), high = static_cast<float>(px(kCurve)), middle = top + high / 2;
+    const bool plays = s.on && g_ready;
+    Pen zero(solid(g_theme.line));
+    g.DrawLine(&zero, 0.0f, middle, static_cast<float>(px(kWidth)), middle);
+    constexpr int kPoints = 120;
+    PointF line[kPoints + 3];
+    for (int i = 0; i <= kPoints; ++i) {
+        double db = 0;
+        const double hz = 20 * std::pow(1000.0, i / static_cast<double>(kPoints));
+        for (uint32_t b = 0; plays && b < s.count; ++b) {
+            afino::Band band = s.bands[b];
+            if (afino::fit(band, 48000)) db += afino::responseDb(afino::design(band, 48000), hz, 48000);
+        }
+        db = max(-13.0, min(13.0, db));
+        line[i] = PointF(px(kWidth) * i / static_cast<float>(kPoints), middle - static_cast<float>(db / 14) * high / 2);
+    }
+    const COLORREF ink = plays ? g_theme.accent : g_theme.track;
+    if (plays) {
+        line[kPoints + 1] = PointF(static_cast<float>(px(kWidth)), middle);
+        line[kPoints + 2] = PointF(0, middle);
+        SolidBrush under(solid(g_theme.fill));
+        g.FillPolygon(&under, line, kPoints + 3);
+    }
+    Pen pen(solid(ink), static_cast<float>(px(2)));
+    pen.SetLineJoin(LineJoinRound);
+    g.DrawLines(&pen, line, kPoints + 1);
+}
+
+void focusRing(Gdiplus::Graphics& g, RECT r) {
+    InflateRect(&r, px(2), px(2));
+    Gdiplus::GraphicsPath p;
+    roundRect(p, r.left + 1.0f, r.top + 1.0f, r.right - r.left - 2.0f, r.bottom - r.top - 2.0f, static_cast<float>(px(5)));
+    Gdiplus::Pen pen(solid(g_theme.text), static_cast<float>(px(2)));
+    g.DrawPath(&pen, &p);
+}
+
+void button(HDC dc, Gdiplus::Graphics& g, Part p, const wchar_t* label, bool pressed) {
+    const RECT r = area(p);
+    box(g, r, static_cast<float>(px(4)), pressed ? g_theme.selected : g_hover == p ? g_theme.hover : g_theme.control, &g_theme.line);
+    g.Flush(Gdiplus::FlushIntentionSync);
+    text(dc, label, r, g_body, g_theme.text, DT_CENTER);
+}
+
+void draw(HDC dc) {
+    using namespace Gdiplus;
+    const Theme& t = g_theme;
+    RECT all{0, 0, px(kWidth), px(kHeight)};
+    HBRUSH back = CreateSolidBrush(t.back);
+    FillRect(dc, &all, back);
+    SetBkMode(dc, TRANSPARENT);
+    Graphics g(dc);
+    g.SetSmoothingMode(SmoothingModeAntiAlias);
+    g.SetPixelOffsetMode(PixelOffsetModeHalf);
+    curve(g);
+
+    // rows first, so the parts above and below cover what scrolls past the edges
+    const RECT list = area(kList);
+    g.SetClip(Rect(list.left, list.top, list.right - list.left, list.bottom - list.top));
+    const int saved = SaveDC(dc);
+    IntersectClipRect(dc, list.left, list.top, list.right, list.bottom);
+    const int current = presetOf(g_output.guid);
+    for (int i = 0; i < static_cast<int>(presets().size()); ++i) {
+        RECT r{list.left, list.top + i * px(kRow) - g_scroll, list.right, 0};
+        r.bottom = r.top + px(kRow);
+        if (r.bottom <= list.top || r.top >= list.bottom) continue;
+        const bool chosen = i == current && g_ready;
+        if (chosen || (i == g_hoverRow && g_ready)) {
+            RECT inner = r;
+            InflateRect(&inner, 0, -px(1));
+            box(g, inner, static_cast<float>(px(4)), chosen ? t.selected : t.hover);
+        }
+        if (chosen) {
+            Pen tick(solid(t.accent), max(1.5f, 1.6f * g_dpi / 96));
+            tick.SetStartCap(LineCapRound); tick.SetEndCap(LineCapRound); tick.SetLineJoin(LineJoinRound);
+            const float x = static_cast<float>(r.left + px(12)), y = static_cast<float>(r.top + px(10)), s = g_dpi / 96.0f;
+            const PointF mark[] = {{x + 3 * s, y + 8.5f * s}, {x + 6.5f * s, y + 12 * s}, {x + 13 * s, y + 4.5f * s}};
+            g.DrawLines(&tick, mark, 3);
+        }
+        g.Flush(FlushIntentionSync);
+        RECT name{r.left + px(38), r.top, r.right - px(12), r.bottom}, use = name;
+        const wstring label = wide(presets()[i].name);
+        SIZE size{};
+        SelectObject(dc, g_body);
+        GetTextExtentPoint32W(dc, label.c_str(), static_cast<int>(label.size()), &size);
+        text(dc, label, name, g_body, g_ready ? t.text : t.track);
+        use.left += size.cx + px(12);
+        if (use.left < use.right) text(dc, wide(presets()[i].use), use, g_small, g_ready ? t.soft : t.track, DT_RIGHT);
+    }
+    RestoreDC(dc, saved);
+    g.ResetClip();
+    if (maxScroll()) {
+        const int rows = static_cast<int>(presets().size()) * px(kRow), tall = px(kListHeight), size = max(px(24), tall * tall / rows), y = list.top + (tall - size) * g_scroll / maxScroll();
+        const RECT bar{px(kWidth) - px(6), y, px(kWidth) - px(3), y + size};
+        box(g, bar, px(3) / 2.0f, t.track);
+    }
+
+    g.Flush(FlushIntentionSync);
+    const bool on = g_prefs.on && g_ready;
+    text(dc, g_comparing ? L"Som original" : stateText(), {px(20), px(18), px(kWidth - 70), px(40)}, g_title, t.text);
+    wstring under = g_output.name.empty() ? L"Ligue um fone ou uma caixa" : g_output.name;
+    text(dc, under, {px(20), px(40), px(kWidth - 70), px(56)}, g_small, g_repair ? t.warning : t.soft);
+    const RECT sw = area(kSwitch);
+    if (on) box(g, sw, px(20) / 2.0f, t.accent);
+    else box(g, sw, px(20) / 2.0f - 0.5f, t.back, &t.track);
+    SolidBrush knob(solid(on ? t.onAccent : t.track));
+    const float d = 12 * g_dpi / 96.0f, x = on ? sw.right - 4 * g_dpi / 96.0f - d : sw.left + 4 * g_dpi / 96.0f;
+    g.FillEllipse(&knob, x, sw.top + (sw.bottom - sw.top - d) / 2.0f, d, d);
+
+    Pen edge(solid(t.border));
+    g.DrawLine(&edge, 0.0f, px(kFooterTop) + 0.5f, static_cast<float>(px(kWidth)), px(kFooterTop) + 0.5f);
+    button(dc, g, kCompareButton, L"Segure para comparar", g_comparing);
+    button(dc, g, kOther, otherText(), g_down == kOther && g_hover == kOther);
+    if (g_keyboard) focusRing(g, area(g_focus));
+    DeleteObject(back);
+}
+
+Part partAt(POINT p) {
+    for (int i = 0; i < kParts; ++i) {
+        const RECT r = area(static_cast<Part>(i));
+        if (PtInRect(&r, p)) return static_cast<Part>(i);
+    }
+    return kNone;
+}
+int rowAt(POINT p) {
+    const int r = (p.y - px(kListTop) + g_scroll) / px(kRow);
+    return partAt(p) == kList && r >= 0 && r < static_cast<int>(presets().size()) ? r : -1;
+}
+
+void close() { if (g_panel) DestroyWindow(g_panel); }
+
+void other() {
+    if (g_repair || !g_ready) {
+        const wchar_t* what = g_repair ? L"/reparar" : L"/saidas";
+        close();
+        maintenance(what);
+        return;
+    }
+    POINT p{area(kOther).left, area(kOther).top};
+    ClientToScreen(g_panel, &p);
+    close();
+    menu(p.x, p.y);
+}
+
+void press(Part p) {
+    if (p == kSwitch && g_ready) toggle();
+    else if (p == kOther) other();
+}
+
+LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
+    const POINT at{GET_X_LPARAM(b), GET_Y_LPARAM(b)};
+    switch (m) {
+        case WM_ERASEBKGND: return 1;
+        case WM_PAINT: {
+            PAINTSTRUCT ps;
+            HDC dc = BeginPaint(w, &ps), memory = CreateCompatibleDC(dc);
+            HBITMAP picture = CreateCompatibleBitmap(dc, px(kWidth), px(kHeight));
+            HGDIOBJ before = SelectObject(memory, picture);
+            draw(memory);
+            BitBlt(dc, 0, 0, px(kWidth), px(kHeight), memory, 0, 0, SRCCOPY);
+            SelectObject(memory, before);
+            DeleteObject(picture);
+            DeleteDC(memory);
+            EndPaint(w, &ps);
+            return 0;
+        }
+        case WM_ACTIVATE:
+            if (LOWORD(a) == WA_INACTIVE) { g_closedAt = GetTickCount64(); PostMessageW(w, WM_CLOSE, 0, 0); }
+            return 0;
+        case WM_MOUSEMOVE: {
+            const Part p = partAt(at);
+            const int row = rowAt(at);
+            if (p != g_hover || row != g_hoverRow) { g_hover = p; g_hoverRow = row; InvalidateRect(w, nullptr, FALSE); }
+            TRACKMOUSEEVENT t{sizeof t, TME_LEAVE, w, 0};
+            TrackMouseEvent(&t);
+            return 0;
+        }
+        case WM_MOUSELEAVE: g_hover = kNone; g_hoverRow = -1; InvalidateRect(w, nullptr, FALSE); return 0;
+        case WM_LBUTTONDOWN:
+        case WM_LBUTTONDBLCLK:
+            g_keyboard = false;
+            g_down = partAt(at);
+            g_row = rowAt(at);
+            if (g_down != kNone) g_focus = g_down;
+            SetCapture(w);
+            if (g_down == kCompareButton && g_ready) compare(true);
+            InvalidateRect(w, nullptr, FALSE);
+            return 0;
+        case WM_LBUTTONUP: {
+            const Part p = g_down;
+            const int row = g_row;
+            g_down = kNone;
+            ReleaseCapture();
+            if (p == kList && g_ready && row >= 0 && row == rowAt(at)) choose(row);
+            else if (p != kList && p != kNone && p == partAt(at)) press(p);
+            if (g_panel) InvalidateRect(w, nullptr, FALSE);
+            return 0;
+        }
+        case WM_CAPTURECHANGED: compare(false); return 0;
+        case WM_MOUSEWHEEL: scrollTo(g_scroll - GET_WHEEL_DELTA_WPARAM(a) * px(kRow) * 2 / WHEEL_DELTA); return 0;
+        case WM_GETDLGCODE: return DLGC_WANTALLKEYS;
+        case WM_KEYDOWN: {
+            const bool repeated = b & (1 << 30);
+            g_keyboard = true;
+            if (a == VK_ESCAPE) { close(); return 0; }
+            if (a == VK_TAB) g_focus = static_cast<Part>((g_focus + (GetKeyState(VK_SHIFT) < 0 ? kParts - 1 : 1)) % kParts);
+            else if (g_focus == kList && g_ready && (a == VK_UP || a == VK_DOWN || a == VK_HOME || a == VK_END)) {
+                const int last = static_cast<int>(presets().size()) - 1, now = presetOf(g_output.guid);
+                const int next = a == VK_HOME ? 0 : a == VK_END ? last : max(0, min(last, now + (a == VK_UP ? -1 : 1)));
+                if (next != now) choose(next);
+                reveal(next);
+            } else if ((a == VK_SPACE || a == VK_RETURN) && !repeated) {
+                if (g_focus == kCompareButton) { if (g_ready) compare(true); }
+                else { press(g_focus); if (!g_panel) return 0; }
+            }
+            InvalidateRect(w, nullptr, FALSE);
+            return 0;
+        }
+        case WM_KEYUP: if (a == VK_SPACE || a == VK_RETURN) compare(false); return 0;
+        case WM_KILLFOCUS: compare(false); return 0;
+        case WM_DESTROY:
+            compare(false);
+            for (HFONT* f : {&g_title, &g_body, &g_small}) { DeleteObject(*f); *f = nullptr; }
+            g_panel = nullptr;
+            return 0;
+    }
+    return DefWindowProcW(w, m, a, b);
+}
+
+void open() {
+    if (g_panel) { SetForegroundWindow(g_panel); return; }
+    refresh();
+    RECT icon{};
+    NOTIFYICONIDENTIFIER id{};
+    id.cbSize = sizeof id;
+    id.hWnd = g_main;
+    id.uID = 1;
+    if (FAILED(Shell_NotifyIconGetRect(&id, &icon))) SystemParametersInfoW(SPI_GETWORKAREA, 0, &icon, 0), icon.left = icon.right, icon.top = icon.bottom;
+    MONITORINFO screen{};
+    screen.cbSize = sizeof screen;
+    const HMONITOR monitor = MonitorFromRect(&icon, MONITOR_DEFAULTTONEAREST);
+    GetMonitorInfoW(monitor, &screen);
+    // the window is created on the right screen first, so windows tells its real scale
+    g_panel = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, L"AfinoPainel", L"Afino", WS_POPUP, screen.rcWork.left, screen.rcWork.top, 10, 10, g_main, nullptr, g_instance, nullptr);
+    if (!g_panel) return;
+    const UINT dpi = GetDpiForWindow(g_panel);
+    g_dpi = dpi ? dpi : 96;
+    g_title = makeFont(px(16), FW_SEMIBOLD);
+    g_body = makeFont(px(14), FW_NORMAL);
+    g_small = makeFont(px(12), FW_NORMAL);
+    g_hover = g_down = kNone;
+    g_hoverRow = -1;
+    g_focus = kSwitch;
+    g_keyboard = false;
+    g_scroll = 0;
+    const int w = px(kWidth), h = px(kHeight), gap = px(12);
+    const int x = max<int>(screen.rcWork.left + gap, min<int>(screen.rcWork.right - w - gap, (icon.left + icon.right) / 2 - w / 2));
+    const bool above = icon.top > (screen.rcMonitor.top + screen.rcMonitor.bottom) / 2;
+    const int y = above ? max<int>(screen.rcWork.top, screen.rcWork.bottom - h - gap) : screen.rcWork.top + gap;
+    const DWORD round = 2, dark = g_theme.dark;
+    const COLORREF border = g_theme.border;
+    DwmSetWindowAttribute(g_panel, 33, &round, sizeof round);
+    DwmSetWindowAttribute(g_panel, 34, &border, sizeof border);
+    DwmSetWindowAttribute(g_panel, 20, &dark, sizeof dark);
+    SetWindowPos(g_panel, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE);
+    reveal(presetOf(g_output.guid));
+    ShowWindow(g_panel, SW_SHOW);
+    SetForegroundWindow(g_panel);
+    SetFocus(g_panel);
+}
+
+}  // namespace panel
+
+// lets the classic menus follow the dark theme, as the file explorer does
+void themeMenus() {
+    if (HMODULE ux = LoadLibraryExW(L"uxtheme.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+        using Mode = int(WINAPI*)(int);
+        using Flush = void(WINAPI*)();
+        auto mode = reinterpret_cast<Mode>(reinterpret_cast<void*>(GetProcAddress(ux, MAKEINTRESOURCEA(135))));
+        auto flush = reinterpret_cast<Flush>(reinterpret_cast<void*>(GetProcAddress(ux, MAKEINTRESOURCEA(136))));
+        if (mode) mode(1);
+        if (flush) flush();
+    }
+}
+
+void themeChanged() {
+    g_theme = readTheme();
+    showIcon(false);
+    if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
+}
+
+LRESULT CALLBACK mainProcedure(HWND w, UINT m, WPARAM a, LPARAM b) {
+    if (m == g_taskbarCreated && m) { showIcon(true); return 0; }
+    switch (m) {
+        case kIconMessage:
+            switch (LOWORD(b)) {
+                case NIN_SELECT:
+                case NIN_KEYSELECT:
+                    // the same click that closes the panel must not open it again
+                    if (!g_panel && GetTickCount64() - panel::g_closedAt > 250) panel::open();
+                    break;
+                case WM_CONTEXTMENU: menu(GET_X_LPARAM(a), GET_Y_LPARAM(a)); break;
+            }
+            return 0;
+        case kShowMessage: panel::open(); return 0;
+        case kRefreshMessage: SetTimer(w, kRefreshTimer, 400, nullptr); return 0;
+        case WM_TIMER: {
+            static int beats = 0;
+            if (a == kRefreshTimer) { KillTimer(w, kRefreshTimer); refresh(); }
+            else if (++beats % 30 == 0) refresh();
+            else beat();
+            return 0;
+        }
+        case WM_HOTKEY: toggle(); return 0;
+        case WM_SETTINGCHANGE:
+        case WM_DWMCOLORIZATIONCOLORCHANGED:
+        case WM_SYSCOLORCHANGE:
+        case WM_DISPLAYCHANGE: themeChanged(); break;
+        case WM_WTSSESSION_CHANGE:
+            // with two people signed in, only the one using the computer controls the sound
+            if (a == WTS_CONSOLE_DISCONNECT || a == WTS_REMOTE_DISCONNECT) { sayGoodbye(); g_present = false; }
+            if (a == WTS_CONSOLE_CONNECT || a == WTS_REMOTE_CONNECT) { g_present = true; sendAll(); refresh(); }
+            return 0;
+        case WM_POWERBROADCAST: if (a == PBT_APMRESUMEAUTOMATIC) beat(); return TRUE;
+        case WM_ENDSESSION: if (a) sayGoodbye(); return 0;
+        case WM_DESTROY: {
+            panel::close();
+            sayGoodbye();
+            g_watcher.stop();
+            NOTIFYICONDATAW n{};
+            n.cbSize = sizeof n;
+            n.hWnd = w;
+            n.uID = 1;
+            Shell_NotifyIconW(NIM_DELETE, &n);
+            PostQuitMessage(0);
+            return 0;
+        }
+    }
+    return DefWindowProcW(w, m, a, b);
+}
+
+}  // namespace
+
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int) {
+    g_instance = instance;
+    place.state = kAppState;
+    place.folder = programFiles() + L"\\Afino";
+    const bool quiet = wcsstr(arguments, L"/bandeja") != nullptr;
+    HANDLE only = CreateMutexW(nullptr, FALSE, L"Local\\AfinoBandejaUnica");
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        if (const HWND running = FindWindowW(kTrayClass, nullptr); running && !quiet) {
+            DWORD pid = 0;
+            GetWindowThreadProcessId(running, &pid);
+            AllowSetForegroundWindow(pid);
+            PostMessageW(running, kShowMessage, 0, 0);
+        }
+        return 0;
+    }
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    ULONG_PTR drawing = 0;
+    Gdiplus::GdiplusStartupInput input;
+    Gdiplus::GdiplusStartup(&drawing, &input, nullptr);
+    themeMenus();
+    g_theme = readTheme();
+    g_prefs = loadPreferences();
+    g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
+    WNDCLASSEXW c{};
+    c.cbSize = sizeof c;
+    c.hInstance = instance;
+    c.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_AFINO));
+    c.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    c.lpfnWndProc = mainProcedure;
+    c.lpszClassName = kTrayClass;
+    RegisterClassExW(&c);
+    c.lpfnWndProc = panel::procedure;
+    c.lpszClassName = L"AfinoPainel";
+    c.style = CS_DROPSHADOW | CS_DBLCLKS;
+    RegisterClassExW(&c);
+    g_main = CreateWindowExW(0, kTrayClass, L"Afino", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
+    if (!g_main) return 1;
+    WTSRegisterSessionNotification(g_main, NOTIFY_FOR_THIS_SESSION);
+    applyShortcut();
+    showIcon(true);
+    refresh();
+    SetCoalescableTimer(g_main, kBeatTimer, 2000, nullptr, 500);
+    if (!quiet) panel::open();
+    MSG m;
+    while (GetMessageW(&m, nullptr, 0, 0) > 0) {
+        TranslateMessage(&m);
+        DispatchMessageW(&m);
+    }
+    if (g_icon) DestroyIcon(g_icon);
+    g_doors.clear();
+    Gdiplus::GdiplusShutdown(drawing);
+    CoUninitialize();
+    CloseHandle(only);
+    return 0;
+}

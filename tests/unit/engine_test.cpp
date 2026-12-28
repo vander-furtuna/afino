@@ -1,0 +1,73 @@
+#include "../../src/core/presets.h"
+#include <catch2/catch_test_macros.hpp>
+#include <atomic>
+#include <cstdlib>
+#include <memory>
+#include <new>
+
+// counts every allocation of this program, to prove the engine makes none while it plays
+static std::atomic<long> g_allocations{0};
+void* operator new(size_t n) {
+    ++g_allocations;
+    if (void* p = std::malloc(n ? n : 1)) return p;
+    throw std::bad_alloc();
+}
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete(void* p, size_t) noexcept { std::free(p); }
+
+using namespace afino;
+
+namespace {
+std::vector<float> tone(uint32_t frames, float level) {
+    std::vector<float> v(frames * 2);
+    for (uint32_t i = 0; i < frames; ++i) v[i * 2] = v[i * 2 + 1] = level * static_cast<float>(std::sin(i * 0.05));
+    return v;
+}
+}  // namespace
+
+TEST_CASE("flat or off returns the sound untouched") {
+    Settings s;
+    SECTION("flat") {}
+    SECTION("off") { s = build(factoryPresets()[11].bands, {}, false); }
+    const auto engine = std::make_unique<Engine>();
+    engine->prepare(48000, 2, s);
+    const auto in = tone(4800, 0.9f);
+    std::vector<float> out(in.size());
+    engine->process(in.data(), out.data(), 4800);
+    CHECK(in == out);
+}
+
+TEST_CASE("the limiter never goes over 0 dB") {
+    const auto engine = std::make_unique<Engine>();
+    engine->prepare(48000, 2, Settings{});
+    auto sound = tone(4800, 4);
+    engine->process(sound.data(), sound.data(), 4800);
+    float peak = 0;
+    for (const float x : sound) peak = std::fmax(peak, std::fabs(x));
+    CHECK(peak <= 1.0000001f);
+    CHECK(engine->lowestGain() < 0.3);
+}
+
+TEST_CASE("playing and changing settings allocate no memory") {
+    const Settings a = build(factoryPresets()[11].bands, {}), b = build(factoryPresets()[16].bands, {});
+    const auto engine = std::make_unique<Engine>();
+    engine->prepare(48000, 2, a);
+    auto sound = tone(480, 0.5f);
+    const long before = g_allocations;
+    for (int i = 0; i < 200; ++i) {
+        if (i % 20 == 0) engine->change(i % 40 ? a : b);
+        engine->process(sound.data(), sound.data(), 480);
+    }
+    const long after = g_allocations;
+    CHECK(after == before);
+}
+
+TEST_CASE("a change of settings ends within 60 ms") {
+    const auto engine = std::make_unique<Engine>();
+    engine->prepare(48000, 2, Settings{});
+    engine->change(build(factoryPresets()[11].bands, {}));
+    auto sound = tone(480, 0.5f);
+    CHECK(engine->changing());
+    for (int i = 0; i < 6; ++i) engine->process(sound.data(), sound.data(), 480);
+    CHECK_FALSE(engine->changing());
+}
