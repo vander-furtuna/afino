@@ -16,12 +16,13 @@ struct Band {
 };
 
 constexpr uint32_t kUserBands = 20, kToneBands = 3, kMaxBands = kUserBands + kToneBands;
-constexpr uint32_t kMagic = 0x31464141;  // changes when the layout changes
+constexpr uint32_t kMagic = 0x32464141;  // changes when the layout changes
 
 struct Settings {
     uint32_t magic = kMagic;
     uint32_t on = 1;
     uint32_t limiter = 1;
+    uint32_t owned = 0;  // plays only while the app that sent it is alive
     float preDb = 0;
     uint32_t count = 0;
     Band bands[kMaxBands];
@@ -37,6 +38,7 @@ inline bool sanitize(Settings& s) {
     };
     s.on = s.on != 0;
     s.limiter = s.limiter != 0;
+    s.owned = s.owned != 0;
     keep(s.preDb, -60, 12, 0);
     for (uint32_t i = 0; i < s.count; ++i) {
         Band& b = s.bands[i];
@@ -60,6 +62,8 @@ public:
         for (uint32_t i = 0; i < kWords; ++i) words_[i].store(words[i], std::memory_order_relaxed);
         sequence_.store(odd + 1, std::memory_order_release);
     }
+
+    bool used() const { return sequence_.load(std::memory_order_relaxed) != 0; }
 
     // true only when there is something newer than what the reader has seen
     bool read(Settings& s, uint32_t& seen) const {

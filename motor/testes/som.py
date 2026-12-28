@@ -6,14 +6,14 @@ lib=os.path.join(tempfile.mkdtemp(),'ponte.so')
 subprocess.run([sys.executable,'-m','ziglang','c++','-std=c++20','-O2','-Wall','-Wextra','-shared','-fPIC','ponte.cpp','-o',lib],check=True)
 L=C.CDLL(lib)
 class Band(C.Structure): _fields_=[('k',C.c_uint32),('hz',C.c_float),('g',C.c_float),('q',C.c_float)]
-class S(C.Structure): _fields_=[('magic',C.c_uint32),('on',C.c_uint32),('lim',C.c_uint32),('pre',C.c_float),('n',C.c_uint32),('b',Band*23)]
+class S(C.Structure): _fields_=[('magic',C.c_uint32),('on',C.c_uint32),('lim',C.c_uint32),('own',C.c_uint32),('pre',C.c_float),('n',C.c_uint32),('b',Band*23)]
 assert L.tamanho()==C.sizeof(S)
 L.novo.restype=C.c_void_p;L.novo.argtypes=[C.c_double,C.c_int,C.c_void_p]
 for f,a in (('fim',[C.c_void_p]),('muda',[C.c_void_p]*2),('toca',[C.c_void_p]*3+[C.c_int]),('quieto',[C.c_void_p]),('menor',[C.c_void_p]),('monta',[C.c_int]+[C.c_float]*4+[C.c_void_p]),('pico',[C.c_void_p])): getattr(L,f).argtypes=a
 L.menor.restype=L.pico.restype=C.c_double;L.nome.restype=C.c_char_p
 PK,LS,HS,HP,LP,NO=range(6)
 def st(bands,pre=0,on=1,lim=1):
-    s=S(0x31464141,on,lim,pre,len(bands))
+    s=S(0x32464141,on,lim,0,pre,len(bands))
     for i,b in enumerate(bands): s.b[i]=Band(*b)
     return s
 def run(x,s,rate,block=480,changes={}):
@@ -89,7 +89,7 @@ hard=z.copy();hard[48012:]*=.5;ck('54 trocas seguidas sem estalo',w<-80 and spla
 # hostile settings
 rnd=0
 for i in range(3000):
-    s=S.from_buffer_copy(rng.bytes(C.sizeof(S)));s.magic=0x31464141;s.n=int(rng.integers(0,24))
+    s=S.from_buffer_copy(rng.bytes(C.sizeof(S)));s.magic=0x32464141;s.n=int(rng.integers(0,24))
     for b in s.b: b.k=int(rng.integers(0,7))
     if L.limpa(C.byref(s)):
         rnd+=1;fs=int(rng.choice([8000,44100,384000]));y,_=run(x[:2000],s,fs,480)

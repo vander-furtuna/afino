@@ -39,7 +39,24 @@ int main(){int bad=0,runs=0;const std::u16string G=u"{4444}",O=u"{other}";
   {Key c;c.read(fxPath(G));auto l=c.texts(fx(stage+8));if(s==Slot::List&&(m>>(stage-5)&1)&&!(m>>(stage-2)&1))ok=ok&&l.size()==2&&l[1]==kClsidText;}
   ok=ok&&detachAll();forget(G);
   const Slot s2=findSlot(G,6);if(s2==Slot::Single||s2==Slot::List){ok=ok&&attach(G,s2,6)&&detachAll();}
-  root->k[u"SOFTWARE"]->k.erase(u"AfinoTeste");
+  root->k[u"SOFTWARE"]->k.erase(u"Afino");
   if(!ok||dump(root)!=before){++bad;if(bad<4)printf("DIFF m=%d odd=%d stage=%d ok=%d\n%s---\n%s\n",m,odd,stage,ok,before.c_str(),dump(root).c_str());}
+ }
+ // three outputs at once, one moved to another stage halfway, then everything removed
+ for(int m=0;m<4096;++m){
+  root->k.clear();std::vector<std::u16string> gs={u"{a}",u"{b}",u"{c}"};{Key r;r.write(kRender);}
+  for(int g=0;g<3;++g){const int b=m>>(g*4)&15;Key k;if(b)k.write(fxPath(gs[g]));if(b&1)k.setText(fx(7),u"{x}");if(b&2)k.setList(fx(15),{u"{y}"});if(b&4)k.setList(fx(14),{u"{z}"});if(b&8)k.setList(kModes+to16(7),{u"{m}"});if(!b){Key r;r.write(std::u16string(kRender)+u"\\"+gs[g]);}}
+  const auto before=dump(root);bool ok=true;
+  for(int g=0;g<3;++g){const Slot s=findSlot(gs[g],7);if(s==Slot::Single||s==Slot::List)ok=attach(gs[g],s,7)&&ok;}
+  ok=detachAll(gs[1])&&ok;forget(gs[1]);{const Slot s=findSlot(gs[1],6);if(s==Slot::Single||s==Slot::List)ok=attach(gs[1],s,6)&&ok;}
+  ok=detachAll()&&ok;root->k[u"SOFTWARE"]->k.erase(u"Afino");++runs;if(!ok||dump(root)!=before){if(++bad<4)printf("DIFF three m=%d ok=%d\n",m,ok);}
+ }
+ // a driver update rewrites the output after us; then either remove, or repair and remove
+ for(int m=0;m<32;++m)for(int d=0;d<16;++d)for(int stage:kStages)for(int repair=0;repair<2;++repair){
+  root->k.clear();auto fill=[&](int b){Key k;if(b)k.write(fxPath(G));else{Key r;r.write(std::u16string(kRender)+u"\\"+G);}if(b&1)k.setText(fx(7),u"{x}");if(b&2)k.setList(fx(15),{u"{y}"});if(b&4)k.setText(fx(5),u"{z}");if(b&8)for(int n:kStages)k.setList(kModes+to16(n),{(b&3)?kDefaultMode:u"{m}"});};
+  fill(m&15);const Slot s=findSlot(G,stage);if(s!=Slot::Single&&s!=Slot::List)continue;bool ok=attach(G,s,stage);
+  auto state=std::move(root->k[u"SOFTWARE"]->k[u"Afino"]);root->k.clear();fill(d);const auto before=dump(root);{Key r;r.write(place.state);}root->k[u"SOFTWARE"]->k[u"Afino"]=std::move(state);
+  if(repair){ok=detachAll(G)&&ok;forget(G);const Slot t=findSlot(G,stage);if(t==Slot::Single||t==Slot::List)ok=attach(G,t,stage)&&ok;}
+  ok=detachAll()&&ok;root->k[u"SOFTWARE"]->k.erase(u"Afino");++runs;if(!ok||dump(root)!=before){if(++bad<4)printf("DIFF driver m=%d d=%d stage=%d repair=%d ok=%d\n%s---\n%s\n",m,d,stage,repair,ok,before.c_str(),dump(root).c_str());}
  }
  printf("%d installs simulated, %d not restored\n",runs,bad);return bad!=0;}

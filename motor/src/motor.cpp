@@ -94,7 +94,7 @@ public:
         p.flags = 15;  // in place, and same rate, channels and bits on both sides
         lstrcpynW(p.friendlyName, kEffectName, 256);
         p.majorVersion = 0;
-        p.minorVersion = 3;
+        p.minorVersion = 4;
         p.minInput = p.maxInput = p.minOutput = p.maxOutput = 1;
         p.maxInstances = 0xffffffff;
         p.numInterfaces = 1;
@@ -108,7 +108,7 @@ public:
         initialized_ = true;
         output_ = outputName(size, data);
         if (link_.open(output_)) {
-            link_->version = 3;
+            link_->version = 4;
             ++link_->created;
         }
         return S_OK;
@@ -147,7 +147,9 @@ public:
         link_.open(output_);
         seen_ = 0;
         if (!link_.get() || !link_->settings.read(s, seen_)) loadSettings(output_, s);
-        engine_.prepare(inRate, inChannels, s);
+        wanted_ = s;
+        alone_ = ownerGone();
+        engine_.prepare(inRate, inChannels, effective());
         LARGE_INTEGER f;
         QueryPerformanceFrequency(&f);
         ticksPerSecond_ = f.QuadPart;
@@ -180,7 +182,12 @@ public:
         Shared* shared = link_.get();
         if (shared) {
             afino::Settings s;
-            if (shared->settings.read(s, seen_)) engine_.change(s);
+            const bool news = shared->settings.read(s, seen_), alone = ownerGone();
+            if (news) wanted_ = s;
+            if (news || alone != alone_) {
+                alone_ = alone;
+                engine_.change(effective());
+            }
         }
         const float* input = quiet ? nullptr : reinterpret_cast<const float*>(in[0]->buffer);
         const double before = shared ? energy(input, frames) : 0;
@@ -229,6 +236,17 @@ private:
         std::atomic<long> refs{1};
     };
 
+    // when the app closes or crashes, the original sound comes back
+    bool ownerGone() const {
+        const Shared* p = link_.get();
+        return p && p->settings.used() && awakeTime() > p->heartbeat.load(std::memory_order_relaxed) + kAliveFor;
+    }
+    afino::Settings effective() const {
+        afino::Settings s = wanted_;
+        if (s.owned && alone_) s.on = 0;
+        return s;
+    }
+
     double energy(const float* samples, UINT32 frames) const {
         double sum = 0;
         if (samples)
@@ -267,6 +285,8 @@ private:
     Inner inner_;
     IUnknown* outer_;
     afino::Engine engine_;
+    afino::Settings wanted_;
+    bool alone_ = false;
     Link link_;
     std::wstring output_ = L"GERAL";
     uint64_t ticksPerSecond_ = 1;
