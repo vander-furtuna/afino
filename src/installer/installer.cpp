@@ -1,4 +1,5 @@
 // installs, repairs and removes everything; the same program stays in the app folder as manutencao.exe
+#include "../application/install_result.h"
 #include "../windows/windows_preferences.h"
 #include "../windows/resources.h"
 #include <commctrl.h>
@@ -224,7 +225,7 @@ bool addOutput(const wstring& guid, AudioServices& services) {
     return works;
 }
 
-struct Result { bool ok = false; int failed = 0; };
+using Result = afino::InstallResult;
 
 Result install(const std::vector<wstring>& wanted) {
     Result r;
@@ -255,7 +256,7 @@ Result install(const std::vector<wstring>& wanted) {
     return r;
 }
 
-Result strict(Result r) { r.ok = r.ok && !r.failed; return r; }
+Result strict(Result r) { r.ok = r.complete(); return r; }
 
 Result changeOutput(const wstring& guid, bool add) {
     if (add) return strict(install({guid}));
@@ -364,6 +365,11 @@ void openTray() {
 
 const wchar_t* whyNot(Slot s) { return s == Slot::OldEffects ? L"o driver usa um formato antigo de efeitos" : L"o fabricante ocupa todos os lugares"; }
 
+constexpr wchar_t kTwoEqualizers[] = L"O Equalizer APO está neste computador. Na mesma saída, os dois ajustes se somam, e o som pode ficar alto ou distorcido. Use só um deles em cada saída.";
+
+wstring equalizerWarning() { return equalizerApoInstalled() ? wstring(L"\n\nAtenção: ") + kTwoEqualizers : wstring(); }
+void warnQuietly() { if (equalizerApoInstalled()) place.say("Atenção: " + utf8(kTwoEqualizers)); }
+
 int firstTime(const std::vector<wstring>& asked) {
     const auto all = outputs();
     std::vector<const Output*> good;
@@ -390,7 +396,7 @@ int firstTime(const std::vector<wstring>& asked) {
         Key audio;
         DWORD off = 0;
         const bool already = audio.read(kAudio) && audio.number(kProtected, off) && off == 1;
-        const wstring text = L"Em qual saída de som o Afino deve funcionar? Dá para mudar depois.\n\nO som para algumas vezes durante a instalação. Pause a música antes." + (bad.empty() ? L"" : L"\n\nFicam de fora:" + bad);
+        const wstring text = L"Em qual saída de som o Afino deve funcionar? Dá para mudar depois.\n\nO som para algumas vezes durante a instalação. Pause a música antes." + (bad.empty() ? L"" : L"\n\nFicam de fora:" + bad) + equalizerWarning();
         const wstring more = wstring(L"O Afino grava os arquivos em ") + place.folder + L", liga o motor à saída escolhida e " +
             (already ? L"mantém a chave DisableProtectedAudioDG, que já estava ligada neste computador."
                      : L"liga a chave DisableProtectedAudioDG do Windows, porque o motor ainda não tem assinatura digital. Com ela ligada, programas com som protegido podem ficar sem som.") +
@@ -413,15 +419,17 @@ int firstTime(const std::vector<wstring>& asked) {
     }
     if (chosen.empty()) for (const auto* o : good) if (o->isDefault) chosen.push_back(o->guid);
     if (chosen.empty()) chosen.push_back(good[0]->guid);
+    if (g_silent) warnQuietly();
     const Result r = run(L"Instalando o Afino", [&] { return install(chosen); });
     if (!r.ok) {
         if (installed()) tell(L"A instalação ficou incompleta", L"Abra o instalador de novo para reparar ou desinstalar. Se o som não voltar, reinicie o computador antes.", true);
         else tell(L"O Afino não foi instalado", L"O que já tinha mudado foi desfeito. Os detalhes dizem onde parou.", true);
         return 1;
     }
+    if (r.failed && g_silent) place.say("Saídas que o Windows não aceitou: " + std::to_string(r.failed) + ".");
     if (r.failed) tell(L"O Afino está pronto, mas não em todas as saídas", L"Saídas que o Windows não aceitou: " + std::to_wstring(r.failed) + L". As outras funcionam.", true);
     openTray();
-    return 0;
+    return afino::exitCode(r);
 }
 
 int report(const Result& r, const wchar_t* good, const wstring& text, const wchar_t* bad) {
@@ -449,7 +457,8 @@ int askOutputs() {
         choices.push_back({static_cast<int>(1000 + i), labels[i].c_str()});
     }
     if (choices.empty()) { tell(L"Nenhuma saída de som disponível", L"Ligue um fone ou uma caixa e tente de novo."); return 1; }
-    TASKDIALOGCONFIG c = base(L"Saídas de som", L"Escolha onde o Afino funciona. O som para por alguns segundos.");
+    const wstring text = L"Escolha onde o Afino funciona. O som para por alguns segundos." + equalizerWarning();
+    TASKDIALOGCONFIG c = base(L"Saídas de som", text.c_str());
     c.dwFlags |= TDF_USE_COMMAND_LINKS;
     c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
     c.pButtons = choices.data();
@@ -478,6 +487,14 @@ int askUninstall() {
     if (r.ok) tell(L"O Afino foi desinstalado", g_log.empty() ? wstring(L"O som está como era antes.") : wide(g_log));
     else tell(L"A remoção ficou incompleta", L"Desinstale de novo pelas Configurações do Windows. Se o som não voltar, reinicie o computador antes.", true);
     return r.ok ? 0 : 1;
+}
+
+// the app is already here; whoever called only sees the number and the text
+int silentChange(const std::vector<wstring>& asked) {
+    if (!asked.empty()) warnQuietly();
+    const Result r = install(asked);
+    if (r.failed) place.say("Saídas que o Windows não aceitou: " + std::to_string(r.failed) + ".");
+    return afino::exitCode(r);
 }
 
 int askMaintenance() {
@@ -518,7 +535,7 @@ int start(int argc, wchar_t** argv) {
     } else if (what == L"/desinstalar") r = askUninstall();
     else if (what == L"/reparar") r = askRepair();
     else if (what == L"/saidas" && !g_silent) r = askOutputs();
-    else if (g_silent) r = install(asked).ok ? 0 : 1;
+    else if (g_silent) r = silentChange(asked);
     else r = askMaintenance();
     CloseHandle(only);
     return r;

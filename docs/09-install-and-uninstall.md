@@ -50,6 +50,10 @@ Um executável só, feito com caixas de diálogo do Windows. Ele carrega a DLL e
 | `/desinstalar` | Pergunta sobre as preferências e remove |
 | `/silencioso`, com `/saida {GUID}` | Faz sem perguntar |
 
+**Resposta para quem chamou:** 0 quando tudo deu certo e 1 quando algo falhou, inclusive se só uma das saídas recusou o motor. Nesse caso, o app continua instalado nas outras. No modo silencioso, os detalhes saem como texto. Se a pessoa cancelar, a resposta é 2.
+
+**Equalizer APO:** se ele está no computador, o instalador avisa antes de instalar e na escolha de saídas. O aviso não impede nada, e vale para o computador, sem conferir em quais saídas ele está ativo.
+
 A ordem da instalação: fecha a bandeja, para o som, guarda o estado, grava os arquivos, registra o efeito, tenta as etapas em cada saída conferindo o uso, cria a entrada em Aplicativos e abre a bandeja sem administrador. Se nenhuma saída aceitar na primeira instalação, desfaz tudo.
 
 **Desvio da modelagem** [Em aberto]: o documento previa o Inno Setup, grátis para uso não comercial. O código seguiu com um instalador próprio, porque o Inno só compila no Windows e o trabalho era feito fora dele. No PC de Vander, os dois são possíveis. As opções estão em [13-open-questions.md](13-open-questions.md).

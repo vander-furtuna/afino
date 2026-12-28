@@ -8,8 +8,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 
 - Motor de áudio com 17 presets, limitador e troca sem estalo.
 - Bandeja e instalador, em andamento.
+- O instalador avisa quando o Equalizer APO está no computador, porque os dois ajustes se somam.
 - Compilação com CMake, testes automáticos e guias de colaboração.
 
 ### Fixed
 
+- O instalador silencioso terminava com sucesso mesmo quando uma saída recusava o motor.
 - Uma instalação interrompida entre duas gravações no registro deixava um valor na saída de som.

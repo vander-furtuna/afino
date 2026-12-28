@@ -7,7 +7,7 @@
 | Jogos com anti-cheat | Um jogo pode recusar o efeito. Não há posição oficial de nenhum fabricante | Testar caso a caso, sem prometer compatibilidade. O Vanguard indica o arquivo quando bloqueia algo | Um jogo teve som |
 | Atualização do Windows ou do driver | O efeito sai de uma saída | Detectar, avisar na bandeja e reparar com um clique | Código pronto, sem teste no Windows |
 | Efeitos do fabricante | Conflito com Realtek, Dolby e parecidos | Manter o efeito original em cadeia | Funcionou com os da Realtek |
-| Outro equalizador instalado | Dois ajustes somados | Detectar o Equalizer APO e avisar antes de instalar | **O aviso ainda não existe** |
+| Outro equalizador instalado | Dois ajustes somados | Detectar o Equalizer APO e avisar antes de instalar | O instalador avisa. Falta ver o aviso num computador com ele |
 | Bluetooth em chamada | O fone muda de perfil e de taxa | Recalcular os filtros a cada formato | O motor recalcula. Falta testar com um fone |
 | Apoio oficial | A Microsoft prevê o efeito no pacote do driver do dispositivo. Anexar a qualquer saída funciona, mas não é suportado | Conferir o uso em cada instalação e ter o reparo | Aceito |
 | Som alto de repente | Voltar ao som original aumenta o volume, porque o pré-ganho sai | [Em aberto](13-open-questions.md) | Sem tratamento |
