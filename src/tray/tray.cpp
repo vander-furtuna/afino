@@ -39,8 +39,8 @@ int presetOf(const wstring& output) {
 
 // ---- talking to the engine
 afino::Settings settingsFor(const wstring& output) {
-    const bool original = g_comparing && sameText(output, g_output.guid);
-    afino::Settings s = afino::build(presets()[presetOf(output)].bands, {}, g_prefs.on && !original);
+    afino::Settings s = afino::build(presets()[presetOf(output)].bands, {}, g_prefs.on);
+    if (g_comparing && sameText(output, g_output.guid)) s = afino::originalAtSameVolume(s);
     s.owned = 1;
     return s;
 }

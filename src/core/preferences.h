@@ -5,11 +5,12 @@
 
 namespace afino {
 
+// the numbers are saved in the file of each person, so the order stays
 enum class Shortcut { CtrlAltE, CtrlAltF9, None, Count };
 
 struct Preferences {
     bool on = true;
-    Shortcut shortcut = Shortcut::CtrlAltE;
+    Shortcut shortcut = Shortcut::CtrlAltF9;  // windows reads AltGr as Ctrl + Alt, and AltGr + E types a sign on brazilian keyboards
     std::map<std::string, std::string> presets;  // output, in upper case -> preset
 };
 
