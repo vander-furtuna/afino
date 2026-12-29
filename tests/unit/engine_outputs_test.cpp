@@ -17,8 +17,11 @@ struct World {
     EngineOutputs engine{r, kState};
     World() { r.open(kRender); }
     void output(const std::wstring& guid) { r.open(std::wstring(kRender) + L"\\" + guid); }
-    void text(const std::wstring& guid, const std::wstring& name, const std::wstring& v) { r.open(fxPath(guid)); r.set(fxPath(guid), name, textValue(v)); }
-    void list(const std::wstring& guid, const std::wstring& name, const std::vector<std::wstring>& v) { r.open(fxPath(guid)); r.set(fxPath(guid), name, listValue(v)); }
+    // tells windows where the effect is, like the installer of a driver does
+    void install(const std::wstring& effect) { r.open(std::wstring(kEffects) + L"\\" + effect); }
+    void text(const std::wstring& guid, const std::wstring& name, const std::wstring& v) { r.open(fxPath(guid)); r.set(fxPath(guid), name, textValue(v)); install(v); }
+    void missing(const std::wstring& guid, const std::wstring& name, const std::vector<std::wstring>& v) { r.open(fxPath(guid)); r.set(fxPath(guid), name, listValue(v)); }
+    void list(const std::wstring& guid, const std::wstring& name, const std::vector<std::wstring>& v) { missing(guid, name, v); for (const auto& e : v) install(e); }
     // everything except our own notes
     Before snapshot() const { Before b = r.keys; b.erase(kState); return b; }
 };
@@ -167,30 +170,52 @@ TEST_CASE("notices when a driver took the engine out") {
     CHECK(w.engine.lostEngine(kGuid, 7));
 }
 
-TEST_CASE("goes back into a list that windows built again") {
+TEST_CASE("stays out of a list whose effects were never installed") {
     World w;
-    const std::vector<std::wstring> maker = {L"{maker}"};
-    const auto build = [&] {
-        w.r.keys.erase(fxPath(kGuid));
-        w.list(kGuid, fx(13), maker);
-        w.list(kGuid, fx(14), maker);
-        w.list(kGuid, kModes + std::to_wstring(6), {kDefaultMode, L"{speech}"});
+    const auto driver = [&] {
+        w.missing(kGuid, fx(13), {L"{gone1}"});
+        w.missing(kGuid, fx(14), {L"{gone2}"});
+        w.missing(kGuid, kModes + std::to_wstring(5), {kDefaultMode});
     };
     w.output(kGuid);
-    build();
+    driver();
     const Before before = w.snapshot();
     for (const int stage : kStages) {
         INFO("stage " << stage);
-        REQUIRE(w.engine.attach(kGuid, w.engine.findSlot(kGuid, stage), stage));
-        build();
-        REQUIRE(w.engine.lostEngine(kGuid, stage));
-        REQUIRE(w.engine.detachAll(kGuid));
-        w.engine.forget(kGuid);
-        CHECK(w.snapshot() == before);
-        REQUIRE(w.engine.attach(kGuid, w.engine.findSlot(kGuid, stage), stage));
+        REQUIRE(w.engine.findSlot(kGuid, stage) == Slot::Single);
+        REQUIRE(w.engine.attach(kGuid, Slot::Single, stage));
+        CHECK(textsOf(w.r.value(fxPath(kGuid), fx(stage))) == std::vector<std::wstring>{kEngineClsid});
+        CHECK(w.r.value(fxPath(kGuid), fx(13)) == before.at(fxPath(kGuid)).at(fx(13)));
+        CHECK(w.r.value(fxPath(kGuid), fx(14)) == before.at(fxPath(kGuid)).at(fx(14)));
+        driver();  // windows writes the lists again when the headphones come back
         CHECK_FALSE(w.engine.lostEngine(kGuid, stage));
-        REQUIRE(w.engine.detachAll(kGuid));
+        REQUIRE(w.engine.detachAll());
         w.engine.forget(kGuid);
         CHECK(w.snapshot() == before);
     }
+}
+
+TEST_CASE("joins the list when windows can find an effect of the maker") {
+    World w;
+    w.output(kGuid);
+    w.missing(kGuid, fx(13), {L"{gone}"});
+    w.missing(kGuid, fx(14), {L"{maker}"});
+    SECTION("in the list of windows") { w.install(L"{maker}"); }
+    SECTION("through a device of the driver") { w.r.set(fxPath(kGuid), L"{maker},100", textValue(L"device")); }
+    CHECK(w.engine.findSlot(kGuid, 6) == Slot::List);
+}
+
+TEST_CASE("a missing effect that gets installed later hides the engine") {
+    World w;
+    w.output(kGuid);
+    w.missing(kGuid, fx(13), {L"{late}"});
+    const Before before = w.snapshot();
+    REQUIRE(w.engine.attach(kGuid, w.engine.findSlot(kGuid, 5), 5));
+    REQUIRE_FALSE(w.engine.lostEngine(kGuid, 5));
+    w.install(L"{late}");
+    CHECK(w.engine.lostEngine(kGuid, 5));
+    REQUIRE(w.engine.detachAll());
+    w.engine.forget(kGuid);
+    CHECK(w.engine.findSlot(kGuid, 5) == Slot::List);
+    CHECK(w.snapshot().at(fxPath(kGuid)) == before.at(fxPath(kGuid)));
 }
