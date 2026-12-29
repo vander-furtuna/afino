@@ -2,9 +2,11 @@
 #include "../application/band_editor.h"
 #include "../application/devices.h"
 #include "../application/preset_details.h"
+#include "../application/preset_file.h"
 #include "../application/preset_groups.h"
 #include "../application/simple_mode.h"
 #include "../application/ten_bands.h"
+#include "../windows/preset_dialogs.h"
 #include "../windows/window_link.h"
 #include "../windows/windows_preferences.h"
 #include "resources.h"
@@ -36,6 +38,7 @@
 #include <cmath>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -49,7 +52,7 @@ namespace {
 
 constexpr int kWidth = 1200, kHeight = 760;
 constexpr int kFailed = 1;
-constexpr UINT kShowMessage = WM_APP + 1, kStatusMessage = WM_APP + 2;
+constexpr UINT kShowMessage = WM_APP + 1, kStatusMessage = WM_APP + 2, kFileMessage = WM_APP + 3;
 constexpr wchar_t kCheck[] = L"/verificar ";
 constexpr ULONGLONG kSettled = 400;  // ms without touching a slider
 constexpr int kCheckTicks = 10, kSlowCheckTicks = 30;  // seconds, the longer one while a tray is answering
@@ -111,6 +114,9 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     struct PresetRow { std::string name, origin; controls::ListView list; int place; controls::TextBlock note; };
     std::vector<PresetRow> presetRows;
     std::string picked;  // the preset that the details are about
+    wstring chosenFile;  // written by the thread that asks, and read after its message
+    bool savingFile = false;
+    std::string exported;  // what goes in the file that the person is choosing
     std::string awaited;  // a copy that was asked for, to show as soon as it arrives
     struct DeviceRow { std::string id; controls::TextBlock state; controls::ComboBox preset; controls::ToggleSwitch on; };
     std::vector<afino::Device> devices;
@@ -727,6 +733,13 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         find<controls::SelectorBar>(L"Filter").SelectionChanged([this](auto&&, auto&&) { if (screen == Screen::Presets) { listLibrary(); draw(); } });
         find<controls::Button>(L"NewPreset").Click([this](auto&&, auto&&) { startPreset(); });
         find<controls::Button>(L"DuplicatePicked").Click([this](auto&&, auto&&) { askName(Naming::Duplicate, picked); });
+        find<controls::Button>(L"ImportPreset").Click([this](auto&&, auto&&) { askFile(false, L""); });
+        find<controls::Button>(L"ExportPicked").Click([this](auto&&, auto&&) {
+            const afino::Preset* preset = afino::presetNamed(picked, presets);
+            if (!preset) return;
+            exported = afino::presetText(*preset);
+            askFile(true, wide(afino::fileNameFor(preset->name)));
+        });
         find<controls::Button>(L"UsePicked").Click([this](auto&&, auto&&) { usePicked(); });
         find<controls::Button>(L"RenamePicked").Click([this](auto&&, auto&&) { askName(Naming::Rename, picked); });
         find<controls::Button>(L"RemovePicked").Click([this](auto&&, auto&&) { askRemove(picked); });
@@ -844,10 +857,12 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         const bool flat = preset->bands.empty();
         find<controls::Button>(L"NewPreset").IsEnabled(ready);
         find<controls::Button>(L"DuplicatePicked").IsEnabled(link == afino::TrayLink::Connected);
-        find<mux::UIElement>(L"DuplicatePicked").Visibility(flat ? mux::Visibility::Collapsed : mux::Visibility::Visible);
+        find<controls::Button>(L"ImportPreset").IsEnabled(link == afino::TrayLink::Connected);
+        find<mux::UIElement>(L"CopyTools").Visibility(flat ? mux::Visibility::Collapsed : mux::Visibility::Visible);
         const auto hint = find<controls::TextBlock>(L"FactoryHint");
-        hint.Visibility(own ? mux::Visibility::Collapsed : mux::Visibility::Visible);
-        hint.Text(flat ? L"Para montar um som do zero, clique em “Novo preset”." : L"Os presets do Afino não mudam. Duplique para ter um que você possa mudar.");
+        const bool left = ready && status.draft && picked == status.preset && !flat;
+        hint.Visibility(own && !left ? mux::Visibility::Collapsed : mux::Visibility::Visible);
+        hint.Text(left ? L"“Duplicar” e “Exportar” usam o preset como está salvo, sem as alterações de agora." : flat ? L"Para montar um som do zero, clique em “Novo preset”." : L"Os presets do Afino não mudam. Duplique para ter um que você possa mudar.");
         plot(afino::build(preset->bands, {}), L"PickedArea", L"PickedLine", L"PickedFill");
     }
 
@@ -1045,22 +1060,55 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         dialog.ShowAsync();
     }
 
-    enum class Naming { Save, Rename, Duplicate };
-    void askName(Naming why, const std::string& now) {
-        const bool renaming = why == Naming::Rename, copying = why == Naming::Duplicate;
+    void tell(const wchar_t* title, const wchar_t* text) {
+        const auto dialog = fromTemplate<controls::ContentDialog>(root, L"TellDialog");
+        dialog.Title(winrt::box_value(title));
+        dialog.Content().as<controls::TextBlock>().Text(text);
+        show(dialog);
+    }
+
+    // the dialog of windows waits in its own thread, so this one keeps drawing and hearing the tray
+    void askFile(bool saving, const wstring& name) {
+        if (std::exchange(asking, true)) return;
+        chosenFile.clear();
+        savingFile = saving;
+        std::thread([this, name] {
+            chosenFile = askPresetFile(handle, savingFile, name).value_or(L"");
+            PostMessageW(receiver, kFileMessage, 0, 0);
+        }).detach();
+    }
+    void fileChosen() {
+        asking = false;
+        const wstring path = std::exchange(chosenFile, L"");
+        if (path.empty()) return;
+        if (savingFile) {
+            if (!writeText(path, exported)) tell(L"Não consegui exportar", L"O arquivo não pôde ser gravado. Confira o espaço livre e a permissão da pasta, e tente de novo.");
+            return;
+        }
+        const auto text = readPresetFile(path);
+        if (!text) return tell(L"Não consegui importar", L"O arquivo não pôde ser lido, ou é grande demais para ser um preset.");
+        const auto file = afino::readPreset(*text, winrt::to_string(stemOf(path)));
+        if (file.bands.empty()) return tell(L"Nenhum filtro neste arquivo", L"O Afino importa filtros paramétricos em texto, como o arquivo “ParametricEQ” do AutoEq e os ajustes do Equalizer APO.");
+        askName(Naming::Import, library.freeName(file.name), file);
+    }
+
+    enum class Naming { Save, Rename, Duplicate, Import };
+    void askName(Naming why, const std::string& now, const afino::PresetFile& file = {}) {
+        const bool renaming = why == Naming::Rename, copying = why == Naming::Duplicate, importing = why == Naming::Import;
         const auto dialog = fromTemplate<controls::ContentDialog>(root, L"NameDialog");
         const auto parts = dialog.Content().as<controls::StackPanel>().Children();
         const auto box = parts.GetAt(0).as<controls::TextBox>();
         const auto advice = parts.GetAt(1).as<controls::TextBlock>();
-        dialog.Title(winrt::box_value(renaming ? L"Renomear preset" : copying ? L"Duplicar “" + wide(now) + L"”" : L"Salvar como preset"));
-        const auto look = [this, renaming, copying, now, dialog = winrt::make_weak(dialog), box = winrt::make_weak(box), advice] {
+        dialog.Title(winrt::box_value(renaming ? L"Renomear preset" : copying ? L"Duplicar “" + wide(now) + L"”" : importing ? L"Importar preset" : L"Salvar como preset"));
+        const auto look = [this, renaming, copying, importing, now, file, dialog = winrt::make_weak(dialog), box = winrt::make_weak(box), advice] {
             const auto d = dialog.get();
             const auto b = box.get();
             if (!d || !b) return;
             const auto problem = library.problem(winrt::to_string(b.Text()), renaming ? now : "");
-            d.IsPrimaryButtonEnabled(afino::nameWorks(problem, renaming || copying));
-            d.PrimaryButtonText(renaming ? L"Renomear" : copying ? L"Duplicar" : problem == afino::NameProblem::Taken ? L"Substituir" : L"Salvar");
-            const std::string text = afino::nameAdvice(problem, renaming || copying);
+            d.IsPrimaryButtonEnabled(afino::nameWorks(problem, renaming || copying || importing));
+            d.PrimaryButtonText(renaming ? L"Renomear" : copying ? L"Duplicar" : importing ? L"Importar" : problem == afino::NameProblem::Taken ? L"Substituir" : L"Salvar");
+            const std::string text = afino::nameAdvice(problem, renaming || copying || importing);
+            if (importing && text.empty()) return advice.Text(wide(afino::importAdvice(file)));
             if (copying && text.empty()) return advice.Text(now == status.preset && status.draft ? L"Copia o preset como está salvo, sem as alterações de agora." : L"Cria um preset seu com o mesmo ajuste. O som não muda.");
             const bool left = status.draft && afino::playing(*status.draft).size() < status.draft->size();
             advice.Text(wide(text.empty() && !renaming ? "Guarda a curva que você está ouvindo, com o tom e a força." + std::string(left ? " Os filtros desmarcados ficam de fora." : "") : text));
@@ -1069,7 +1117,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         box.SelectAll();
         box.TextChanged([look](auto&&, auto&&) { look(); });
         look();
-        dialog.PrimaryButtonClick([this, renaming, copying, now, box = winrt::make_weak(box)](auto&&, auto&&) {
+        dialog.PrimaryButtonClick([this, renaming, copying, importing, now, file, box = winrt::make_weak(box)](auto&&, auto&&) {
             const auto b = box.get();
             const std::string name = b ? afino::cleanName(winrt::to_string(b.Text())) : "";
             if (name.empty()) return;
@@ -1082,9 +1130,18 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
                 awaited = name;
                 ask({afino::WindowRequest::Kind::Duplicate, now, false, {}, name});
             }
+            else if (importing) importPreset(name, file.bands);
             else ask({afino::WindowRequest::Kind::Save, name});
         });
         show(dialog);
+    }
+
+    void importPreset(const std::string& name, const std::vector<afino::Band>& bands) {
+        awaited = name;
+        afino::WindowRequest request{afino::WindowRequest::Kind::Import, name};
+        request.draft.emplace();
+        for (const auto& b : bands) request.draft->push_back({b});
+        ask(request);
     }
 
     void askRemove(const std::string& name) {
@@ -1173,6 +1230,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             PostMessageW(receiver, kStatusMessage, 0, 0);
             return true;
         }
+        if (message == kFileMessage) { fileChosen(); return true; }
         if (message != kStatusMessage) return false;
         if (const auto fresh = afino::parseStatus(arrived)) {
             const auto mine = afino::editOf(status);
@@ -1360,6 +1418,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
                 // the dialogs cannot be shown here, but a mistake in their xaml would stop this
                 fromTemplate<controls::ContentDialog>(root, L"NameDialog");
                 fromTemplate<controls::ContentDialog>(root, L"RemoveDialog");
+                fromTemplate<controls::ContentDialog>(root, L"TellDialog");
                 touched = 0;
                 ask({afino::WindowRequest::Kind::Save, "Teste & cia"});
             }
@@ -1380,7 +1439,8 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             for (const auto& row : presetRows) if (row.name == "Jazz") row.list.SelectedIndex(row.place);
             if (picked == "Jazz") usePicked();
         } else if (screen == Screen::Presets) {
-            if (picked == "Jazz (cópia)") return startPreset();
+            if (picked == "Importado") return startPreset();
+            if (picked == "Jazz (cópia)" && awaited.empty()) return importPreset("Importado", {{afino::Kind::Bell, 3200, -2.5f, 2}});
             if (status.preset != "Jazz" || find<controls::Button>(L"UsePicked").IsEnabled() || !awaited.empty()) return;
             awaited = library.copyName("Jazz");
             ask({afino::WindowRequest::Kind::Duplicate, "Jazz", false, {}, awaited});

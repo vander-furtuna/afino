@@ -23,14 +23,14 @@ struct TrayStatus {
 };
 
 struct WindowRequest {
-    enum class Kind { Hello, Choose, Switch, Change, Compare, Save, Rename, Remove, StartUp, Keys, ChooseAt, SwitchAt, Edit, Duplicate } kind = Kind::Hello;
-    std::string preset;   // for Choose, ChooseAt, Save, Rename, Remove, Edit and Duplicate
+    enum class Kind { Hello, Choose, Switch, Change, Compare, Save, Rename, Remove, StartUp, Keys, ChooseAt, SwitchAt, Edit, Duplicate, Import } kind = Kind::Hello;
+    std::string preset;   // for Choose, ChooseAt, Save, Rename, Remove, Edit, Duplicate and Import
     bool on = false;      // for Switch, SwitchAt, Compare and StartUp
     Mix mix;              // for Change and Edit
     std::string newName;  // for Rename and Duplicate
     Shortcut shortcut = Shortcut::None;  // for Keys
     std::string output;   // for ChooseAt and SwitchAt
-    std::optional<Draft> draft;  // for Edit; none goes back to the filters of the preset
+    std::optional<Draft> draft;  // for Edit and Import; in Edit, none goes back to the filters of the preset
 };
 
 namespace detail {
@@ -96,6 +96,7 @@ inline std::string formatRequest(const WindowRequest& r) {
         case WindowRequest::Kind::Save: return "save=" + detail::oneLine(r.preset) + "\n";
         case WindowRequest::Kind::Rename: return "rename=" + detail::oneLine(r.preset) + "\t" + detail::oneLine(r.newName) + "\n";
         case WindowRequest::Kind::Duplicate: return "duplicate=" + detail::oneLine(r.preset) + "\t" + detail::oneLine(r.newName) + "\n";
+        case WindowRequest::Kind::Import: return "import=" + detail::oneLine(r.preset) + "\t" + formatDraft(r.draft.value_or(Draft{})) + "\n";
         case WindowRequest::Kind::Remove: return "remove=" + detail::oneLine(r.preset) + "\n";
         case WindowRequest::Kind::StartUp: return std::string("startup=") + (r.on ? "1\n" : "0\n");
         case WindowRequest::Kind::Keys: return "keys=" + std::to_string(static_cast<int>(r.shortcut)) + "\n";
@@ -113,6 +114,13 @@ inline std::optional<WindowRequest> parseRequest(std::string text) {
     if (name == "choose" && !value.empty()) return WindowRequest{WindowRequest::Kind::Choose, value};
     if (name == "save" && !value.empty()) return WindowRequest{WindowRequest::Kind::Save, value};
     if (name == "remove" && !value.empty()) return WindowRequest{WindowRequest::Kind::Remove, value};
+    if (name == "import") {
+        const size_t tab = value.find('\t');
+        if (tab == std::string::npos || tab == 0 || tab + 1 == value.size()) return std::nullopt;
+        WindowRequest r{WindowRequest::Kind::Import, value.substr(0, tab)};
+        r.draft = parseDraft(value.substr(tab + 1));
+        return r.draft ? std::optional(r) : std::nullopt;
+    }
     if (name == "rename" || name == "duplicate") {
         const size_t tab = value.find('\t');  // names never have one
         if (tab == std::string::npos || tab == 0 || tab + 1 == value.size()) return std::nullopt;

@@ -38,7 +38,7 @@ As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho,
 
 **19. Limitador desligado e pré-ganho manual.** Falta decidir que aviso aparece quando o ajuste pode distorcer.
 
-**20. Os nomes dos tipos no JSON,** e se a exportação sai em JSON, em texto ou nos dois.
+**20. A exportação sai em JSON, em texto ou nos dois?** Proposta em uso: só em texto, o mesmo do Equalizer APO e do AutoEq. O JSON só faria falta se um preset passasse a guardar algo que o texto não tem.
 
 ## Etapa 6 e distribuição
 
