@@ -101,11 +101,16 @@ void sayGoodbye() {
     }
 }
 
+bool startsWithWindows();
+void startWithWindows(bool yes);
+void pickShortcut(Shortcut shortcut);
+
 // ---- the big window only asks; the tray decides, saves and talks to the engine
 void tellWindow(bool always = false) {
     if (!g_window) return;
     if (!IsWindow(g_window)) { g_window = nullptr; return; }
-    const std::string text = afino::formatStatus({g_prefs.on, g_ready, g_repair, g_output.guid.empty() ? "" : utf8(g_output.name), presets()[presetOf(g_output.guid)].name, g_prefs.mixOf(utf8(upper(g_output.guid))), g_comparing, g_unsaved});
+    const std::string text = afino::formatStatus({g_prefs.on, g_ready, g_repair, g_output.guid.empty() ? "" : utf8(g_output.name), presets()[presetOf(g_output.guid)].name, g_prefs.mixOf(utf8(upper(g_output.guid))), g_comparing, g_unsaved,
+        startsWithWindows(), g_prefs.shortcut, g_shortcutOk, static_cast<int>(g_installed.size())});
     if (g_presetsTold != g_presetsVersion && sendText(g_window, g_main, kLibraryText, afino::formatLibrary(g_library.value_or(afino::Library{}))) != Sent::NoAnswer) {
         g_presetsTold = g_presetsVersion;
         always = true;
@@ -272,6 +277,8 @@ bool answer(HWND from, LPARAM message) {
     if (request->kind == afino::WindowRequest::Kind::Save && g_ready) savePreset(request->preset);
     if (request->kind == afino::WindowRequest::Kind::Rename) renamePreset(request->preset, request->newName);
     if (request->kind == afino::WindowRequest::Kind::Remove) removePreset(request->preset);
+    if (request->kind == afino::WindowRequest::Kind::StartUp && request->on != startsWithWindows()) startWithWindows(request->on);
+    if (request->kind == afino::WindowRequest::Kind::Keys) pickShortcut(request->shortcut);
     if (request->kind == afino::WindowRequest::Kind::Choose && g_ready)
         for (size_t i = 0; i < presets().size(); ++i) if (request->preset == presets()[i].name) { choose(static_cast<int>(i)); break; }
     return true;
@@ -302,6 +309,12 @@ void applyShortcut() {
     g_shortcutOk = !s.key || RegisterHotKey(g_main, 1, s.modifiers | MOD_NOREPEAT, s.key);
 }
 
+void pickShortcut(Shortcut shortcut) {
+    g_prefs.shortcut = shortcut;
+    savePreferences(g_prefs);
+    applyShortcut();
+}
+
 // anything that changes windows is done by the other program, which asks for permission
 void maintenance(const wchar_t* what) {
     ShellExecuteW(g_main, nullptr, (ownFolder() + L"\\manutencao.exe").c_str(), what, nullptr, SW_SHOWNORMAL);
@@ -321,9 +334,8 @@ void openWindow() {
 void command(UINT id) {
     if (id >= kPresetFirst && id < kPresetFirst + presets().size()) return choose(static_cast<int>(id - kPresetFirst));
     if (id >= kShortcutFirst && id < kShortcutFirst + static_cast<UINT>(Shortcut::Count)) {
-        g_prefs.shortcut = static_cast<Shortcut>(id - kShortcutFirst);
-        savePreferences(g_prefs);
-        applyShortcut();
+        pickShortcut(static_cast<Shortcut>(id - kShortcutFirst));
+        tellWindow();
         if (!g_shortcutOk) MessageBoxW(nullptr, L"Outro programa já usa este atalho. Escolha outro em Configurações.", L"Afino", MB_ICONINFORMATION | MB_SETFOREGROUND);
         return;
     }
@@ -332,7 +344,7 @@ void command(UINT id) {
         case kRepair: return maintenance(L"/reparar");
         case kOutputs: return maintenance(L"/saidas");
         case kUninstall: return maintenance(L"/desinstalar");
-        case kStartUp: return startWithWindows(!startsWithWindows());
+        case kStartUp: startWithWindows(!startsWithWindows()); return tellWindow();
         case kWindow: return openWindow();
         case kQuit: DestroyWindow(g_main); return;
     }

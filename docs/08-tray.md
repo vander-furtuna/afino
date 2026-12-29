@@ -44,7 +44,7 @@ Pelo teclado: Tab troca de controle, setas escolhem o preset, Espaço aciona e E
 | Quatro presets, com os da pessoa em cima | Os 17 de fábrica, com rolagem | Ainda não há preset personalizado |
 | Atalho gravado pela pessoa | Três opções fixas: Ctrl + Alt + F9, Ctrl + Alt + E ou nenhum | Mais simples por enquanto |
 | Ctrl + Alt + E como padrão | Ctrl + Alt + F9 | O Windows trata AltGr como Ctrl + Alt, e AltGr + E digita ° no teclado brasileiro |
-| Configurações numa tela | Submenu: iniciar com o Windows, atalho, saídas de som e desinstalar | A tela é da etapa 4 |
+| Configurações numa tela | Submenu: iniciar com o Windows, atalho, saídas de som e desinstalar | As mesmas opções estão também na janela |
 
 ## Sinal de vida e consumo
 

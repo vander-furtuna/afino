@@ -42,7 +42,7 @@ TEST_CASE("the requests arrive as they left") {
 }
 
 TEST_CASE("a strange request is refused") {
-    for (const char* text : {"", "hello", "choose=", "switch=2", "delete=1", "\n\n"}) {
+    for (const char* text : {"", "hello", "choose=", "switch=2", "delete=1", "\n\n", "startup=2", "keys=", "keys=3", "keys=01"}) {
         INFO(text);
         CHECK_FALSE(parseRequest(text));
     }
@@ -93,4 +93,44 @@ TEST_CASE("requests about the presets of the person cross between the programs")
     s.unsaved = true;
     CHECK(parseStatus(formatStatus(s))->unsaved);
     CHECK_FALSE(windowNotice(TrayLink::Connected, s).empty());
+}
+
+TEST_CASE("the settings cross between the programs") {
+    TrayStatus s{true, true, false, "Fones", "Rock"};
+    s.startUp = true;
+    s.shortcut = Shortcut::CtrlAltE;
+    s.shortcutWorks = false;
+    s.outputs = 2;
+    const auto arrived = parseStatus(formatStatus(s));
+    REQUIRE(arrived);
+    CHECK(arrived->startUp);
+    CHECK(arrived->shortcut == Shortcut::CtrlAltE);
+    CHECK_FALSE(arrived->shortcutWorks);
+    CHECK(arrived->outputs == 2);
+    CHECK(shortcutAdvice(s) != shortcutAdvice({}));
+    s.shortcut = Shortcut::None;  // with no shortcut, nothing can be in conflict
+    const std::string none = shortcutAdvice(s);
+    s.shortcutWorks = true;
+    CHECK(shortcutAdvice(s) == none);
+
+    const auto start = parseRequest(formatRequest({Ask::StartUp, "", true}));
+    REQUIRE(start);
+    CHECK(start->kind == Ask::StartUp);
+    CHECK(start->on);
+    for (const Shortcut keys : {Shortcut::CtrlAltE, Shortcut::CtrlAltF9, Shortcut::None}) {
+        const auto pick = parseRequest(formatRequest({Ask::Keys, "", false, {}, "", keys}));
+        REQUIRE(pick);
+        CHECK(pick->kind == Ask::Keys);
+        CHECK(pick->shortcut == keys);
+    }
+}
+
+TEST_CASE("each problem offers the way out that solves it") {
+    const TrayStatus fine{true, true, false, "Fones", "Rock"};
+    CHECK(noticeAction(TrayLink::Connected, fine) == NoticeAction::None);
+    CHECK(noticeAction(TrayLink::Missing, fine) == NoticeAction::OpenTray);
+    CHECK(noticeAction(TrayLink::OtherVersion, fine) == NoticeAction::None);
+    CHECK(noticeAction(TrayLink::Connected, {true, false, true, "Fones", "Rock"}) == NoticeAction::Repair);
+    CHECK(noticeAction(TrayLink::Connected, {true, false, false, "Fones", "Rock"}) == NoticeAction::AddOutput);
+    CHECK(noticeAction(TrayLink::Connected, {true, false, false, "", "Plano"}) == NoticeAction::None);
 }
