@@ -4,6 +4,7 @@
 #include "../application/preset_details.h"
 #include "../application/preset_groups.h"
 #include "../application/simple_mode.h"
+#include "../application/ten_bands.h"
 #include "../windows/window_link.h"
 #include "../windows/windows_preferences.h"
 #include "resources.h"
@@ -90,7 +91,7 @@ mux::Media::Geometry previewOf(const afino::Preset& preset, float wide) {
     return shape;
 }
 
-enum class Screen { Equalizer, Advanced, Presets, Devices, Settings };
+enum class Screen { Equalizer, Bands, Advanced, Presets, Devices, Settings };
 
 struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     mux::XamlTypeInfo::XamlControlsXamlMetaDataProvider types{nullptr};
@@ -99,8 +100,8 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     mux::FrameworkElement root{nullptr};
     // each screen is made the first time it opens and then kept: making it again every time took more memory, not less
     mux::FrameworkElement page{nullptr};  // the one in use, where find looks
-    mux::FrameworkElement pages[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
-    std::string tilesShown = "?", libraryShown = "?", boxShown = "?";  // the presets that each screen was made from
+    mux::FrameworkElement pages[6] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+    std::string tilesShown = "?", libraryShown = "?", boxShown[3] = {"?", "?", "?"};  // the presets that each screen was made from
     Screen screen = Screen::Equalizer;
     controls::ToggleSwitch onSwitch{nullptr};
     controls::NavigationView menu{nullptr};
@@ -117,16 +118,19 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     std::vector<std::pair<std::string, controls::RadioButton>> rows;
     struct Dial { controls::Slider slider; controls::TextBlock value; float afino::Mix::*what; };
     std::vector<Dial> dials;
+    // the mode with ten sliders
+    struct TenSlider { controls::Slider slider; controls::TextBlock value; };
+    std::vector<TenSlider> tenSliders;
+    int tenMoved = -1;
     // the advanced mode
-    bool advanced = false;  // the mode that the equalizer opens in
+    Screen mode = Screen::Equalizer;  // the one that the equalizer opens in: the first three screens, in the order of the bar
     bool modePicked = false;
     afino::History history;
     struct BandRow { controls::CheckBox on; controls::TextBlock number, kind, hertz, gain, quality; };
     std::vector<BandRow> bandRows;
     int band = 0, grabbed = -1;  // the filter that is chosen, and the one that the pointer is moving
     double range = 12;
-    winrt::Windows::Foundation::Size gridSize{};
-    double gridRange = 0;
+    struct Grid { winrt::Windows::Foundation::Size size{}; double range = 0; } grids[3];  // what the lines of each mode were made for
     ULONGLONG touched = 0;
     bool late = false;  // an answer about the tone was put aside, so ask again later
     HWND handle = nullptr, receiver = nullptr, tray = nullptr;
@@ -204,7 +208,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         const auto title = root.FindName(L"TitleArea").as<controls::TitleBar>();
         menu = root.FindName(L"Menu").as<controls::NavigationView>();
         menu.SelectionChanged([this](auto&&, const controls::NavigationViewSelectionChangedEventArgs& e) {
-            for (const auto [item, wanted] : {std::pair{L"EqualizerItem", advanced ? Screen::Advanced : Screen::Equalizer}, std::pair{L"PresetsItem", Screen::Presets}, std::pair{L"DevicesItem", Screen::Devices}, std::pair{L"SettingsItem", Screen::Settings}})
+            for (const auto [item, wanted] : {std::pair{L"EqualizerItem", mode}, std::pair{L"PresetsItem", Screen::Presets}, std::pair{L"DevicesItem", Screen::Devices}, std::pair{L"SettingsItem", Screen::Settings}})
                 if (e.SelectedItem() == root.FindName(item) && screen != wanted) { open(wanted); draw(); }
         });
         // in a narrow window the menu closes, and this button brings it back
@@ -223,10 +227,11 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         screen = wanted;
         auto& made = pages[static_cast<int>(wanted)];
         const bool fresh = !made;
-        const wchar_t* key[] = {L"EqualizerPage", L"AdvancedPage", L"PresetsPage", L"DevicesPage", L"SettingsPage"};
+        const wchar_t* key[] = {L"EqualizerPage", L"BandsPage", L"AdvancedPage", L"PresetsPage", L"DevicesPage", L"SettingsPage"};
         if (fresh) made = fromTemplate<mux::FrameworkElement>(root, key[static_cast<int>(wanted)]);
         page = made;
         if (fresh && wanted == Screen::Equalizer) setUpEqualizer();
+        if (fresh && wanted == Screen::Bands) setUpBands();
         if (fresh && wanted == Screen::Advanced) setUpAdvanced();
         if (fresh && wanted == Screen::Presets) setUpLibrary();
         if (fresh && wanted == Screen::Devices) setUpTool(find<controls::Button>(L"PickOutputs"), L"/saidas");
@@ -234,26 +239,28 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         root.FindName(L"Page").as<controls::Border>().Child(page);
     }
 
-    // the two modes have the same top
+    // the three modes have the same top
     void setUpTop(Screen mine) {
         const auto compare = find<controls::Button>(L"Compare");
         // being pressed covers mouse, touch and the space bar, and ends when the pointer leaves or the button is disabled
         compare.RegisterPropertyChangedCallback(controls::Primitives::ButtonBase::IsPressedProperty(), [this](const mux::DependencyObject& o, auto&&) { hold(o.as<controls::Button>().IsPressed()); });
         find<controls::Button>(L"SavePreset").Click([this](auto&&, auto&&) { commitBoxes(); askName(false, library.find(status.preset) ? status.preset : ""); });
-        const auto mode = find<controls::SelectorBar>(L"Mode");
-        const uint32_t own = mine == Screen::Advanced ? 1 : 0;
-        mode.SelectionChanged([this, own](const controls::SelectorBar& bar, auto&&) {
+        const auto choices = find<controls::SelectorBar>(L"Mode");
+        const uint32_t own = static_cast<uint32_t>(mine);
+        choices.SelectionChanged([this, own](const controls::SelectorBar& bar, auto&&) {
             const auto mineItem = bar.Items().GetAt(own);
             if (!bar.SelectedItem() || bar.SelectedItem() == mineItem) return;
+            uint32_t chosen = own;
+            bar.Items().IndexOf(bar.SelectedItem(), chosen);
             bar.SelectedItem(mineItem);  // this page is kept, and shows its own mode when it comes back
-            advanced = !own;
+            mode = static_cast<Screen>(chosen);
             modePicked = true;
-            open(advanced ? Screen::Advanced : Screen::Equalizer);
+            open(mode);
             draw();
         });
         page.SizeChanged([this, mine](auto&&, const mux::SizeChangedEventArgs& e) { if (screen == mine) below(L"TopTools", e.NewSize().Width < kNarrow); });
         // the keyboard stays where it was
-        mode.Loaded([this, own](const winrt::Windows::Foundation::IInspectable& bar, auto&&) {
+        choices.Loaded([this, own](const winrt::Windows::Foundation::IInspectable& bar, auto&&) {
             if (std::exchange(modePicked, false)) bar.as<controls::SelectorBar>().Items().GetAt(own).Focus(mux::FocusState::Programmatic);
         });
     }
@@ -274,9 +281,89 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         find<controls::Button>(L"RemovePreset").Click([this](auto&&, auto&&) { askRemove(status.preset); });
     }
 
+    // what the two modes that change filters have in common
+    void setUpEditing() {
+        find<controls::ComboBox>(L"PresetBox").SelectionChanged([this](const winrt::Windows::Foundation::IInspectable& box, auto&&) {
+            const int chosen = box.as<controls::ComboBox>().SelectedIndex();
+            if (drawing || chosen < 0 || chosen >= static_cast<int>(presets.size())) return;
+            touched = 0;
+            ask({afino::WindowRequest::Kind::Choose, presets[chosen].name});
+        });
+        find<controls::Button>(L"Undo").Click([this](auto&&, auto&&) { travel(false); });
+        find<controls::Button>(L"Redo").Click([this](auto&&, auto&&) { travel(true); });
+        find<controls::Button>(L"DropDraft").Click([this](auto&&, auto&&) { apply({status.preset, status.mix, std::nullopt}); });
+    }
+    void drawEditing() {
+        const bool ready = canEdit();
+        const auto box = find<controls::ComboBox>(L"PresetBox");
+        if (auto& shown = boxShown[static_cast<int>(screen)]; shown != listed) {
+            shown = listed;
+            box.Items().Clear();
+            for (const auto& p : presets) box.Items().Append(winrt::box_value(wide(p.name)));
+        }
+        const auto preset = std::find_if(presets.begin(), presets.end(), [&](const afino::Preset& p) { return p.name == status.preset; });
+        box.SelectedIndex(ready && preset != presets.end() ? static_cast<int>(preset - presets.begin()) : -1);
+        box.IsEnabled(ready);
+        find<controls::Button>(L"Undo").IsEnabled(ready && history.canUndo(status.output, afino::editOf(status)));
+        find<controls::Button>(L"Redo").IsEnabled(ready && history.canRedo());
+        find<mux::UIElement>(L"DropDraft").Visibility(ready && status.draft ? mux::Visibility::Visible : mux::Visibility::Collapsed);
+    }
+
+    // ---- the mode with ten sliders
+    void setUpBands() {
+        setUpTop(Screen::Bands);
+        setUpEditing();
+        const auto line = find<controls::Grid>(L"Sliders");
+        for (size_t i = 0; i < afino::kTen; ++i) {
+            line.ColumnDefinitions().Append(controls::ColumnDefinition());
+            const auto made = fromTemplate<controls::StackPanel>(root, L"BandSlider");
+            const auto slider = made.Children().GetAt(1).as<controls::Slider>();
+            made.Children().GetAt(2).as<controls::TextBlock>().Text(wide(afino::tenBands()[i].label));
+            mux::Automation::AutomationProperties::SetName(slider, wide(afino::tenBands()[i].spoken));
+            slider.ValueChanged([this, i](auto&&, const controls::Primitives::RangeBaseValueChangedEventArgs& e) { if (!drawing) moveTen(static_cast<int>(i), e.NewValue()); });
+            controls::Grid::SetColumn(made, static_cast<int>(i));
+            line.Children().Append(made);
+            tenSliders.push_back({slider, made.Children().GetAt(0).as<controls::TextBlock>()});
+        }
+        find<controls::Button>(L"ZeroBands").Click([this](auto&&, auto&&) {
+            look();
+            auto ten = afino::tenOf(status, presets);
+            ten.gain = {};
+            apply(afino::withTen(status, ten, presets));
+        });
+        find<mux::FrameworkElement>(L"CurveArea").SizeChanged([this](auto&&, auto&&) { if (screen == Screen::Bands) drawScaledCurve({}); });
+        page.SizeChanged([this](auto&&, const mux::SizeChangedEventArgs& e) { if (screen == Screen::Bands) below(L"EditTools", e.NewSize().Width < kNarrow); });
+    }
+    void moveTen(int slot, double value) {
+        if (!canEdit()) return;
+        if (std::exchange(tenMoved, slot) != slot) look();  // each band is a step of its own, even when they move one right after the other
+        auto ten = afino::tenOf(status, presets);
+        ten.gain[slot] = static_cast<float>(std::round(value * 10) / 10);
+        apply(afino::withTen(status, ten, presets));
+    }
+    void drawBands() {
+        drawEditing();
+        const bool ready = canEdit();
+        const afino::Ten ten = ready ? afino::tenOf(status, presets) : afino::Ten{};
+        for (size_t i = 0; i < tenSliders.size(); ++i) {
+            const auto& [slider, value] = tenSliders[i];
+            slider.IsEnabled(ready && ten.fits);
+            if (std::fabs(slider.Value() - ten.gain[i]) > 0.01) slider.Value(ten.gain[i]);
+            const std::string text = afino::decibels(ten.gain[i]);
+            value.Text(wide(text.substr(0, text.size() - 3)));  // ten times "dB" would be noise
+        }
+        find<controls::Button>(L"ZeroBands").IsEnabled(ready && ten.fits && ten.gain != afino::TenGains{});
+        const std::string note = ready ? afino::tenNote(status, ten) : "";
+        const auto under = find<controls::TextBlock>(L"TenNote");
+        under.Text(wide(note));
+        under.Visibility(note.empty() ? mux::Visibility::Collapsed : mux::Visibility::Visible);
+        drawScaledCurve({});
+    }
+
     // ---- the advanced mode: a list of filters, the chosen one beside it, and its points on the curve
     void setUpAdvanced() {
         setUpTop(Screen::Advanced);
+        setUpEditing();
         const auto kinds = find<controls::ComboBox>(L"BandKind");
         for (int i = 0; i < static_cast<int>(afino::Kind::Count); ++i) kinds.Items().Append(winrt::box_value(wide(afino::kindName(static_cast<afino::Kind>(i)))));
         kinds.SelectionChanged([this, box = winrt::make_weak(kinds)](auto&&, auto&&) {
@@ -285,17 +372,8 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             commitBoxes();
             changeBand([&](afino::Band& one) { one.kind = static_cast<afino::Kind>(b.SelectedIndex()); });
         });
-        find<controls::ComboBox>(L"AdvancedPreset").SelectionChanged([this](const winrt::Windows::Foundation::IInspectable& box, auto&&) {
-            const int chosen = box.as<controls::ComboBox>().SelectedIndex();
-            if (drawing || chosen < 0 || chosen >= static_cast<int>(presets.size())) return;
-            touched = 0;
-            ask({afino::WindowRequest::Kind::Choose, presets[chosen].name});
-        });
-        find<controls::Button>(L"Undo").Click([this](auto&&, auto&&) { travel(false); });
-        find<controls::Button>(L"Redo").Click([this](auto&&, auto&&) { travel(true); });
         find<controls::Button>(L"AddBand").Click([this](auto&&, auto&&) { commitBoxes(); addBand(afino::freeSpot(bandsShown()), 0); });
         find<controls::Button>(L"RemoveBand").Click([this](auto&&, auto&&) { removeBand(); });
-        find<controls::Button>(L"DropDraft").Click([this](auto&&, auto&&) { apply({status.preset, status.mix, std::nullopt}); });
         find<controls::Button>(L"ToneToBands").Click([this](auto&&, auto&&) {
             commitBoxes();
             if (const auto e = afino::toneAsBands(status, presets)) apply(*e);
@@ -535,19 +613,8 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         if (bandRows.size() != now.size()) listBands(now.size());
         band = std::clamp(band, 0, (std::max)(0, count - 1));
 
-        const auto box = find<controls::ComboBox>(L"AdvancedPreset");
-        if (boxShown != listed) {
-            boxShown = listed;
-            box.Items().Clear();
-            for (const auto& p : presets) box.Items().Append(winrt::box_value(wide(p.name)));
-        }
-        const auto preset = std::find_if(presets.begin(), presets.end(), [&](const afino::Preset& p) { return p.name == status.preset; });
-        box.SelectedIndex(ready && preset != presets.end() ? static_cast<int>(preset - presets.begin()) : -1);
-        box.IsEnabled(ready);
-        find<controls::Button>(L"Undo").IsEnabled(ready && history.canUndo());
-        find<controls::Button>(L"Redo").IsEnabled(ready && history.canRedo());
+        drawEditing();
         find<controls::Button>(L"AddBand").IsEnabled(ready && now.size() < afino::kUserBands);
-        find<mux::UIElement>(L"DropDraft").Visibility(ready && status.draft ? mux::Visibility::Visible : mux::Visibility::Collapsed);
 
         const auto list = find<controls::ListView>(L"Bands");
         list.IsEnabled(ready);
@@ -587,8 +654,8 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         drawAdvancedCurve();
     }
 
-    void drawAdvancedCurve() {
-        const auto now = bandsShown();
+    // the curve with numbers beside it
+    void drawScaledCurve(const afino::Draft& now) {
         const afino::TrayStatus shown = canEdit() ? status : afino::TrayStatus{};
         const afino::Settings heard = afino::heardNow(shown, presets);
         // while a point moves, the scale stays, or it would run away from the pointer
@@ -599,6 +666,12 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         }
         find<controls::TextBlock>(L"Phrase").Text(wide(afino::soundPhrase(shown, heard)));
         plot(heard, L"CurveArea", L"CurveLine", L"CurveFill", range);
+        if (wideness() > 0 && high() > 2 * kEdge) drawGrid();
+    }
+
+    void drawAdvancedCurve() {
+        const auto now = bandsShown();
+        drawScaledCurve(now);
         const auto points = find<controls::Canvas>(L"Points").Children();
         const auto one = find<mux::Shapes::Polyline>(L"OneLine");
         const bool room = wideness() > 0 && high() > 2 * kEdge;
@@ -616,14 +689,13 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             point.Opacity(now[i].on ? 1 : 0.5);
             for (uint32_t n = 0; n < 4; ++n) point.Children().GetAt(n).Visibility((n % 2 == 1) == chosen ? mux::Visibility::Visible : mux::Visibility::Collapsed);
         }
-        drawGrid();
     }
 
     void drawGrid() {
         const winrt::Windows::Foundation::Size size{static_cast<float>(wideness()), static_cast<float>(high())};
-        if (size == gridSize && range == gridRange) return;
-        gridSize = size;
-        gridRange = range;
+        auto& made = grids[static_cast<int>(screen)];
+        if (size == made.size && range == made.range) return;
+        made = {size, range};
         const auto into = find<controls::Canvas>(L"CurveGrid").Children();
         into.Clear();
         const auto add = [&](double x, double y, double w, double h, const wstring& text, double textX, double textY) {
@@ -1149,8 +1221,9 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         const auto keysText = root.FindName(L"ShortcutText").as<controls::TextBlock>();
         keysText.Text(onlyHere ? L"Só nesta saída" : keys ? shortcutInfo(status.shortcut).text : L"");
         keysText.Visibility(onlyHere || keys ? mux::Visibility::Visible : mux::Visibility::Collapsed);
-        if (screen == Screen::Equalizer || screen == Screen::Advanced) drawTop();
+        if (screen <= Screen::Advanced) drawTop();
         if (screen == Screen::Equalizer) drawEqualizer();
+        if (screen == Screen::Bands) drawBands();
         if (screen == Screen::Advanced) drawAdvanced();
         if (screen == Screen::Presets) drawLibrary();
         if (screen == Screen::Devices) { listDevices(); drawDevices(); }
@@ -1277,8 +1350,21 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         } else if (screen == Screen::Presets) {
             if (status.preset != "Jazz" || find<controls::Button>(L"UsePicked").IsEnabled()) return;
             go(L"EqualizerItem");
-            const auto mode = find<controls::SelectorBar>(L"Mode");
-            mode.SelectedItem(mode.Items().GetAt(1));
+            const auto choices = find<controls::SelectorBar>(L"Mode");
+            choices.SelectedItem(choices.Items().GetAt(1));
+            touched = 0;
+            draw();
+        }
+        if (screen == Screen::Bands) {
+            // one slider moves, everything goes back, and then the next mode
+            if (status.draft) {
+                if (status.draft->size() == afino::kTen && tenSliders[5].value.Text() == L"+3,0") travel(false);
+            } else if (!history.canRedo()) tenSliders[5].slider.Value(3);
+            else if (tenSliders[5].slider.Value() < 0) {
+                const auto choices = find<controls::SelectorBar>(L"Mode");
+                choices.SelectedItem(choices.Items().GetAt(2));
+            }
+            touched = 0;
         }
         if (screen == Screen::Advanced) {
             // one change for each answer: a new filter, its gain typed by hand, and then undone

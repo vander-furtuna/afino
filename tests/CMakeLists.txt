@@ -24,6 +24,7 @@ add_executable(unit_tests
   unit/presets_test.cpp
   unit/settings_test.cpp
   unit/simple_mode_test.cpp
+  unit/ten_bands_test.cpp
   unit/window_messages_test.cpp)
 target_link_libraries(unit_tests PRIVATE afino_application Catch2::Catch2WithMain)
 catch_discover_tests(unit_tests TEST_PREFIX "unit: " DISCOVERY_MODE PRE_TEST PROPERTIES LABELS unit)

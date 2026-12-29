@@ -172,6 +172,8 @@ public:
         future_.clear();
         return true;
     }
+    // something that is not a step yet also has a way back
+    bool canUndo(const std::string& output, const Edit& now) const { return now_ && output == output_ && (!past_.empty() || !sameEdit(*now_, now)); }
     bool canUndo() const { return !past_.empty(); }
     bool canRedo() const { return !future_.empty(); }
     std::optional<Edit> undo() { return go(past_, future_); }

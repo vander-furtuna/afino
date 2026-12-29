@@ -107,7 +107,7 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     g_tray = {};
     const DWORD code = runWindow();
     CHECK(code == 0);
-    REQUIRE(g_tray.asked.size() == 12);
+    REQUIRE(g_tray.asked.size() == 14);
     CHECK(g_tray.asked[0].kind == afino::WindowRequest::Kind::Hello);
     CHECK(g_tray.asked[1].kind == afino::WindowRequest::Kind::Choose);
     CHECK(g_tray.asked[1].preset == "Voz clara");
@@ -128,13 +128,20 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     CHECK(g_tray.devices[0].preset == "Rock");
     CHECK(g_tray.asked[8].kind == afino::WindowRequest::Kind::Choose);
     CHECK(g_tray.asked[8].preset == "Jazz");
+    // the ten bands: one of them moves, and undoing it brings the preset back as it was
+    CHECK(g_tray.asked[9].kind == afino::WindowRequest::Kind::Edit);
+    REQUIRE(g_tray.asked[9].draft);
+    REQUIRE(g_tray.asked[9].draft->size() == 10);
+    CHECK((*g_tray.asked[9].draft)[5].band.gainDb == 3);
+    CHECK(g_tray.asked[10].kind == afino::WindowRequest::Kind::Edit);
+    CHECK_FALSE(g_tray.asked[10].draft);
     // the advanced mode: a new filter, a typed gain and its undo
-    for (const int i : {9, 10, 11}) {
+    for (const int i : {11, 12, 13}) {
         CHECK(g_tray.asked[i].kind == afino::WindowRequest::Kind::Edit);
         CHECK(g_tray.asked[i].preset == "Jazz");
         REQUIRE(g_tray.asked[i].draft);
         REQUIRE(g_tray.asked[i].draft->size() == 6);
-        CHECK(g_tray.asked[i].draft->back().band.gainDb == (i == 10 ? -2.5f : 0));
+        CHECK(g_tray.asked[i].draft->back().band.gainDb == (i == 12 ? -2.5f : 0));
     }
     // everything comes from its own folder, so it opens on a computer without the windows app runtime
     CHECK(g_tray.ownFiles > 10);

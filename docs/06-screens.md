@@ -30,7 +30,9 @@ De cima para baixo: nome da saída em uso, troca entre Simples e Avançado, "Seg
 
 A lista desta tela tem 16 presets. O Cinema (curva X) ficou de fora do modo simples no desenho. [Em aberto]
 
-**O que mudou no código, em 29/12/2026:** a pedido de Vander, a lista de presets virou uma grade de botões com a prévia da curva, na janela e no painel da bandeja. Por isso a página rola, e os 26 presets aparecem, inclusive o Cinema. O menu lateral já existe, com Equalizador, Presets, Dispositivos e Configurações, e a troca entre Simples e Avançado fica no topo do Equalizador.
+**O que mudou no código, em 29/12/2026:** a pedido de Vander, a lista de presets virou uma grade de botões com a prévia da curva, na janela e no painel da bandeja. Por isso a página rola, e os 26 presets aparecem, inclusive o Cinema. O menu lateral já existe, com Equalizador, Presets, Dispositivos e Configurações, e a troca entre Simples, Faixas e Avançado fica no topo do Equalizador.
+
+**Modo Faixas:** não estava no desenho. Vander pediu um meio-termo entre os dois, com bandas fixas e controles verticais. A tela tem a curva com números, 10 controles com o ganho em cima e a frequência embaixo, e os mesmos botões do Avançado, com "Zerar faixas" no lugar de "Adicionar filtro".
 
 ## 2. Modo avançado
 

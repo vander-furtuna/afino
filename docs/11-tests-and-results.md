@@ -175,4 +175,25 @@ Vander informou que ouviu todos os presets com música e que os testes que falta
 | Memória com o modo avançado aberto | 47 MB só dela e 127 MB no total |
 | Memória depois de 36 trocas entre Simples e Avançado | 50 MB e 129 MB, estável |
 
-Na demonstração, o arrasto foi simulado por dentro do programa. Falta usar o mouse de verdade, a roda e os dois cliques.
+Na demonstração, o arrasto foi simulado por dentro do programa. Depois, Vander fez no PC os 7 testes do PR 16, com o mouse de verdade, a roda e os dois cliques, e todos passaram.
+
+## Modo Faixas, em 29/12/2026
+
+Quanto as 10 faixas se afastam de cada preset, no pior ponto entre 30 Hz e 16 kHz:
+
+| Presets | Maior diferença |
+| --- | --- |
+| 21 dos 26 | Até 0,9 dB |
+| Clássica, Jazz e Rock | De 1,1 a 1,4 dB, perto de 13 kHz |
+| Voz clara e Alto-falantes pequenos, sem guardar o corte de graves | 7,6 e 9,2 dB, em 30 Hz |
+
+Por isso o corte continua tocando ao lado das faixas. Com ele, todos os presets ficam abaixo de 1,6 dB no teste automático, também com tom e força alterados. Copiar a altura da curva em cada frequência, sem calcular, dava até 4,7 dB nos outros 24.
+
+| Teste | Resultado |
+| --- | --- |
+| Janela de verdade com uma bandeja de teste | Move uma faixa e desfaz, e o preset volta como era |
+| Demonstração separada, sem mexer no som | Mover, desfazer, refazer, zerar, salvar e ver no Avançado |
+| Memória com o modo Faixas aberto | 45 MB só dela e 123 MB no total |
+| Memória depois de 24 voltas pelos três modos | 56 MB e 135 MB, estável, acima da meta de 120 MB |
+
+A janela com o modo Faixas ainda não foi ouvida com música.

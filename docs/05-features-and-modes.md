@@ -2,18 +2,19 @@
 
 Tudo aqui é [Proposta], salvo onde indicado. O pedido de Vander é um app amigável do iniciante ao avançado, com ajustes refinados e presets personalizados.
 
-## Dois modos, uma curva só
+## Três modos, uma curva só
 
 - **Simples:** escolher um preset e mexer em graves, médios, agudos e força do preset. Sem hertz nem Q na tela.
+- **Faixas:** mover 10 controles verticais, um para cada região do som. Ideia de Vander, para quem quer mais que o simples sem digitar filtros.
 - **Avançado:** arrastar pontos na curva ou digitar valores numa tabela de bandas. O tom do modo simples aparece sob a tabela, quando não está em zero, e pode virar filtro.
 
-Trocar de modo não muda o som nem perde ajuste.
+Trocar de modo não muda o som nem perde ajuste. O som só muda quando a pessoa move algo.
 
 ## Lista de funções
 
 | Função | Primeira versão | Depois | Situação |
 | --- | --- | --- | --- |
-| Bandas | Até 20, de 20 Hz a 20 kHz, −24 a +24 dB, Q de 0,1 a 10 | Gráfico de 31 bandas | No motor e no modo avançado |
+| Bandas | Até 20, de 20 Hz a 20 kHz, −24 a +24 dB, Q de 0,1 a 10 | Gráfico de 31 bandas | No motor e no modo avançado. 10 faixas fixas no modo Faixas |
 | Filtros | Sino, prateleiras, passa-altas, passa-baixas, corte estreito | Convolução e fase linear | No motor e no modo avançado |
 | Canais | Esquerdo e direito juntos | Ajuste separado, balanço, 5.1 e 7.1 | No motor, com a mesma curva em até 8 canais |
 | Proteção | Pré-ganho automático, manual e limitador de picos | Volume percebido igualado | Automático e limitador no motor. Falta o manual na tela |
@@ -34,6 +35,16 @@ Trocar de modo não muda o som nem perde ajuste.
 - "Salvar como preset" cria um preset da pessoa com a curva atual, já com o tom e a força. Depois de salvar, o tom volta a zero e a força a 100%, e o som não muda.
 - Salvar com o nome de um preset seu troca o ajuste dele. Os nomes dos presets do Afino não podem ser usados.
 - "Renomear" e "Apagar" aparecem quando o preset em uso é da pessoa. Ao apagar, as saídas que o usavam passam para o Plano.
+
+**Modo Faixas** [Implementado]
+
+- As faixas são 31, 62, 125, 250 e 500 Hz, e 1, 2, 4, 8 e 16 kHz, de −12 a +12 dB.
+- A primeira e a última também agem no que está além delas. São prateleiras em 44,5 Hz e 11,3 kHz; as outras são sinos com Q 1.
+- O Afino calcula a posição dos controles que mais se aproxima do preset, já com o tom e a força. Um aviso diz que o formato é aproximado.
+- Ao mover uma faixa, o som passa a ser o das 10 faixas. No modo Avançado, elas aparecem como 10 filtros.
+- Cortes de graves ou agudos do preset, e filtros criados depois no Avançado, continuam tocando junto, com um aviso.
+- Há desfazer, refazer, "Zerar faixas", "Descartar" e "Salvar". Cada faixa movida é um passo.
+- Com mais de 10 cortes, as faixas não cabem no limite de 20 filtros. A tela avisa e pede o modo Avançado.
 
 **Modo avançado** [Implementado], salvo os dois últimos itens
 

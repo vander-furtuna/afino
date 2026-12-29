@@ -1,6 +1,6 @@
 # Janela do Afino
 
-**Em andamento.** Tem o menu lateral, os presets, os dispositivos, as configurações, o modo avançado, que edita os filtros, e o modo simples: curva, graves, médios, agudos, força, comparação e presets, inclusive os que a pessoa salva. O instalador a leva, e ela abre pela bandeja.
+**Em andamento.** Tem o menu lateral, os presets, os dispositivos, as configurações, o modo avançado, que edita os filtros, o modo Faixas, com 10 controles verticais, e o modo simples: curva, graves, médios, agudos, força, comparação e presets, inclusive os que a pessoa salva. O instalador a leva, e ela abre pela bandeja.
 
 | Arquivo | O que faz |
 | --- | --- |
@@ -10,6 +10,7 @@
 | `src/core/library.h` | Os presets da pessoa e o texto em que são guardados |
 | `src/application/simple_mode.h` | O que a tela diz sobre o som |
 | `src/application/band_editor.h` | As regras do modo avançado: números, filtros e desfazer |
+| `src/application/ten_bands.h` | As 10 faixas fixas, e como elas se aproximam de um som |
 | `src/core/draft.h` | Os filtros alterados e ainda não salvos, e o texto em que são guardados |
 | `src/application/preset_details.h` | A origem e a explicação de cada preset |
 | `src/application/devices.h` | As saídas com o motor e o que a tela diz de cada uma |

@@ -6,7 +6,7 @@ Equalizador de som nativo para Windows 11, leve e de código aberto. [Read in En
 > O Afino está em desenvolvimento e ainda não tem uma versão para uso no dia a dia.
 
 - **Som do sistema inteiro:** o motor roda dentro do serviço de áudio do Windows, sem driver e sem placa de som virtual.
-- **Do iniciante ao avançado:** 26 presets e, no motor, até 20 bandas ajustáveis.
+- **Do iniciante ao avançado:** 26 presets, 10 faixas com controles deslizantes e até 20 filtros ajustáveis.
 - **Sem restos:** a desinstalação devolve o registro ao que era.
 
 ## Situação
@@ -15,7 +15,7 @@ Equalizador de som nativo para Windows 11, leve e de código aberto. [Read in En
 | --- | --- |
 | Motor de áudio | Pronto, e ouvido num Windows |
 | Bandeja e instalador | Em andamento |
-| Janela em WinUI 3 | Em andamento, com o modo simples |
+| Janela em WinUI 3 | Em andamento, com os modos Simples, Faixas e Avançado |
 
 ## Compilar
 
