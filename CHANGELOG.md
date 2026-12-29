@@ -13,7 +13,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 - Presets da pessoa: salvar o ajuste atual, renomear e apagar pela janela. Eles aparecem também na bandeja.
 - Prévia da curva no botão de cada preset, na janela e no painel da bandeja.
 - A janela vai no instalador, com as partes do Windows App SDK que usa, e abre pelo ícone de abrir janela do painel ou pelo menu da bandeja.
-- Menu lateral na janela, com a chave geral e a tela de configurações: início com o Windows, atalho, reparo, desinstalação e créditos.
+- Menu lateral na janela, com o ícone do Afino, a chave geral e a tela de configurações: início com o Windows, atalho, reparo, desinstalação e créditos.
 - Ações que apagam ou descartam aparecem em vermelho, com lixeira ou X, na janela, na bandeja e no instalador.
 - Modo Faixas: 10 controles verticais, de 31 Hz a 16 kHz, que partem do formato do preset em uso.
 - Modo avançado: até 20 filtros por ajuste, com pontos na curva, valores digitados, desfazer e refazer.

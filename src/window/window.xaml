@@ -601,14 +601,16 @@
     <NavigationView.PaneHeader>
       <Grid Margin="16,4,16,12" ColumnSpacing="8" HorizontalAlignment="Stretch">
         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
-        <StackPanel VerticalAlignment="Center">
+        <Image x:Name="AppIcon" Width="32" Height="32" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw"/>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
           <TextBlock x:Name="StateText" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
           <TextBlock x:Name="ShortcutText" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </StackPanel>
-        <ToggleSwitch x:Name="OnSwitch" Grid.Column="1" MinWidth="0" VerticalAlignment="Center" IsEnabled="False"
+        <ToggleSwitch x:Name="OnSwitch" Grid.Column="2" MinWidth="0" VerticalAlignment="Center" IsEnabled="False"
                       OnContent="" OffContent="" AutomationProperties.Name="Equalizador"/>
       </Grid>
     </NavigationView.PaneHeader>

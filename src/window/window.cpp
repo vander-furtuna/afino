@@ -17,6 +17,7 @@
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Foundation.Numerics.h>
 #include <winrt/Windows.Graphics.h>
+#include <winrt/Windows.Storage.Streams.h>
 #include <winrt/Windows.System.h>
 #include <winrt/Windows.UI.Xaml.Interop.h>
 #include <winrt/Microsoft.UI.Input.h>
@@ -30,6 +31,7 @@
 #include <winrt/Microsoft.UI.Xaml.Input.h>
 #include <winrt/Microsoft.UI.Xaml.Markup.h>
 #include <winrt/Microsoft.UI.Xaml.Media.h>
+#include <winrt/Microsoft.UI.Xaml.Media.Imaging.h>
 #include <winrt/Microsoft.UI.Xaml.Shapes.h>
 #include <winrt/Microsoft.UI.Xaml.XamlTypeInfo.h>
 #include <microsoft.ui.xaml.window.h>
@@ -196,6 +198,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             const HANDLE icon = LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_AFINO), IMAGE_ICON, size, size, LR_SHARED);
             SendMessageW(handle, WM_SETICON, use, reinterpret_cast<LPARAM>(icon));
         }
+        if (const auto picture = appIcon(MulDiv(32, dpi, 96))) root.FindName(L"AppIcon").as<controls::Image>().Source(picture);
 
         listen();
         open(Screen::Equalizer);
@@ -208,6 +211,29 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         timer.Tick([this](auto&&, auto&&) { tick(); });
         timer.Start();
         if (!g_check) window.Activate();
+    }
+
+    // the icon of the program as a picture, already in the size it has on the screen
+    static mux::Media::Imaging::WriteableBitmap appIcon(int size) {
+        const auto icon = static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_AFINO), IMAGE_ICON, size, size, 0));
+        ICONINFO parts{};
+        if (!icon || !GetIconInfo(icon, &parts)) return nullptr;
+        BITMAPINFO info{};
+        info.bmiHeader = {sizeof info.bmiHeader, size, -size, 1, 32, BI_RGB};
+        mux::Media::Imaging::WriteableBitmap picture(size, size);
+        uint8_t* const pixels = picture.PixelBuffer().data();
+        const HDC screenDc = GetDC(nullptr);
+        const bool ok = GetDIBits(screenDc, parts.hbmColor, 0, size, pixels, &info, DIB_RGB_COLORS) == size;
+        ReleaseDC(nullptr, screenDc);
+        DeleteObject(parts.hbmColor);
+        DeleteObject(parts.hbmMask);
+        DestroyIcon(icon);
+        if (!ok) return nullptr;
+        // the xaml wants the colors already multiplied by the transparency
+        for (uint8_t* p = pixels; p != pixels + size * size * 4; p += 4)
+            for (int c = 0; c < 3; ++c) p[c] = static_cast<uint8_t>(p[c] * p[3] / 255);
+        picture.Invalidate();
+        return picture;
     }
 
     // ---- the menu and the settings
