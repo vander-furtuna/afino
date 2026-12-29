@@ -67,6 +67,19 @@ Nos fones Realtek, com o pull request 6. O que depende de ouvir e olhar é relat
 | Processador da bandeja nesse tempo | 1,1 s |
 | Falhas do Afino ou do serviço de som no registro de eventos | Nenhuma |
 
+## Fone Bluetooth, em 29/12/2026
+
+No PC de Vander, num JBL Tune 780NC pelo driver "Smart Sound para áudio Bluetooth" da Intel. O motor ficou na etapa da mistura dos programas.
+
+| Teste | Resultado |
+| --- | --- |
+| Trocar de preset com música | O som muda |
+| Desligar e ligar o fone | O motor continua ativo |
+| Reiniciar o computador | O motor continua ativo |
+| Entrar e sair de uma chamada | O motor continua ativo |
+| Fones Realtek depois de adicionar o JBL | Continuam funcionando |
+| Remover o JBL | O som volta ao normal |
+
 ## Fora do Windows
 
 | Teste | O que confere | Resultado |
@@ -104,7 +117,7 @@ O Wine imita o Windows no Linux e não carrega efeitos de áudio. Serve para ver
 2. Bandeja: alto contraste, e a grade de presets em outras escalas da tela. Janela: tema claro, Narrador e outras escalas. Instalador: outras saídas.
 3. Atraso e curva por gravação: tocar uma varredura e gravar a saída, com e sem o motor.
 4. Memória e processador com um preset com filtros, por 10 minutos.
-5. Fone Bluetooth, incluindo entrar em chamada.
+5. Fones Bluetooth de outras marcas e com outros drivers.
 6. Atualização do driver, com aviso e reparo.
 7. Suspensão, troca de usuário e desligamento.
 8. Outros computadores, placas de som e jogos.

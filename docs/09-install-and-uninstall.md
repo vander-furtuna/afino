@@ -35,6 +35,8 @@ Em `HKLM\SOFTWARE\Afino`:
 
 **`DisableProtectedAudioDG`:** se já estava em 1, o Afino não a altera, nem ao sair. Se estava desligada e o Equalizer APO foi instalado depois, ela fica ligada, porque ele depende dela.
 
+**Efeitos do fabricante sem registro:** alguns drivers apontam para efeitos que o Windows não encontra. O Windows então ignora a lista inteira, com o motor junto se ele estiver nela. Quando nenhum efeito das listas da saída tem registro, o motor vai para o campo de efeito único da etapa, e as listas ficam como estão. Um efeito conta como registrado se está em `HKLM\SOFTWARE\Classes\AudioEngine\AudioProcessingObjects` ou se a saída tem o valor `{efeito},100`, que aponta para o dispositivo dele.
+
 **Driver que reescreveu a saída:** se o motor já não está lá, a remoção não mexe nos valores novos.
 
 ## O programa de instalação

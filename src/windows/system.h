@@ -415,6 +415,7 @@ inline int tryStages(const wstring& guid, AudioServices& services, bool& ok) {
         GetEnvironmentVariableW(L"AFINO_FAIL_STAGES", fails, 8);  // how many stages windows refuses
         if (7 - stage >= _wtoi(fails)) return stage;
 #endif
+        const bool before = !engineOutputs().lostEngine(guid, stage);
         bool played = false;
         for (int i = 0; i < 10 && !played; ++i) {
             Sleep(1000);
@@ -427,6 +428,8 @@ inline int tryStages(const wstring& guid, AudioServices& services, bool& ok) {
         place.say(std::string("  som de teste: ") + (played ? "tocou" : "não tocou") + ", DLL no audiodg: " + (loaded == 1 ? "sim" : loaded == 0 ? "não" : "não deu para ver") +
                   ", criado: " + std::to_string(total(&Shared::created) - created) + ", preparado: " + std::to_string(total(&Shared::prepared) - prepared) +
                   ", recusado: " + std::to_string(total(&Shared::refused) - refused));
+        place.say(std::string("  motor anotado na saída: ") + (before ? "sim" : "não") + " antes do teste, " + (engineOutputs().lostEngine(guid, stage) ? "não" : "sim") + " depois" +
+                  (slot == Slot::List ? ", junto dos efeitos do fabricante" : ""));
         if (used) return stage;
         if (!services.stop() || !detachAll(guid)) { ok = false; return 0; }
         forget(guid);

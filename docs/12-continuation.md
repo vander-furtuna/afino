@@ -29,6 +29,7 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
 6. **O efeito ainda se chama "Afino (teste)"** no registro, em `src/windows/apo.h`.
 7. **Resolvido:** a versão agora só é escrita em `CMakeLists.txt`.
 8. **Resolvido:** fechar a bandeja com a música tocando deixava o motor surdo aos presets até o som recomeçar. O motor instalado antes de 29/12/2026 ainda tem o defeito, então atualize-o antes de testar presets. Confirmado com música no PC de Vander.
+9. **Resolvido:** o motor não entrava num fone Bluetooth (JBL Tune 780NC, pelo driver "Smart Sound para áudio Bluetooth" da Intel). O driver aponta para efeitos da Realtek que o Windows não encontra, e o motor caía junto quando entrava na lista deles. Na gravação de 29/12/2026, fora da lista, ele processou som nas etapas da mistura e de cada programa. Na etapa final, não carregou nem sozinho. Na etapa de cada programa, continuou ativo depois de o fone reconectar e a lista voltar. O instalador escolheu a etapa da mistura. Confirmado com música no PC de Vander, também depois de reconectar o fone, reiniciar o computador e fazer uma chamada.
 
 ## Compilar e testar
 

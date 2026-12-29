@@ -7,6 +7,7 @@ namespace afino {
 
 inline constexpr wchar_t kEngineClsid[] = L"{5DE68C57-4CDD-49FB-BAF7-BE72DCC82C9B}";
 inline constexpr wchar_t kRender[] = L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Render";
+inline constexpr wchar_t kEffects[] = L"SOFTWARE\\Classes\\AudioEngine\\AudioProcessingObjects";
 inline constexpr wchar_t kFx[] = L"{d04e05a6-594b-4fb6-a80d-01af5eed7d1d},";
 inline constexpr wchar_t kModes[] = L"{d3993a3f-99c2-4402-b5ec-a92a0367664b},";
 inline constexpr wchar_t kDefaultMode[] = L"{C18E2F7E-933D-4965-B7D1-1EEF228D2AF3}";
@@ -28,7 +29,7 @@ public:
         const std::wstring key = fxPath(guid);
         if (registry_.probe(key) != KeyState::Found) return Slot::Single;
         if (hasEngine(key)) return Slot::Ours;
-        if (has(key, fx(13)) || has(key, fx(14)) || has(key, fx(15))) return Slot::List;
+        if ((has(key, fx(13)) || has(key, fx(14)) || has(key, fx(15))) && !deadLists(key)) return Slot::List;
         if (!has(key, fx(5)) && !has(key, fx(6)) && !has(key, fx(7)) && (has(key, fx(1)) || has(key, fx(2)))) return Slot::OldEffects;
         return has(key, fx(stage)) ? Slot::Busy : Slot::Single;
     }
@@ -89,7 +90,8 @@ public:
         const KeyState state = registry_.probe(key);
         if (state == KeyState::Missing) return true;
         if (state == KeyState::Denied) return false;
-        return !containsName(texts(key, fx(has(key, fx(stage + 8)) ? stage + 8 : stage)), kEngineClsid);
+        const bool listed = has(key, fx(stage + 8)) && !deadLists(key);
+        return !containsName(texts(key, fx(listed ? stage + 8 : stage)), kEngineClsid);
     }
 
 private:
@@ -99,6 +101,22 @@ private:
 
     bool has(const std::wstring& key, const std::wstring& name) const { return registry_.value(key, name).has_value(); }
     std::vector<std::wstring> texts(const std::wstring& key, const std::wstring& name) const { return textsOf(registry_.value(key, name)); }
+    // windows finds an effect in its own list or through a device that the output points to
+    bool known(const std::wstring& key, const std::wstring& effect) const {
+        return registry_.probe(std::wstring(kEffects) + L"\\" + effect) != KeyState::Missing || has(key, effect + L",100");
+    }
+    // some drivers list effects that were never installed; windows then drops the whole list, with the engine in it,
+    // and falls back to the single values
+    bool deadLists(const std::wstring& key) const {
+        bool any = false;
+        for (const int n : kStages)
+            for (const auto& effect : texts(key, fx(n + 8))) {
+                if (sameName(effect, kEngineClsid)) continue;
+                if (known(key, effect)) return false;
+                any = true;
+            }
+        return any;
+    }
     bool holdsEngine(const std::wstring& key, int n) const { return containsName(texts(key, fx(n)), kEngineClsid); }
     bool hasEngine(const std::wstring& key) const {
         for (const int n : kStages) if (holdsEngine(key, n) || holdsEngine(key, n + 8)) return true;
