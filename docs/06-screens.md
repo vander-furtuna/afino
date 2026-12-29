@@ -27,8 +27,9 @@ A pedido de Vander, tudo o que apaga, descarta ou remove segue o padrão do Wind
 | Ícone | Ações |
 | --- | --- |
 | Lixeira | Apagar preset, apagar filtro e desinstalar |
-| X | Descartar e zerar faixas |
+| X | Descartar alterações |
 
+- "Zerar faixas" fica de fora: só leva os controles ao zero e não apaga nada salvo.
 - Nos botões da janela, a cor é a crítica do Windows, que é mais clara no tema escuro. Em alto contraste, valem as cores da pessoa.
 - Na confirmação, o botão "Apagar" é todo vermelho, e Enter escolhe "Cancelar". No instalador, Enter também cancela a desinstalação.
 - No menu da bandeja e nos diálogos do instalador, só a lixeira é vermelha. O texto é desenhado pelo próprio Windows.

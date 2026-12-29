@@ -43,7 +43,7 @@ Trocar de modo não muda o som nem perde ajuste. O som só muda quando a pessoa 
 - O Afino calcula a posição dos controles que mais se aproxima do preset, já com o tom e a força. Um aviso diz que o formato é aproximado.
 - Ao mover uma faixa, o som passa a ser o das 10 faixas. No modo Avançado, elas aparecem como 10 filtros.
 - Cortes de graves ou agudos do preset, e filtros criados depois no Avançado, continuam tocando junto, com um aviso.
-- Há desfazer, refazer, "Zerar faixas", "Descartar" e "Salvar". Cada faixa movida é um passo.
+- Há desfazer, refazer, "Zerar faixas", "Descartar alterações" e "Salvar". Cada faixa movida é um passo.
 - Com mais de 10 cortes, as faixas não cabem no limite de 20 filtros. A tela avisa e pede o modo Avançado.
 
 **Modo avançado** [Implementado], salvo os dois últimos itens
@@ -54,7 +54,7 @@ Trocar de modo não muda o som nem perde ajuste. O som só muda quando a pessoa 
 - Arrastar o ponto muda a frequência e o ganho. Ctrl e a roda do mouse mudam o Q. Dois cliques num lugar vazio criam um filtro.
 - Pelo teclado, tudo se faz na tabela e nos campos: digitar, usar as setas para cima e para baixo, e apagar com Delete.
 - Os campos aceitam "3200", "3,2 kHz" ou "3.2k". Um texto que não é número volta ao valor anterior.
-- Há desfazer, refazer, "Descartar", "Salvar", "Adicionar filtro" e o aviso "Alterações ainda não salvas".
+- Há desfazer, refazer, "Descartar alterações", "Salvar", "Adicionar filtro" e o aviso "Alterações ainda não salvas".
 - Desfazer também recupera os filtros perdidos ao trocar de preset, enquanto a janela estiver aberta.
 - O pré-ganho automático pode ser desligado, para digitar o valor. Falta fazer.
 - Medidores esquerdo e direito e o pico de saída mostram se há distorção. Falta fazer.
