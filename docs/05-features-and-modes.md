@@ -5,7 +5,7 @@ Tudo aqui é [Proposta], salvo onde indicado. O pedido de Vander é um app amig�
 ## Dois modos, uma curva só
 
 - **Simples:** escolher um preset e mexer em graves, médios, agudos e força do preset. Sem hertz nem Q na tela.
-- **Avançado:** arrastar pontos na curva ou digitar valores numa tabela de bandas. O tom do modo simples entra na tabela como três bandas fixas, quando não está em zero.
+- **Avançado:** arrastar pontos na curva ou digitar valores numa tabela de bandas. O tom do modo simples aparece sob a tabela, quando não está em zero, e pode virar filtro.
 
 Trocar de modo não muda o som nem perde ajuste.
 
@@ -13,8 +13,8 @@ Trocar de modo não muda o som nem perde ajuste.
 
 | Função | Primeira versão | Depois | Situação |
 | --- | --- | --- | --- |
-| Bandas | Até 20, de 20 Hz a 20 kHz, −24 a +24 dB, Q de 0,1 a 10 | Gráfico de 31 bandas | No motor. Falta a tela |
-| Filtros | Sino, prateleiras, passa-altas, passa-baixas, corte estreito | Convolução e fase linear | No motor. Falta a tela |
+| Bandas | Até 20, de 20 Hz a 20 kHz, −24 a +24 dB, Q de 0,1 a 10 | Gráfico de 31 bandas | No motor e no modo avançado |
+| Filtros | Sino, prateleiras, passa-altas, passa-baixas, corte estreito | Convolução e fase linear | No motor e no modo avançado |
 | Canais | Esquerdo e direito juntos | Ajuste separado, balanço, 5.1 e 7.1 | No motor, com a mesma curva em até 8 canais |
 | Proteção | Pré-ganho automático, manual e limitador de picos | Volume percebido igualado | Automático e limitador no motor. Falta o manual na tela |
 | Dispositivos | Um ajuste por saída, aplicado ao conectar | Microfone, regras por programa | Preset por saída na bandeja, em andamento |
@@ -35,14 +35,18 @@ Trocar de modo não muda o som nem perde ajuste.
 - Salvar com o nome de um preset seu troca o ajuste dele. Os nomes dos presets do Afino não podem ser usados.
 - "Renomear" e "Apagar" aparecem quando o preset em uso é da pessoa. Ao apagar, as saídas que o usavam passam para o Plano.
 
-**Modo avançado**
+**Modo avançado** [Implementado], salvo os dois últimos itens
 
-- Cada banda tem um número, igual no ponto da curva e na linha da tabela.
-- A banda escolhida fica com o ponto preenchido, a linha destacada e a curva dela tracejada.
-- A caixa de seleção desliga a banda sem apagar. O menu de três pontos guarda as outras ações da banda.
-- Há desfazer, refazer, "Salvar", "Adicionar banda" e o aviso "Alterações ainda não salvas".
-- O pré-ganho automático pode ser desligado, para digitar o valor.
-- Medidores esquerdo e direito e o pico de saída mostram se há distorção.
+- Cada filtro tem um número, igual no ponto da curva e na linha da tabela.
+- O filtro escolhido fica com o ponto preenchido, a linha destacada e a curva dele tracejada.
+- A caixa de seleção desliga o filtro sem apagar. Ao salvar, os desligados ficam de fora.
+- Arrastar o ponto muda a frequência e o ganho. Ctrl e a roda do mouse mudam o Q. Dois cliques num lugar vazio criam um filtro.
+- Pelo teclado, tudo se faz na tabela e nos campos: digitar, usar as setas para cima e para baixo, e apagar com Delete.
+- Os campos aceitam "3200", "3,2 kHz" ou "3.2k". Um texto que não é número volta ao valor anterior.
+- Há desfazer, refazer, "Descartar", "Salvar", "Adicionar filtro" e o aviso "Alterações ainda não salvas".
+- Desfazer também recupera os filtros perdidos ao trocar de preset, enquanto a janela estiver aberta.
+- O pré-ganho automático pode ser desligado, para digitar o valor. Falta fazer.
+- Medidores esquerdo e direito e o pico de saída mostram se há distorção. Falta fazer.
 
 **Presets**
 

@@ -20,23 +20,27 @@ inline const Preset* presetNamed(const std::string& name, const std::vector<Pres
     return nullptr;
 }
 
+// the filters in use, before the strength and the tone
+inline std::vector<Band> bandsNow(const TrayStatus& s, const std::vector<Preset>& all) {
+    if (s.draft) return playing(*s.draft);
+    const Preset* preset = presetNamed(s.preset, all);
+    return preset ? preset->bands : std::vector<Band>{};
+}
+
 // strength multiplies the gains of the preset, so a flat one has nothing to change
 inline bool strengthMatters(const TrayStatus& s, const std::vector<Preset>& all = factoryPresets()) {
-    const Preset* preset = presetNamed(s.preset, all);
-    if (preset) for (const Band& b : preset->bands) if (b.gainDb != 0) return true;
+    for (const Band& b : bandsNow(s, all)) if (b.gainDb != 0) return true;
     return false;
 }
 inline bool isFlat(const TrayStatus& s, const std::vector<Preset>& all) {
-    const Preset* preset = presetNamed(s.preset, all);
-    return !preset || preset->bands.empty();
+    return bandsNow(s, all).empty();
 }
 inline std::string strengthText(const TrayStatus& s, const std::vector<Preset>& all = factoryPresets()) { return strengthMatters(s, all) ? percent(s.mix.strength) : isFlat(s, all) ? "Sem preset" : "Sem efeito"; }
 
 // what is playing now: with nothing applied, the curve is flat
 inline Settings heardNow(const TrayStatus& s, const std::vector<Preset>& all = factoryPresets()) {
-    const Preset* preset = presetNamed(s.preset, all);
     const bool applied = s.on && s.ready && !s.comparing;
-    return applied ? build(preset ? preset->bands : std::vector<Band>{}, s.mix) : Settings{};
+    return applied ? build(bandsNow(s, all), s.mix) : Settings{};
 }
 
 inline std::string soundPhrase(const TrayStatus& s, const Settings& heard) {
@@ -62,8 +66,7 @@ inline bool nameWorks(NameProblem p, bool renaming) { return p == NameProblem::N
 // only something that changes the sound and fits in the engine is worth keeping
 inline bool canSave(const TrayStatus& s, const std::vector<Preset>& all) {
     if (!s.ready) return false;
-    const Preset* preset = presetNamed(s.preset, all);
-    const size_t n = frozen(preset ? preset->bands : std::vector<Band>{}, s.mix).size();
+    const size_t n = frozen(bandsNow(s, all), s.mix).size();
     return n > 0 && n <= kUserBands;
 }
 

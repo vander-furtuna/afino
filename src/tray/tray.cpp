@@ -64,9 +64,15 @@ int presetOf(const wstring& output) {
     return 0;
 }
 
+// the ones the person is changing count before the ones of the preset
+std::vector<afino::Band> bandsOf(const wstring& output) {
+    const afino::Draft* draft = g_prefs.draftOf(utf8(upper(output)));
+    return draft ? afino::playing(*draft) : presets()[presetOf(output)].bands;
+}
+
 // ---- talking to the engine
 afino::Settings settingsFor(const wstring& output) {
-    afino::Settings s = afino::build(presets()[presetOf(output)].bands, g_prefs.mixOf(utf8(upper(output))), g_prefs.plays(utf8(upper(output))));
+    afino::Settings s = afino::build(bandsOf(output), g_prefs.mixOf(utf8(upper(output))), g_prefs.plays(utf8(upper(output))));
     if (g_comparing && sameText(output, g_output.guid)) s = afino::originalAtSameVolume(s);
     s.owned = 1;
     return s;
@@ -126,8 +132,9 @@ void pickShortcut(Shortcut shortcut);
 void tellWindow(bool always = false) {
     if (!g_window) return;
     if (!IsWindow(g_window)) { g_window = nullptr; return; }
+    const afino::Draft* draft = g_prefs.draftOf(utf8(upper(g_output.guid)));
     const std::string text = afino::formatStatus({playsHere(), g_ready, g_repair, g_output.guid.empty() ? "" : utf8(g_output.name), presets()[presetOf(g_output.guid)].name, g_prefs.mixOf(utf8(upper(g_output.guid))), g_comparing, g_unsaved,
-        startsWithWindows(), g_prefs.shortcut, g_shortcutOk, g_prefs.on});
+        startsWithWindows(), g_prefs.shortcut, g_shortcutOk, g_prefs.on, draft ? std::optional(*draft) : std::nullopt});
     bool lost = false;
     if (g_presetsTold != g_presetsVersion) {
         lost = sendText(g_window, g_main, kLibraryText, afino::formatLibrary(g_library.value_or(afino::Library{}))) == Sent::NoAnswer;
@@ -249,14 +256,25 @@ void choose(int preset) {
     changed();
 }
 // a slider moves many times in a row: the sound follows at once and the file waits for it to stop
+void changedAgain() {
+    sendAll();
+    SetTimer(g_main, kSaveTimer, 500, nullptr);
+    if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
+}
 void change(const afino::Mix& mix) {
     if (g_output.guid.empty()) return;
     const bool wasOn = playsHere();
     g_prefs.adjust(utf8(upper(g_output.guid)), mix);
     if (!wasOn) return changed();
-    sendAll();
-    SetTimer(g_main, kSaveTimer, 500, nullptr);
-    if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
+    changedAgain();
+}
+// a point of the curve moves as many times as a slider
+void edit(const std::string& preset, const afino::Mix& mix, const std::optional<afino::Draft>& draft) {
+    if (g_output.guid.empty() || !afino::presetNamed(preset, presets())) return;
+    const bool seen = !playsHere() || presets()[presetOf(g_output.guid)].name != preset;  // the icon speaks about these two
+    g_prefs.edit(utf8(upper(g_output.guid)), preset, mix, draft);
+    if (seen) return changed();
+    changedAgain();
 }
 void saveNow() {
     if (KillTimer(g_main, kSaveTimer)) savePreferences(g_prefs);
@@ -274,7 +292,7 @@ void savePreset(const std::string& wanted) {
     const std::string output = utf8(upper(g_output.guid)), name = afino::cleanName(wanted);
     afino::Library fresh = g_library.value_or(afino::Library{});
     const std::string before = fresh.find(name) ? fresh.find(name)->name : name;
-    if (!fresh.save(name, afino::frozen(presets()[presetOf(g_output.guid)].bands, g_prefs.mixOf(output))) || !keep(fresh)) return;
+    if (!fresh.save(name, afino::frozen(bandsOf(g_output.guid), g_prefs.mixOf(output))) || !keep(fresh)) return;
     g_prefs.renamed(before, name);
     g_prefs.saved(output, name);
     changed();
@@ -308,6 +326,7 @@ bool answer(HWND from, LPARAM message) {
     if (request->kind == afino::WindowRequest::Kind::ChooseAt && hasEngine(request->output) && afino::presetNamed(request->preset, presets())) { g_prefs.chooseAt(request->output, request->preset); changed(); }
     if (request->kind == afino::WindowRequest::Kind::Compare) compare(request->on && g_ready);
     if (request->kind == afino::WindowRequest::Kind::Change && g_ready) change(request->mix);
+    if (request->kind == afino::WindowRequest::Kind::Edit && g_ready) edit(request->preset, request->mix, request->draft);
     if (request->kind == afino::WindowRequest::Kind::Save && g_ready) savePreset(request->preset);
     if (request->kind == afino::WindowRequest::Kind::Rename) renamePreset(request->preset, request->newName);
     if (request->kind == afino::WindowRequest::Kind::Remove) removePreset(request->preset);

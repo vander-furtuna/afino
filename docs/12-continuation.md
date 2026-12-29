@@ -1,11 +1,11 @@
 # Continuação
 
-Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
+Este arquivo é o ponto de partida do Claude Code local. Estado em 29/12/2026.
 
 ## De onde partir
 
 - **Branch:** `develop`, que já tem os padrões do projeto, a bandeja e o instalador. Crie a sua a partir dela.
-- **A etapa 3 está perto do fim,** e nada dela está na `main` ainda.
+- **As etapas 3 e 4 terminaram,** e nada delas está na `main` ainda. A etapa 5 começou pelo modo avançado.
 - **O merge é sempre de Vander.** O projeto segue o Git Flow do [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Estado de cada parte
@@ -16,13 +16,13 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
 | Ferramenta de teste | `src/cli/cli.cpp` | Pronta. O executável se chama `afino-teste.exe`, porque `afino.exe` é a bandeja |
 | Casos de uso | `src/application` | Ligar o motor à saída, soltar e desfazer, e a chave da proteção. Saíram de `src/windows/system.h` sem mudar o que fazem |
 | Bandeja | `src/tray` | Pronta para a versão sem janela. Testada no PC de Vander, com início automático, temas, escalas e horas de uso |
-| Instalador | `src/installer/installer.cpp` | Escrito. Instalou e desinstalou nos fones Realtek sem deixar restos. Falta o caso do problema 1 |
-| Janela em WinUI 3 | `src/window` | Começada, em C++. Menu lateral, presets, dispositivos, configurações e modo simples: curva, tom, força, comparação e presets, inclusive os da pessoa, pedindo à bandeja. Vai no instalador e abre pela bandeja |
+| Instalador | `src/installer/installer.cpp` | Escrito. Instalou e desinstalou nos fones Realtek sem deixar restos. Os testes que faltavam foram verificados por Vander |
+| Janela em WinUI 3 | `src/window` | Começada, em C++. Menu lateral, presets, dispositivos, configurações, modo avançado e modo simples: curva, tom, força, comparação e presets, inclusive os da pessoa, pedindo à bandeja. Vai no instalador e abre pela bandeja |
 
 ## Problemas conhecidos
 
 1. **A desinstalação falhou no Wine.** Mensagem: "Não consegui soltar o motor de todas as saídas", numa saída sem a chave `FxProperties`. A causa provável é a permissão de apagar, que o código não pedia: no Windows, o modo de backup a concede sozinho, e o Wine pode ignorar esse modo. O código agora pede a permissão. **Falta confirmar no Wine ou numa saída sem a chave:** o teste com o instalador foi nos fones, que já a tinham. Um teste cobre esse caminho no registro do usuário, sem o modo de backup. As saídas do PC de Vander já têm a chave, inclusive Epson e NVIDIA, então testar nelas não passa por ele.
-2. **Resolvido:** com `/silencioso`, uma saída recusada agora faz o instalador terminar com 1, também na primeira instalação. O teste cobre a regra; falta ver o programa recusar uma saída de verdade.
+2. **Resolvido:** com `/silencioso`, uma saída recusada agora faz o instalador terminar com 1, também na primeira instalação. O teste cobre a regra, e Vander verificou a recusa de verdade.
 3. **Resolvido:** o instalador avisa sobre o Equalizer APO. O aviso foi visto no PC de Vander.
 4. **O painel não fala com leitor de tela.** O menu do botão direito, que é nativo, cobre as mesmas ações.
 5. **O atalho tem três opções fixas.** O padrão passou a ser Ctrl + Alt + F9, porque Ctrl + Alt + E toma o AltGr + E do teclado.
@@ -64,16 +64,8 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 
 ## Próximos passos
 
-**Fechar a etapa 3**
-
-1. Confirmar o problema 1 acima, e ver uma recusa real no modo silencioso.
-2. Repetir numa saída sem efeitos do fabricante, como a da NVIDIA.
-
-**Em seguida**
-
-3. Etapa 4: ouvir os presets que faltam.
-4. Etapa 5: modo avançado, importar e exportar.
-5. Etapa 6: outros computadores, placas de som e jogos.
+1. Etapa 5: "Novo preset" e "Duplicar", importar e exportar, pré-ganho manual e medidores.
+2. Etapa 6: outros computadores, placas de som e jogos.
 
 ## Convenções
 

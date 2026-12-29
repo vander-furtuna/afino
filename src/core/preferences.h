@@ -1,6 +1,6 @@
 // what the person chose, and the text it is kept in
 #pragma once
-#include "presets.h"
+#include "draft.h"
 #include <algorithm>
 #include <map>
 #include <optional>
@@ -40,6 +40,7 @@ struct Preferences {
     Shortcut shortcut = Shortcut::CtrlAltF9;  // windows reads AltGr as Ctrl + Alt, and AltGr + E types a sign on brazilian keyboards
     std::map<std::string, std::string> presets;  // output, in upper case -> preset
     std::map<std::string, Mix> mixes;            // the same, for tone and strength
+    std::map<std::string, Draft> drafts;         // the same, for filters changed and not saved yet
     std::set<std::string> silent;                // outputs with their own switch off
 
     Mix mixOf(const std::string& output) const {
@@ -73,6 +74,7 @@ struct Preferences {
     // a new preset starts with a neutral tone, and the strength stays as the person likes it
     void pick(const std::string& output, const std::string& preset) {
         if (std::exchange(presets[output], preset) == preset) return;
+        drafts.erase(output);
         const auto it = mixes.find(output);
         if (it != mixes.end()) it->second = Mix{it->second.strength};
     }
@@ -80,6 +82,7 @@ struct Preferences {
     void saved(const std::string& output, const std::string& preset) {
         presets[output] = preset;
         mixes.erase(output);
+        drafts.erase(output);
     }
     void renamed(const std::string& before, const std::string& now) {
         for (auto& [output, preset] : presets) if (preset == before) preset = now;
@@ -88,6 +91,7 @@ struct Preferences {
         for (auto it = presets.begin(); it != presets.end();) {
             if (it->second != preset) { ++it; continue; }
             if (const auto mix = mixes.find(it->first); mix != mixes.end()) mix->second = Mix{mix->second.strength};
+            drafts.erase(it->first);
             it = presets.erase(it);
         }
     }
@@ -95,9 +99,19 @@ struct Preferences {
         turnOn(output);
         mixes[output] = mix;
     }
+    void edit(const std::string& output, const std::string& preset, const Mix& mix, const std::optional<Draft>& draft) {
+        adjust(output, mix);
+        presets[output] = preset;
+        if (draft) drafts[output] = *draft;
+        else drafts.erase(output);
+    }
+    const Draft* draftOf(const std::string& output) const {
+        const auto it = drafts.find(output);
+        return it == drafts.end() ? nullptr : &it->second;
+    }
 };
 
-inline constexpr char kMixSuffix[] = ".AJUSTE", kSilentSuffix[] = ".DESLIGADA";
+inline constexpr char kMixSuffix[] = ".AJUSTE", kDraftSuffix[] = ".FILTROS", kSilentSuffix[] = ".DESLIGADA";
 
 // a line that makes no sense is left out and the rest still counts
 inline Preferences parsePreferences(const std::string& text) {
@@ -120,6 +134,8 @@ inline Preferences parsePreferences(const std::string& text) {
             const size_t close = name.find('}');
             if (close != std::string::npos && name.substr(close + 1) == kMixSuffix) {
                 if (const auto mix = parseMix(value)) p.mixes[name.substr(0, close + 1)] = *mix;
+            } else if (close != std::string::npos && name.substr(close + 1) == kDraftSuffix) {
+                if (const auto draft = parseDraft(value)) p.drafts[name.substr(0, close + 1)] = *draft;
             } else if (close != std::string::npos && name.substr(close + 1) == kSilentSuffix) {
                 if (value == "1") p.silent.insert(name.substr(0, close + 1));
             } else p.presets[name] = value;
@@ -132,6 +148,7 @@ inline std::string formatPreferences(const Preferences& p) {
     std::string text = std::string("ligado=") + (p.on ? "1" : "0") + "\natalho=" + std::to_string(static_cast<int>(p.shortcut)) + "\n";
     for (const auto& [output, preset] : p.presets) text += output + "=" + preset + "\n";
     for (const auto& [output, mix] : p.mixes) if (!sameMix(mix, {})) text += output + kMixSuffix + "=" + formatMix(mix) + "\n";
+    for (const auto& [output, draft] : p.drafts) text += output + kDraftSuffix + "=" + formatDraft(draft) + "\n";
     for (const auto& output : p.silent) text += output + kSilentSuffix + "=1\n";
     return text;
 }
