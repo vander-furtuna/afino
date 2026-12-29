@@ -19,7 +19,7 @@ Trocar de modo não muda o som nem perde ajuste.
 | Proteção | Pré-ganho automático, manual e limitador de picos | Volume percebido igualado | Automático e limitador no motor. Falta o manual na tela |
 | Dispositivos | Um ajuste por saída, aplicado ao conectar | Microfone, regras por programa | Preset por saída na bandeja, em andamento |
 | Comparação | Segurar para ouvir sem efeito | Comparar dois presets, A e B | Na bandeja, em andamento |
-| Presets | Criar, duplicar, renomear, importar e exportar | Busca de correção por modelo de fone | Salvar, renomear e apagar na janela. Importação de texto só na linha de comando |
+| Presets | Criar, duplicar, renomear, importar e exportar | Busca de correção por modelo de fone | Tela própria na janela, com salvar, renomear e apagar. Importação de texto só na linha de comando |
 | Acesso | Teclado, leitor de tela, contraste alto, português | Inglês e outros idiomas | Na bandeja: teclado e contraste. O painel ainda não fala com leitor de tela |
 
 ## Comportamentos modelados
