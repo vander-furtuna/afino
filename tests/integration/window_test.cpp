@@ -51,6 +51,8 @@ LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
             g_tray.status.preset = request->preset;
             g_tray.status.mix = {};
         }
+        if (request->kind == afino::WindowRequest::Kind::StartUp) g_tray.status.startUp = request->on;
+        if (request->kind == afino::WindowRequest::Kind::Keys) g_tray.status.shortcut = request->shortcut;
         PostMessageW(w, kTell, 0, 0);
         return TRUE;
     }
@@ -89,7 +91,7 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     g_tray = {};
     const DWORD code = runWindow();
     CHECK(code == 0);
-    REQUIRE(g_tray.asked.size() == 4);
+    REQUIRE(g_tray.asked.size() == 6);
     CHECK(g_tray.asked[0].kind == afino::WindowRequest::Kind::Hello);
     CHECK(g_tray.asked[1].kind == afino::WindowRequest::Kind::Choose);
     CHECK(g_tray.asked[1].preset == "Voz clara");
@@ -97,6 +99,10 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     CHECK(afino::sameMix(g_tray.asked[2].mix, {100, 3, 0, 0}));
     CHECK(g_tray.asked[3].kind == afino::WindowRequest::Kind::Save);
     CHECK(g_tray.asked[3].preset == "Teste & cia");
+    CHECK(g_tray.asked[4].kind == afino::WindowRequest::Kind::StartUp);
+    CHECK(g_tray.status.startUp);
+    CHECK(g_tray.asked[5].kind == afino::WindowRequest::Kind::Keys);
+    CHECK(g_tray.status.shortcut == afino::Shortcut::None);
     // everything comes from its own folder, so it opens on a computer without the windows app runtime
     CHECK(g_tray.ownFiles > 10);
     CHECK(g_tray.installedFiles == 0);

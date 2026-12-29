@@ -1,6 +1,6 @@
 # Janela do Afino
 
-**Em andamento.** Tem o modo simples: curva, graves, médios, agudos, força, comparação e presets, inclusive os que a pessoa salva. O instalador a leva, e ela abre pela bandeja.
+**Em andamento.** Tem o menu lateral, as configurações e o modo simples: curva, graves, médios, agudos, força, comparação e presets, inclusive os que a pessoa salva. O instalador a leva, e ela abre pela bandeja.
 
 | Arquivo | O que faz |
 | --- | --- |

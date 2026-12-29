@@ -47,59 +47,108 @@
         <TextBlock TextWrapping="Wrap"/>
       </ContentDialog>
     </DataTemplate>
+    <DataTemplate x:Key="Card">
+      <Border Padding="16,12" MinHeight="64" CornerRadius="4" BorderThickness="1"
+              Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+        <Grid ColumnSpacing="16">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <FontIcon FontSize="16" AutomationProperties.AccessibilityView="Raw"/>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock TextWrapping="Wrap"/>
+            <TextBlock TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+          </StackPanel>
+          <ContentPresenter Grid.Column="2" VerticalAlignment="Center"/>
+        </Grid>
+      </Border>
+    </DataTemplate>
   </Grid.Resources>
   <Grid.RowDefinitions>
     <RowDefinition Height="Auto"/>
     <RowDefinition Height="*"/>
   </Grid.RowDefinitions>
   <TitleBar x:Name="TitleArea" Title="Afino"/>
-  <ScrollViewer Grid.Row="1">
-    <StackPanel Padding="40,28">
-      <Grid ColumnSpacing="16">
+  <NavigationView x:Name="Menu" Grid.Row="1" OpenPaneLength="232" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="False">
+    <NavigationView.PaneHeader>
+      <Grid Margin="16,4,16,12" ColumnSpacing="8" HorizontalAlignment="Stretch">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
-        <StackPanel>
-          <TextBlock x:Name="OutputName" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
-                     AutomationProperties.HeadingLevel="Level1"/>
-          <TextBlock Text="Saída em uso. Cada saída guarda o próprio ajuste." Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                     TextTrimming="CharacterEllipsis"/>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="StateText" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+          <TextBlock x:Name="ShortcutText" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </StackPanel>
-        <Button x:Name="Compare" Grid.Column="1" VerticalAlignment="Center" Content="Segure para comparar" IsEnabled="False"/>
-        <ToggleSwitch x:Name="OnSwitch" Grid.Column="2" MinWidth="0" VerticalAlignment="Center" IsEnabled="False"
-                      OnContent="Ligado" OffContent="Desligado" AutomationProperties.Name="Equalizador"/>
+        <ToggleSwitch x:Name="OnSwitch" Grid.Column="1" MinWidth="0" VerticalAlignment="Center" IsEnabled="False"
+                      OnContent="" OffContent="" AutomationProperties.Name="Equalizador"/>
       </Grid>
-      <InfoBar x:Name="Notice" IsClosable="False" Severity="Warning" Margin="0,12,0,0">
-        <InfoBar.ActionButton>
-          <Button x:Name="OpenTray" Content="Abrir o Afino"/>
-        </InfoBar.ActionButton>
-      </InfoBar>
-      <Border Height="200" Margin="0,20,0,8" CornerRadius="8" BorderThickness="1"
-              Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
-        <Grid x:Name="CurveArea">
-          <Border Height="1" VerticalAlignment="Center" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
-          <Polygon x:Name="CurveFill" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.2"/>
-          <Polyline x:Name="CurveLine" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2.5" StrokeLineJoin="Round"/>
-        </Grid>
-      </Border>
-      <Grid>
-        <TextBlock Text="Graves" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-        <TextBlock x:Name="Phrase" HorizontalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-        <TextBlock Text="Agudos" HorizontalAlignment="Right" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-      </Grid>
-      <ItemsRepeater x:Name="Dials" Margin="0,20,0,8">
-        <ItemsRepeater.Layout>
-          <UniformGridLayout MinItemWidth="200" MinRowSpacing="8" MinColumnSpacing="32" ItemsStretch="Fill"/>
-        </ItemsRepeater.Layout>
-      </ItemsRepeater>
-      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-        <Button x:Name="SavePreset" Content="Salvar como preset" IsEnabled="False"/>
-        <Button x:Name="RenamePreset" Content="Renomear" Visibility="Collapsed"/>
-        <Button x:Name="RemovePreset" Content="Apagar" Visibility="Collapsed"/>
-      </StackPanel>
-      <StackPanel x:Name="Presets"/>
-    </StackPanel>
-  </ScrollViewer>
+    </NavigationView.PaneHeader>
+    <NavigationView.MenuItems>
+      <NavigationViewItem x:Name="EqualizerItem" Content="Equalizador" IsSelected="True">
+        <NavigationViewItem.Icon><FontIcon Glyph="&#xE9E9;"/></NavigationViewItem.Icon>
+      </NavigationViewItem>
+    </NavigationView.MenuItems>
+    <NavigationView.FooterMenuItems>
+      <NavigationViewItem x:Name="SettingsItem" Content="Configurações">
+        <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;"/></NavigationViewItem.Icon>
+      </NavigationViewItem>
+    </NavigationView.FooterMenuItems>
+    <Grid>
+      <ScrollViewer x:Name="EqualizerPage">
+        <StackPanel Padding="40,28">
+          <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock x:Name="OutputName" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                         AutomationProperties.HeadingLevel="Level1"/>
+              <TextBlock Text="Saída em uso. Cada saída guarda o próprio ajuste." Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                         TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <Button x:Name="Compare" Grid.Column="1" VerticalAlignment="Center" Content="Segure para comparar" IsEnabled="False"/>
+          </Grid>
+          <InfoBar x:Name="Notice" IsClosable="False" Severity="Warning" Margin="0,12,0,0">
+            <InfoBar.ActionButton>
+              <Button x:Name="NoticeButton"/>
+            </InfoBar.ActionButton>
+          </InfoBar>
+          <Border Height="200" Margin="0,20,0,8" CornerRadius="8" BorderThickness="1"
+                  Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+            <Grid x:Name="CurveArea">
+              <Border Height="1" VerticalAlignment="Center" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+              <Polygon x:Name="CurveFill" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.2"/>
+              <Polyline x:Name="CurveLine" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2.5" StrokeLineJoin="Round"/>
+            </Grid>
+          </Border>
+          <Grid>
+            <TextBlock Text="Graves" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <TextBlock x:Name="Phrase" HorizontalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <TextBlock Text="Agudos" HorizontalAlignment="Right" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+          </Grid>
+          <ItemsRepeater x:Name="Dials" Margin="0,20,0,8">
+            <ItemsRepeater.Layout>
+              <UniformGridLayout MinItemWidth="180" MinRowSpacing="8" MinColumnSpacing="32" ItemsStretch="Fill"/>
+            </ItemsRepeater.Layout>
+          </ItemsRepeater>
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+            <Button x:Name="SavePreset" Content="Salvar como preset" IsEnabled="False"/>
+            <Button x:Name="RenamePreset" Content="Renomear" Visibility="Collapsed"/>
+            <Button x:Name="RemovePreset" Content="Apagar" Visibility="Collapsed"/>
+          </StackPanel>
+          <StackPanel x:Name="Presets"/>
+        </StackPanel>
+      </ScrollViewer>
+      <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed">
+        <StackPanel Padding="40,28" Spacing="4">
+          <TextBlock Text="Configurações" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
+          <StackPanel x:Name="Settings" Spacing="4"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </NavigationView>
 </Grid>

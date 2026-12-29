@@ -48,7 +48,7 @@ As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho,
 
 **23. Atualizações.** Falta decidir se o app confere versões novas, e como. A bandeja hoje não acessa a internet.
 
-**24. Preço.** Não foi discutido. A licença foi decidida: Apache 2.0. O crédito dos presets do Android está em `NOTICE` e precisa aparecer no app.
+**24. Preço.** Não foi discutido. A licença foi decidida: Apache 2.0. O crédito dos presets do Android está em `NOTICE` e aparece nas configurações da janela.
 
 **25. Marca e domínio de Afino.** Falta conferir no INPI e em registros de domínio.
 
