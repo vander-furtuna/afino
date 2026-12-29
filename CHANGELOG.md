@@ -26,6 +26,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 
 ### Changed
 
+- O menu Iniciar e o fim da instalação abrem a janela, e não mais o painel da bandeja. O início com o Windows continua só com o ícone.
 - "Segure para comparar" toca o som original no mesmo volume do preset.
 - Escolher um preset ou mover um controle liga o equalizador.
 - O atalho padrão é Ctrl + Alt + F9. O anterior, Ctrl + Alt + E, impedia de digitar ° com AltGr + E.

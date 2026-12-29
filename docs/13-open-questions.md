@@ -22,7 +22,7 @@ As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho,
 
 **12. O que a força e o tom guardam?** Cada saída guarda os seus. Ao trocar de preset, o tom volta a zero, como no desenho. Continua em aberto se cada saída deveria lembrar o tom de cada preset.
 
-**13. Primeira abertura.** Não foi desenhada. Falta decidir se há uma tela de boas-vindas, se ela pergunta o tipo de fone e se oferece iniciar com o Windows.
+**13. Primeira abertura.** A janela abre logo depois da instalação. Uma apresentação não foi desenhada. Falta decidir se há uma tela de boas-vindas, se ela pergunta o tipo de fone e se oferece iniciar com o Windows.
 
 **14. Telas que faltam desenhar:** nenhum dispositivo, lista de presets vazia, erro ao importar, confirmação ao apagar, salvar como, gravar atalho, janela estreita e texto grande.
 
