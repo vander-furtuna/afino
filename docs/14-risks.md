@@ -8,7 +8,7 @@
 | Atualização do Windows ou do driver | O efeito sai de uma saída | Detectar, avisar na bandeja e reparar com um clique | Código pronto, sem teste no Windows |
 | Efeitos do fabricante | Conflito com Realtek, Dolby e parecidos | Manter o efeito original em cadeia | Funcionou com os da Realtek |
 | Outro equalizador instalado | Dois ajustes somados | Detectar o Equalizer APO e avisar antes de instalar | O instalador avisa, e o aviso foi visto num computador com ele |
-| Bluetooth em chamada | O fone muda de perfil e de taxa | Recalcular os filtros a cada formato | O motor recalcula. Falta testar com um fone |
+| Bluetooth em chamada | O fone muda de perfil e de taxa | Recalcular os filtros a cada formato | O motor recalcula. Testado com um JBL Tune 780NC em 29/12/2026 |
 | Apoio oficial | A Microsoft prevê o efeito no pacote do driver do dispositivo. Anexar a qualquer saída funciona, mas não é suportado | Conferir o uso em cada instalação e ter o reparo | Aceito |
 | Som alto de repente | Voltar ao som original aumenta o volume, porque o pré-ganho sai | Igualar o volume ao comparar | Feito ao comparar. Ao desligar e sair, o volume ainda sobe, por decisão |
 
