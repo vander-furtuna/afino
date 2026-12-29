@@ -12,7 +12,7 @@ As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho,
 
 **7. Só Windows 11, ou 10 também?** A modelagem sugere só o 11 no começo.
 
-**8. O Windows App SDK vai junto ou é instalado à parte?** Junto, o app fica maior e não depende de nada. À parte, fica menor, mas a instalação ganha um passo.
+**8. O Windows App SDK vai junto ou é instalado à parte?** [Decidido] Junto, só com as partes usadas. Veja a decisão [0008](adr/0008-window-carries-its-runtime.md).
 
 **9. Quem guarda o ajuste?** [Decidido] A bandeja. A janela pede as mudanças a ela e a abre se estiver fechada. Veja a decisão [0007](adr/0007-tray-owns-the-settings.md).
 

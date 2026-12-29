@@ -6,7 +6,7 @@ Código em `src/tray/tray.cpp`, `visual.h` e `src/core/preferences.h`. Funcionou
 
 | Onde | O que faz |
 | --- | --- |
-| Clique esquerdo | Painel: ligar, desligar, trocar de preset, segurar para comparar |
+| Clique esquerdo | Painel: ligar, desligar, trocar de preset, segurar para comparar, abrir a janela |
 | Clique direito | Menu: ligar ou desligar, janela, configurações, sair |
 | Atalho | Ctrl + Alt + F9, que a pessoa pode trocar |
 | Início com o Windows | Opcional, desligado até a pessoa escolher. Abre só o ícone |
@@ -20,9 +20,9 @@ O início usa a chave `Run` do usuário, sem administrador e sem tarefa agendada
 | --- | --- |
 | ![Desenho](images/tray-light.png) | ![Painel no Wine](images/tray-panel-on-wine.png) |
 
-O painel tem 340 px de largura: estado e saída em cima, chave, curva de 88 px, grade de presets com três botões por linha e a prévia da curva, nos mesmos grupos da janela, inclusive "Meus presets", e rodapé com dois botões.
+O painel tem 340 px de largura: estado e saída em cima, chave, curva de 88 px, grade de presets com três botões por linha e a prévia da curva, nos mesmos grupos da janela, inclusive "Meus presets", e rodapé com três botões: "Segure para comparar", o que muda com o estado e "Abrir", que abre a janela.
 
-| Estado | Título | Botão da direita |
+| Estado | Título | Botão do meio |
 | --- | --- | --- |
 | Ligado ou desligado | "Ligado" ou "Desligado" | "Opções", que abre o menu |
 | Saída sem o motor | "Fora desta saída de som" | "Adicionar" |
@@ -40,7 +40,7 @@ Pelo teclado: Tab troca de controle, setas escolhem o preset, Espaço aciona e E
 
 | Desenho | Código | Motivo |
 | --- | --- | --- |
-| Botão "Abrir" e item "Abrir janela" | Não existem | A janela ainda não existe. Entram na etapa 4 |
+| Dois botões no rodapé | Três, com "Opções" entre os outros | Quem usa só o painel também chega ao menu |
 | Quatro presets, com os da pessoa em cima | Os 17 de fábrica, com rolagem | Ainda não há preset personalizado |
 | Atalho gravado pela pessoa | Três opções fixas: Ctrl + Alt + F9, Ctrl + Alt + E ou nenhum | Mais simples por enquanto |
 | Ctrl + Alt + E como padrão | Ctrl + Alt + F9 | O Windows trata AltGr como Ctrl + Alt, e AltGr + E digita ° no teclado brasileiro |

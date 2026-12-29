@@ -21,7 +21,7 @@ Para o teste de conformidade do som, instale também o Python:
 python -m pip install -r tests/conformance/requirements.txt
 ```
 
-A primeira compilação baixa cerca de 105 MB do NuGet, com as partes do Windows App SDK que a janela usa. Para abrir a janela, o computador precisa do Windows App Runtime 2.5 ou mais novo.
+A primeira compilação baixa cerca de 105 MB do NuGet, com as partes do Windows App SDK que a janela usa. Elas ficam em `build/<preset>/bin/janela`, ao lado da janela.
 
 ## Compilar e testar
 

@@ -24,7 +24,7 @@ São três programas separados, para que a parte pesada não fique aberta. [Prop
 | Motor | C++, DLL | Serviço de áudio do Windows (`audiodg.exe`) | [Implementado], na `main` |
 | Bandeja | C++, Win32 e GDI+ | Sessão de quem usa, sem administrador | Em andamento |
 | Instalador e manutenção | C++, Win32 | Administrador, só quando chamado | Em andamento |
-| Janela | C++, WinUI 3 | Sessão de quem usa, processo à parte que encerra ao fechar | Em andamento. Modo simples pronto, pedindo à bandeja |
+| Janela | C++, WinUI 3 | Sessão de quem usa, processo à parte que encerra ao fechar | Em andamento. Modo simples pronto, pedindo à bandeja. Vai no instalador, com as partes do Windows App SDK que usa |
 
 O motor não pode ser em C#, porque roda em tempo real dentro do serviço de som.
 

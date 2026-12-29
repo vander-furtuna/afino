@@ -121,6 +121,7 @@ O Wine imita o Windows no Linux e não carrega efeitos de áudio. Serve para ver
 6. Atualização do driver, com aviso e reparo.
 7. Suspensão, troca de usuário e desligamento.
 8. Outros computadores, placas de som e jogos.
+9. A janela num Windows que nunca teve o Windows App Runtime. O teste automático confere que ela não carrega nada dele, mas o computador de Vander o tem.
 
 ## Defeito encontrado ao ouvir, em 29/12/2026
 

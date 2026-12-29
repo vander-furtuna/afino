@@ -1,6 +1,6 @@
 # Janela do Afino
 
-**Em andamento.** Tem o modo simples: curva, graves, médios, agudos, força, comparação e presets, inclusive os que a pessoa salva. Ainda não entra no instalador.
+**Em andamento.** Tem o modo simples: curva, graves, médios, agudos, força, comparação e presets, inclusive os que a pessoa salva. O instalador a leva, e ela abre pela bandeja.
 
 | Arquivo | O que faz |
 | --- | --- |
@@ -13,6 +13,6 @@
 
 A bandeja continua sendo a única a falar com o motor: a janela pede, e ela decide. O motivo está na decisão [0007](../../docs/adr/0007-tray-owns-the-settings.md).
 
-Depois de compilar, abra `build/dev/bin/afino-janela.exe`. Ela precisa do Windows App Runtime 2.5 ou mais novo e, se ele faltar, o Windows avisa.
+Depois de compilar, abra `build/dev/bin/janela/afino-janela.exe`. Tudo o que ela precisa está na mesma pasta, pelo motivo da decisão [0008](../../docs/adr/0008-window-carries-its-runtime.md).
 
 O motivo de ser em C++ está na decisão [0006](../../docs/adr/0006-window-in-cpp.md).

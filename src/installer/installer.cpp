@@ -1,5 +1,6 @@
 // installs, repairs and removes everything; the same program stays in the app folder as manutencao.exe
 #include "../application/install_result.h"
+#include "../windows/cabinet.h"
 #include "../windows/windows_preferences.h"
 #include "../windows/resources.h"
 #include <commctrl.h>
@@ -11,7 +12,7 @@
 namespace {
 
 constexpr wchar_t kUninstall[] = L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Afino";
-constexpr wchar_t kSelf[] = L"manutencao.exe";
+constexpr wchar_t kSelf[] = L"manutencao.exe", kWindowParts[] = L"janela.cab";
 constexpr UINT kTrayRefresh = WM_APP + 2;
 
 HINSTANCE g_instance;
@@ -72,22 +73,22 @@ struct Person {
 };
 
 // ---- pieces of the installation
-bool closeTray() {
-    if (const HWND w = FindWindowW(kTrayClass, nullptr)) PostMessageW(w, WM_CLOSE, 0, 0);
-    // whatever is left belongs to other people signed in, or did not answer
-    const wstring program = inFolder(L"afino.exe");
+bool closeProgram(const wstring& program, void (*ask)(DWORD pid)) {
+    const wstring name = program.substr(program.find_last_of(L'\\') + 1);
     for (int round = 0; round < 50; ++round) {
         bool running = false;
         HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
         PROCESSENTRY32W e{};
         e.dwSize = sizeof e;
         for (BOOL more = Process32FirstW(snap, &e); more; more = Process32NextW(snap, &e)) {
-            if (!sameText(e.szExeFile, L"afino.exe")) continue;
+            if (!sameText(e.szExeFile, name.c_str())) continue;
             HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE, FALSE, e.th32ProcessID);
             wchar_t path[MAX_PATH];
             DWORD n = MAX_PATH;
             if (p && QueryFullProcessImageNameW(p, 0, path, &n) && sameText(path, program)) {
                 running = true;
+                if (!round) ask(e.th32ProcessID);
+                // whatever is left belongs to other people signed in, or did not answer
                 if (round > 20) TerminateProcess(p, 0);
             }
             if (p) CloseHandle(p);
@@ -98,6 +99,21 @@ bool closeTray() {
     }
     place.say("O Afino continuou aberto.");
     return false;
+}
+
+// the window goes first, because it opens the tray when it does not find one
+bool closePrograms() {
+    const bool window = closeProgram(inFolder(kWindowFile), [](DWORD pid) {
+        EnumWindows([](HWND w, LPARAM wanted) -> BOOL {
+            DWORD owner = 0;
+            GetWindowThreadProcessId(w, &owner);
+            if (owner == static_cast<DWORD>(wanted) && IsWindowVisible(w)) PostMessageW(w, WM_CLOSE, 0, 0);
+            return TRUE;
+        }, static_cast<LPARAM>(pid));
+    });
+    // a tray that runs from another folder also holds the sound
+    if (const HWND w = FindWindowW(kTrayClass, nullptr)) PostMessageW(w, WM_CLOSE, 0, 0);
+    return closeProgram(inFolder(L"afino.exe"), [](DWORD) {}) && window;
 }
 
 bool writeFile(const wstring& path, const void* data, DWORD size) {
@@ -122,9 +138,23 @@ bool unpack(int id, const wchar_t* name) {
     return ok;
 }
 
-bool writeFiles() {
+// starts from an empty folder, so nothing of an older version stays behind
+bool writeWindow() {
     bool ok = CreateDirectoryW(place.folder.c_str(), nullptr) || GetLastError() == ERROR_ALREADY_EXISTS;
-    ok = ok && unpack(IDR_ENGINE, L"motor.dll") && unpack(IDR_TRAY, L"afino.exe");
+    // the build with the address sanitizer has no window
+    if (!ok || !FindResourceW(nullptr, MAKEINTRESOURCEW(IDR_WINDOW), MAKEINTRESOURCEW(10))) return ok;
+    ok = removeFolder(inFolder(kWindowFolder)) && unpack(IDR_WINDOW_PARTS, kWindowParts) && unpackCabinet(inFolder(kWindowParts), inFolder(kWindowFolder)) && unpack(IDR_WINDOW, kWindowFile);
+    DeleteFileW(inFolder(kWindowParts).c_str());
+    return ok;
+}
+// for a first installation that stopped before touching the sound
+void dropWindow() {
+    removeFolder(inFolder(kWindowFolder));
+    RemoveDirectoryW(place.folder.c_str());
+}
+
+bool writeFiles() {
+    bool ok = unpack(IDR_ENGINE, L"motor.dll") && unpack(IDR_TRAY, L"afino.exe");
     if (ok && !runsFromFolder()) ok = CopyFileW(ownPath().c_str(), inFolder(kSelf).c_str(), FALSE);
     return ok;
 }
@@ -145,9 +175,10 @@ bool addToWindows() {
         {L"InstallLocation", place.folder}, {L"UninstallString", tool + L" /desinstalar"}, {L"QuietUninstallString", tool + L" /desinstalar /silencioso"}, {L"ModifyPath", tool}};
     for (const auto& t : texts) ok = ok && k.setText(t.first, t.second) == ERROR_SUCCESS;
     DWORD size = 0;
-    for (const wchar_t* name : {L"motor.dll", L"afino.exe", kSelf}) {
-        WIN32_FILE_ATTRIBUTE_DATA a{};
-        if (GetFileAttributesExW(inFolder(name).c_str(), GetFileExInfoStandard, &a)) size += a.nFileSizeLow / 1024;
+    std::error_code e;
+    for (std::filesystem::recursive_directory_iterator file(place.folder, e), end; !e && file != end; file.increment(e)) {
+        std::error_code skip;
+        if (file->is_regular_file(skip)) size += static_cast<DWORD>(file->file_size(skip) / 1024);
     }
     ok = ok && k.setNumber(L"EstimatedSize", size) == ERROR_SUCCESS && k.setNumber(L"NoRepair", 1) == ERROR_SUCCESS;
 
@@ -232,9 +263,20 @@ using Result = afino::InstallResult;
 Result install(const std::vector<wstring>& wanted) {
     Result r;
     const bool first = !installed();
-    if (!closeTray()) return r;
+    if (!closePrograms()) return r;
+    // the slowest part, so the sound still plays
+    if (!writeWindow()) {
+        place.say("Não consegui gravar a janela do Afino. O som não foi alterado.");
+        if (first) dropWindow();
+        return r;
+    }
     AudioServices services;
-    if (!services.stop()) { services.start(); place.say("Não consegui parar o serviço de som. Nada foi alterado."); return r; }
+    if (!services.stop()) {
+        services.start();
+        place.say("Não consegui parar o serviço de som. O som não foi alterado.");
+        if (first) dropWindow();
+        return r;
+    }
     if (!audioProtection().turnOff() || !writeFiles() || !registerEffect(inFolder(L"motor.dll"))) {
         place.say("Não consegui gravar os arquivos ou o registro.");
         if (first) undoEverything(services);
@@ -273,7 +315,7 @@ Result changeOutput(const wstring& guid, bool add) {
 
 Result uninstall(bool forgetPerson) {
     Result r;
-    if (!closeTray()) return r;
+    if (!closePrograms()) return r;
     AudioServices services;
     if (!services.stop()) { services.start(); place.say("Não consegui parar o serviço de som. Nada foi alterado."); return r; }
     // while something is left, windows keeps listing the app, so it can be tried again
@@ -402,6 +444,7 @@ int firstTime(const std::vector<wstring>& asked) {
         const wstring more = wstring(L"O Afino grava os arquivos em ") + place.folder + L", liga o motor à saída escolhida e " +
             (already ? L"mantém a chave DisableProtectedAudioDG, que já estava ligada neste computador."
                      : L"liga a chave DisableProtectedAudioDG do Windows, porque o motor ainda não tem assinatura digital. Com ela ligada, programas com som protegido podem ficar sem som.") +
+            L"\n\nA janela usa partes do Windows App SDK, da Microsoft, que não são de código aberto. A licença delas fica em " + inFolder(kWindowFolder) + L"\\licenca-microsoft.txt e em nuget.org/packages/Microsoft.WindowsAppSDK.Foundation." +
             L"\n\nPara desfazer tudo, desinstale o Afino em Configurações do Windows, Aplicativos.";
         TASKDIALOGCONFIG c = base(L"Instalar o Afino", text.c_str());
         c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
@@ -414,6 +457,7 @@ int firstTime(const std::vector<wstring>& asked) {
         c.pszExpandedInformation = more.c_str();
         c.pszCollapsedControlText = L"O que muda no Windows";
         c.pszExpandedControlText = L"O que muda no Windows";
+        c.pszFooter = L"Ao instalar, você aceita a licença das partes da Microsoft que a janela usa.";
         int button = 0, radio = 0;
         if (FAILED(TaskDialogIndirect(&c, &button, &radio, nullptr)) || button != IDOK) return 2;
         chosen.clear();
@@ -514,7 +558,7 @@ int askMaintenance() {
 }
 
 int start(int argc, wchar_t** argv) {
-    place = {kAppState, programFiles() + L"\\Afino", {L"motor.dll", L"afino.exe"}, [](const std::string& text) { g_log += (g_log.empty() ? "" : "\n") + text; }, false};
+    place = {kAppState, programFiles() + L"\\Afino", {L"motor.dll", L"afino.exe", kWindowParts}, [](const std::string& text) { g_log += (g_log.empty() ? "" : "\n") + text; }, false, {kWindowFolder}};
     wstring what;
     std::vector<wstring> asked;
     for (int i = 1; i < argc; ++i) {
