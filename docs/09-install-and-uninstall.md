@@ -53,6 +53,8 @@ Um executável só, feito com caixas de diálogo do Windows. Ele carrega a DLL, 
 | `/desinstalar` | Pergunta sobre as preferências e remove |
 | `/silencioso`, com `/saida {GUID}` | Faz sem perguntar |
 
+**Ao terminar:** a primeira instalação abre a janela, como Vander pediu. Depois de atualizar, reparar ou mudar as saídas, a janela também abre se o instalador precisou fechar o Afino. O som volta antes, porque o ícone é o primeiro a abrir. No modo silencioso, nada abre.
+
 **Resposta para quem chamou:** 0 quando tudo deu certo e 1 quando algo falhou, inclusive se só uma das saídas recusou o motor. Nesse caso, o app continua instalado nas outras. No modo silencioso, os detalhes saem como texto. Se a pessoa cancelar, a resposta é 2.
 
 **Equalizer APO:** se ele está no computador, o instalador avisa antes de instalar e na escolha de saídas. O aviso não impede nada, e vale para o computador, sem conferir em quais saídas ele está ativo.

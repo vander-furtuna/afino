@@ -9,7 +9,8 @@ Código em `src/tray/tray.cpp`, `visual.h` e `src/core/preferences.h`. Funcionou
 | Clique esquerdo | Painel: ligar, desligar, trocar de preset, segurar para comparar, abrir a janela |
 | Clique direito | Menu: ligar ou desligar, janela, configurações, sair |
 | Atalho | Ctrl + Alt + F9, que a pessoa pode trocar |
-| Início com o Windows | Opcional, desligado até a pessoa escolher. Abre só o ícone |
+| Início com o Windows | Opcional, desligado até a pessoa escolher. Abre só o ícone, sem a janela |
+| Menu Iniciar | Abre a janela. Se o ícone não estiver lá, ele aparece junto |
 | Sair | Devolve o som original |
 
 O início usa a chave `Run` do usuário, sem administrador e sem tarefa agendada. O Windows não garante a rapidez, então o ajuste pode entrar alguns segundos depois do login.

@@ -44,11 +44,11 @@ struct Person {
     ~Person() { if (token) CloseHandle(token); }
 
     // opens the app without administrator rights
-    bool open(const wstring& program) const {
+    bool open(const wstring& program, const wchar_t* arguments = L"") const {
         STARTUPINFOW s{};
         s.cb = sizeof s;
         PROCESS_INFORMATION p{};
-        wstring line = L"\"" + program + L"\"";
+        wstring line = L"\"" + program + L"\"" + arguments;
         if (!token || !CreateProcessWithTokenW(token, 0, program.c_str(), line.data(), 0, nullptr, place.folder.c_str(), &s, &p)) return false;
         AllowSetForegroundWindow(p.dwProcessId);
         CloseHandle(p.hThread);
@@ -407,11 +407,16 @@ Result run(const wchar_t* title, std::function<Result()> job) {
     return work->result;
 }
 
-void openTray() {
-    if (g_silent) return;
+// says if it had to be opened; the sound comes back at once, before any question
+bool openTray(const wchar_t* arguments) {
+    if (g_silent) return false;
     if (const HWND w = FindWindowW(kTrayClass, nullptr)) PostMessageW(w, kTrayRefresh, 0, 0);
-    else if (!Person().open(inFolder(L"afino.exe"))) tell(L"O Afino está pronto", L"Abra pelo menu Iniciar.");
+    else if (!Person().open(inFolder(L"afino.exe"), arguments)) tell(L"O Afino está pronto", L"Abra pelo menu Iniciar.");
+    else return true;
+    return false;
 }
+// the tray that is already open brings the window
+void openWindow() { Person().open(inFolder(L"afino.exe")); }
 
 const wchar_t* whyNot(Slot s) { return s == Slot::OldEffects ? L"o driver usa um formato antigo de efeitos" : L"o fabricante ocupa todos os lugares"; }
 
@@ -480,13 +485,17 @@ int firstTime(const std::vector<wstring>& asked) {
     }
     if (r.failed && g_silent) place.say("Saídas que o Windows não aceitou: " + std::to_string(r.failed) + ".");
     if (r.failed) tell(L"O Afino está pronto, mas não em todas as saídas", L"Saídas que o Windows não aceitou: " + std::to_wstring(r.failed) + L". As outras funcionam.", true);
-    openTray();
+    openTray(L"");  // with the window, as any program that was just installed
     return afino::exitCode(r);
 }
 
 int report(const Result& r, const wchar_t* good, const wstring& text, const wchar_t* bad) {
-    openTray();
-    if (r.ok) { tell(good, text); return 0; }
+    const bool reopened = openTray(L" /bandeja");
+    if (r.ok) {
+        tell(good, text);
+        if (reopened) openWindow();
+        return 0;
+    }
     tell(bad, L"Os detalhes dizem onde parou. Se o som não voltar, reinicie o computador.", true);
     return 1;
 }

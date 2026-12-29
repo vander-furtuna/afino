@@ -392,11 +392,16 @@ void maintenance(const wchar_t* what) {
 void openWindow() {
     const wstring folder = ownFolder(), program = folder + L"\\" + kWindowFile;
     SHELLEXECUTEINFOW s{sizeof s};
-    s.fMask = SEE_MASK_FLAG_NO_UI;
+    s.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOCLOSEPROCESS;
     s.lpFile = program.c_str();
     s.lpDirectory = folder.c_str();
     s.nShow = SW_SHOWNORMAL;
-    if (!ShellExecuteExW(&s)) MessageBoxW(nullptr, L"Não consegui abrir a janela do Afino. Abra o instalador e escolha \"Atualizar ou reparar\".", L"Afino", MB_ICONWARNING | MB_SETFOREGROUND);
+    if (ShellExecuteExW(&s)) {
+        if (!s.hProcess) return;
+        // whoever opened the tray is in front, and passes that on to the window
+        AllowSetForegroundWindow(GetProcessId(s.hProcess));
+        CloseHandle(s.hProcess);
+    } else MessageBoxW(nullptr, L"Não consegui abrir a janela do Afino. Abra o instalador e escolha \"Atualizar ou reparar\".", L"Afino", MB_ICONWARNING | MB_SETFOREGROUND);
 }
 
 void command(UINT id) {
@@ -858,7 +863,7 @@ LRESULT CALLBACK mainProcedure(HWND w, UINT m, WPARAM a, LPARAM b) {
                 case WM_CONTEXTMENU: menu(GET_X_LPARAM(a), GET_Y_LPARAM(a)); break;
             }
             return 0;
-        case kShowMessage: panel::open(); return 0;
+        case kShowMessage: openWindow(); return 0;
         case kTellMessage: tellWindow(true); return 0;
         case WM_COPYDATA: return answer(reinterpret_cast<HWND>(a), b);
         case kRefreshMessage: SetTimer(w, kRefreshTimer, 400, nullptr); return 0;
@@ -909,10 +914,14 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int) {
     g_instance = instance;
     place.state = kAppState;
     place.folder = programFiles() + L"\\Afino";
+    // with windows, only the icon; the start menu and the installer bring the window too
     const bool quiet = wcsstr(arguments, L"/bandeja") != nullptr;
     HANDLE only = CreateMutexW(nullptr, FALSE, L"Local\\AfinoBandejaUnica");
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
-        if (const HWND running = FindWindowW(kTrayClass, nullptr); running && !quiet) {
+        HWND running = FindWindowW(kTrayClass, nullptr);
+        // the other one may still be opening
+        for (int i = 0; !running && !quiet && i < 30; ++i) { Sleep(100); running = FindWindowW(kTrayClass, nullptr); }
+        if (running && !quiet) {
             DWORD pid = 0;
             GetWindowThreadProcessId(running, &pid);
             AllowSetForegroundWindow(pid);
@@ -949,7 +958,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int) {
     showIcon(true);
     refresh();
     SetCoalescableTimer(g_main, kBeatTimer, 2000, nullptr, 500);
-    if (!quiet) panel::open();
+    if (!quiet) openWindow();
     MSG m;
     while (GetMessageW(&m, nullptr, 0, 0) > 0) {
         TranslateMessage(&m);
