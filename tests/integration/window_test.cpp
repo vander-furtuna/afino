@@ -62,9 +62,16 @@ LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
         PostMessageW(w, kTell, 0, 0);
         return TRUE;
     }
-    if (m == kTell) return sendText(g_tray.window, w, kLibraryText, afino::formatLibrary(g_tray.library)) == Sent::Accepted
+    // as the real tray does, what a busy window missed is said again
+    if (m == WM_TIMER) return PostMessageW(w, kTell, 0, 0);
+    if (m == kTell) {
+        KillTimer(w, 1);
+        const bool heard = sendText(g_tray.window, w, kLibraryText, afino::formatLibrary(g_tray.library)) == Sent::Accepted
         && sendText(g_tray.window, w, kDevicesText, afino::formatDevices(g_tray.devices)) == Sent::Accepted
         && sendText(g_tray.window, w, kStatusText, afino::formatStatus(g_tray.status)) == Sent::Accepted;
+        if (!heard) SetTimer(w, 1, 300, nullptr);
+        return heard;
+    }
     return DefWindowProcW(w, m, a, b);
 }
 

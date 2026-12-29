@@ -45,7 +45,7 @@ constexpr int kFailed = 1;
 constexpr UINT kShowMessage = WM_APP + 1, kStatusMessage = WM_APP + 2;
 constexpr wchar_t kCheck[] = L"/verificar ";
 constexpr ULONGLONG kSettled = 400;  // ms without touching a slider
-constexpr int kCheckTicks = 10;  // seconds
+constexpr int kCheckTicks = 10, kSlowCheckTicks = 30;  // seconds, the longer one while a tray is answering
 
 // used by the tests: talks to a pretend tray, picks a preset and leaves, without showing the window
 bool g_check = false;
@@ -548,7 +548,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     }
 
     void tick() {
-        if (g_check && ++ticks > kCheckTicks) { g_exit = kFailed; Exit(); return; }
+        if (g_check && ++ticks > (link == afino::TrayLink::Connected ? kSlowCheckTicks : kCheckTicks)) { g_exit = kFailed; Exit(); return; }
         if (link == afino::TrayLink::Connected && IsWindow(tray)) {
             if (late && GetTickCount64() - touched >= kSettled) { late = false; ask({}); }
             return;

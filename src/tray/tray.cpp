@@ -25,7 +25,7 @@ struct Door { Link link; bool sent = false; };
 HINSTANCE g_instance;
 HWND g_main, g_panel;
 HWND g_window;                                 // where the big window listens, while it is open
-std::string g_told, g_devicesTold;
+std::string g_told, g_devicesTold;  // g_told is empty while something still has to reach the window
 UINT g_taskbarCreated;
 afino::Preferences g_prefs;
 Output g_output;                               // where the sound plays now
@@ -128,16 +128,19 @@ void tellWindow(bool always = false) {
     if (!IsWindow(g_window)) { g_window = nullptr; return; }
     const std::string text = afino::formatStatus({playsHere(), g_ready, g_repair, g_output.guid.empty() ? "" : utf8(g_output.name), presets()[presetOf(g_output.guid)].name, g_prefs.mixOf(utf8(upper(g_output.guid))), g_comparing, g_unsaved,
         startsWithWindows(), g_prefs.shortcut, g_shortcutOk, g_prefs.on});
-    if (g_presetsTold != g_presetsVersion && sendText(g_window, g_main, kLibraryText, afino::formatLibrary(g_library.value_or(afino::Library{}))) != Sent::NoAnswer) {
-        g_presetsTold = g_presetsVersion;
+    bool lost = false;
+    if (g_presetsTold != g_presetsVersion) {
+        lost = sendText(g_window, g_main, kLibraryText, afino::formatLibrary(g_library.value_or(afino::Library{}))) == Sent::NoAnswer;
+        if (!lost) g_presetsTold = g_presetsVersion;
         always = true;
     }
-    if (const std::string devices = afino::formatDevices(devicesNow()); devices != g_devicesTold && sendText(g_window, g_main, kDevicesText, devices) != Sent::NoAnswer) {
-        g_devicesTold = devices;
+    if (const std::string devices = afino::formatDevices(devicesNow()); devices != g_devicesTold) {
+        if (sendText(g_window, g_main, kDevicesText, devices) == Sent::NoAnswer) lost = true;
+        else g_devicesTold = devices;
         always = true;
     }
     if (!always && text == g_told) return;
-    g_told = sendText(g_window, g_main, kStatusText, text) == Sent::Accepted ? text : "";
+    g_told = sendText(g_window, g_main, kStatusText, text) == Sent::Accepted && !lost ? text : "";
 }
 
 // ---- which output is playing
@@ -811,6 +814,8 @@ LRESULT CALLBACK mainProcedure(HWND w, UINT m, WPARAM a, LPARAM b) {
             if (a == kRefreshTimer) { KillTimer(w, kRefreshTimer); refresh(); }
             else if (++beats % 30 == 0) refresh();
             else beat();
+            // a busy window may have missed the last news
+            if (g_window && g_told.empty()) tellWindow();
             return 0;
         }
         case WM_HOTKEY: toggle(); return 0;

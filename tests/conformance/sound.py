@@ -95,7 +95,7 @@ for i in range(3000):
         if not (np.isfinite(y).all() and np.abs(y).max()<=(1.0000001 if s.lim and s.on else 1e9)): ck('random settings',False,str(i));break
 ck('random settings never break the sound',rnd>50,f'{rnd} played')
 s=st([]);s.magic=1;ck('wrong layout is refused',not L.sanitize_settings(C.byref(s)))
-ck('settings never arrive half written',L.race(3000000)==0)
+half=L.race(3000000);ck('settings never arrive half written',half==0,'too few arrived to judge' if half<0 else f'{half} by halves')
 # text from other equalizers
 s=S();sk=C.c_int();pre=C.c_float();L.parse_text.argtypes=[C.c_char_p]+[C.c_void_p]*3
 n=L.parse_text(b"Preamp: -6.2 dB\r\nFilter 1: ON LSC Fc 105 Hz Gain 5.5 dB Q 0.70\r\nFilter 2: ON PK Fc 2500 Hz Gain -3.1 dB Q 1.41\nFilter 3: OFF PK Fc 99 Hz Gain 1 dB Q 1\nFilter: ON HP Fc 30 Hz\nFilter 5: ON NO Fc 50 Hz\n# nota\nFilter 6: ON LS 12dB Fc 100 Hz Gain 3 dB\nFilter 7: ON PK Fc x Hz Gain 1 dB Q 1\nCopy: L=R\n",C.byref(s),C.byref(sk),C.byref(pre))

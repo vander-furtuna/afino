@@ -29,6 +29,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 - O instalador silencioso terminava com sucesso mesmo quando uma saída recusava o motor.
 - Uma instalação interrompida entre duas gravações no registro deixava um valor na saída de som.
 - A janela aberta por um Terminal de administrador não mostrava a saída de som.
+- Com o computador muito ocupado, a janela podia ficar até um minuto mostrando um estado antigo.
 - O motor parava de aceitar presets depois de fechar e abrir a bandeja com a música tocando.
 - Espaço ou Enter logo depois de abrir o painel da bandeja desligava o equalizador, porque a chave já vinha selecionada.
 - O motor não entrava em saídas cujo driver aponta para efeitos que o Windows não encontra, como um fone Bluetooth JBL. O instalador agora anota o motor fora da lista desses efeitos, sem mexer nela.
