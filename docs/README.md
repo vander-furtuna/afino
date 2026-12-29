@@ -48,7 +48,7 @@ Pastas de apoio:
 | --- | --- |
 | 1. Protótipo do motor | Pronto. Ouvido no PC de Vander |
 | 2. Motor completo | Pronto e na `main`. Ouvido no Windows, com troca de presets |
-| 3. Bandeja e instalador | **Em andamento.** Instalou, funcionou e saiu sem restos no PC de Vander. Ainda há problemas conhecidos |
-| 4. Janela, modo simples e presets | **Começada.** O modo simples funciona, pela bandeja |
-| 5. Modo avançado | Só modelada |
+| 3. Bandeja e instalador | Pronto. Instalou, funcionou e saiu sem restos no PC de Vander |
+| 4. Janela, modo simples e presets | Pronto. Vander ouviu todos os presets |
+| 5. Modo avançado | **Em andamento.** A edição dos filtros funciona. Faltam importar, exportar, pré-ganho manual e medidores |
 | 6. Versão de teste em outros computadores | Não começou |

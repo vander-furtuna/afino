@@ -30,7 +30,7 @@ De cima para baixo: nome da saída em uso, troca entre Simples e Avançado, "Seg
 
 A lista desta tela tem 16 presets. O Cinema (curva X) ficou de fora do modo simples no desenho. [Em aberto]
 
-**O que mudou no código, em 29/12/2026:** a pedido de Vander, a lista de presets virou uma grade de botões com a prévia da curva, na janela e no painel da bandeja. Por isso a página rola, e os 26 presets aparecem, inclusive o Cinema. O menu lateral já existe, com Equalizador, Presets, Dispositivos e Configurações. Falta a troca entre Simples e Avançado.
+**O que mudou no código, em 29/12/2026:** a pedido de Vander, a lista de presets virou uma grade de botões com a prévia da curva, na janela e no painel da bandeja. Por isso a página rola, e os 26 presets aparecem, inclusive o Cinema. O menu lateral já existe, com Equalizador, Presets, Dispositivos e Configurações, e a troca entre Simples e Avançado fica no topo do Equalizador.
 
 ## 2. Modo avançado
 
@@ -41,6 +41,19 @@ A lista desta tela tem 16 presets. O Cinema (curva X) ficou de fora do modo simp
 Curva com linhas em 50, 100, 200, 500, 1k, 2k, 5k e 10k, e escala de −12 a +12 dB. A tabela tem caixa de seleção, número, filtro, frequência, ganho, Q e mais opções, em linhas de 36 px. À direita, pré-ganho e medidores.
 
 O exemplo desenhado: LS 105 Hz +6 dB Q 0,71; PK 210 Hz −1,5 dB Q 1; PK 3,2 kHz −2,5 dB Q 2; PK 6,1 kHz −3,5 dB Q 4; HS 10 kHz +2 dB Q 0,71.
+
+**O que difere no código:**
+
+| Desenho | Código | Motivo |
+| --- | --- | --- |
+| Campos dentro da linha escolhida | Painel ao lado, com tipo, frequência, ganho e Q | Cabe em janela estreita e gasta menos memória |
+| Menu de três pontos | Botão "Apagar filtro" no painel | Só havia essa ação |
+| Ponto sobre a curva somada | Ponto na altura do ganho do filtro | O ponto acompanha o mouse, inclusive nas prateleiras |
+| Escala fixa de 12 dB | Passa para 24 dB quando um filtro precisa | Os ganhos vão até 24 dB |
+| "Banda" | "Filtro" | É a palavra das outras telas |
+| Pré-ganho manual e medidores | Só a frase com o volume reduzido | Falta decidir o aviso de distorção, e os medidores pedem campos novos no motor |
+
+A janela sempre abre no modo Simples.
 
 ## 3. Presets
 
@@ -56,7 +69,7 @@ Cada linha tem 48 px, com uma miniatura da curva de 72 × 28, o nome e a origem.
 - O preset em uso mostra "Em uso" no lugar da origem.
 - O painel acompanha a rolagem. Numa janela estreita, ele vai para cima da lista.
 - "Renomear" e "Apagar" aparecem nos presets da pessoa, mesmo que não estejam em uso.
-- "Importar" e "Exportar" são da etapa 5. "Novo preset" e "Duplicar" esperam o modo avançado: sem editar os filtros, a cópia seria igual ao original. Enquanto isso, a pessoa cria o seu com "Salvar como preset", no Equalizador.
+- "Importar" e "Exportar" são da etapa 5. "Novo preset" e "Duplicar" são o próximo passo, agora que o modo avançado edita os filtros. Enquanto isso, a pessoa muda um preset qualquer e o salva com outro nome.
 
 ## 4. Dispositivos
 

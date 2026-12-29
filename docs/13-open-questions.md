@@ -28,11 +28,11 @@ As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho,
 
 ## Etapa 5: modo avançado
 
-**15. Como mexer nos pontos?** Falta definir: a roda do mouse muda o Q? Duplo clique cria ou zera a banda? Shift trava um eixo? Como fazer tudo pelo teclado?
+**15. Como mexer nos pontos?** Proposta em uso: arrastar muda frequência e ganho, Ctrl e a roda mudam o Q, dois cliques criam um filtro, e o teclado usa a tabela e os campos. Continua em aberto se Shift deve travar um eixo.
 
-**16. Salvar ou aplicar na hora?** O desenho aplica na hora e avisa "Alterações ainda não salvas". Falta definir o que acontece ao fechar ou trocar de preset sem salvar.
+**16. Salvar ou aplicar na hora?** Proposta em uso: aplica na hora. Ao fechar, as alterações ficam guardadas naquela saída. Ao trocar de preset, saem, e "Desfazer" as traz de volta enquanto a janela estiver aberta.
 
-**17. O que há no menu de três pontos da banda?** Sugestão: duplicar, zerar o ganho, ouvir só esta banda e apagar.
+**17. O que há no menu de três pontos da banda?** Ainda não há menu, só "Apagar filtro". Sugestão para depois: duplicar e ouvir só este filtro.
 
 **18. Os medidores.** O motor informa energia e a maior redução do limitador, não o pico de cada canal. Para os medidores E e D do desenho, a memória dividida precisa de campos novos.
 

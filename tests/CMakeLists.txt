@@ -9,6 +9,7 @@ include(${catch2_SOURCE_DIR}/extras/Catch.cmake)
 # pure c++: links no adapter, so a windows header in the core or in the use cases breaks the build
 add_executable(unit_tests
   unit/audio_protection_test.cpp
+  unit/band_editor_test.cpp
   unit/boundaries_test.cpp
   unit/devices_test.cpp
   unit/engine_outputs_test.cpp

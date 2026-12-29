@@ -2,7 +2,7 @@
 
 São 26: o Plano, 9 ajustes rápidos, 8 tradicionais e 8 profissionais. [Implementado] em `src/core/presets.h`. A escolha das curvas é [Proposta]; ter presets tradicionais e profissionais é pedido de Vander.
 
-**Ninguém ouviu os presets com música ainda.** Os números foram calculados e conferidos, e a escuta faz parte da etapa 4.
+**Vander ouviu todos os presets com música** e deu a escuta por concluída em 29/12/2026. Os números também foram calculados e conferidos.
 
 Presets de fábrica não mudam. Ao duplicar, a cópia é da pessoa. [Proposta]
 
@@ -72,6 +72,12 @@ Os links de todas as fontes estão no [anexo](original-design.md).
 A função `afino::build(bandas, mix, ligado)` junta preset, força e tom, e calcula o pré-ganho. Os controles ficam na janela, e cada saída guarda os seus. Ao trocar de preset, o tom volta a zero e a força fica como estava.
 
 A força não altera filtros sem ganho: em 0%, o passa-altas do Voz clara continua. [Em aberto] se deve ser assim.
+
+## Filtros alterados [Implementado]
+
+No modo avançado, a pessoa muda os filtros de qualquer preset. O preset não muda: a lista alterada vale na hora e fica guardada como rascunho daquela saída, até ela salvar, descartar ou escolher outro preset.
+
+Na primeira mudança, a força entra nos ganhos e volta a 100%, para cada número ser o que toca. O som não muda com isso. O tom continua separado e pode virar filtro num botão.
 
 ## Regras
 

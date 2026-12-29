@@ -23,6 +23,16 @@ inline bool sameName(const std::string& a, const std::string& b) {
     return std::equal(a.begin(), a.end(), b.begin(), b.end(), [&](char x, char y) { return low(x) == low(y); });
 }
 
+inline bool usesGain(Kind kind) { return kind == Kind::Bell || kind == Kind::LowShelf || kind == Kind::HighShelf; }
+
+inline Band withinLimits(const Band& b) {
+    Settings s;
+    s.count = 1;
+    s.bands[0] = b;
+    sanitize(s);
+    return s.bands[0];
+}
+
 // a filter in the text that equalizer apo reads and parseText understands
 inline std::string formatBand(const Band& b) {
     const auto number = [](float v) {
@@ -33,7 +43,7 @@ inline std::string formatBand(const Band& b) {
     };
     const char* type[] = {"PK", "LSC", "HSC", "HP", "LP", "NO"};
     static_assert(std::size(type) == static_cast<size_t>(Kind::Count));
-    const bool gain = b.kind == Kind::Bell || b.kind == Kind::LowShelf || b.kind == Kind::HighShelf;
+    const bool gain = usesGain(b.kind);
     // the q goes after HPQ and LPQ, the names that take one
     const std::string name = std::string(type[static_cast<int>(b.kind)]) + (b.kind == Kind::HighPass || b.kind == Kind::LowPass ? "Q" : "");
     return "ON " + name + " Fc " + number(b.hz) + " Hz" + (gain ? " Gain " + number(b.gainDb) + " dB" : "") + " Q " + number(b.q);
@@ -112,13 +122,7 @@ inline Library parseLibrary(const std::string& text) {
     std::string name, body;
     const auto finish = [&] {
         auto bands = parseText(body).bands;
-        for (Band& b : bands) {
-            Settings s;
-            s.count = 1;
-            s.bands[0] = b;
-            sanitize(s);
-            b = s.bands[0];
-        }
+        for (Band& b : bands) b = withinLimits(b);
         if (l.problem(name) == NameProblem::None) l.save(name, bands);
         body.clear();
     };

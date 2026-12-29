@@ -113,15 +113,14 @@ O Wine imita o Windows no Linux e não carrega efeitos de áudio. Serve para ver
 
 ## O que falta testar
 
-1. Ouvir os presets que ficaram de fora do roteiro: a comparação pedida foi de 4, e hoje são 26.
-2. Bandeja: alto contraste, e a grade de presets em outras escalas da tela. Janela: tema claro, Narrador e outras escalas. Instalador: outras saídas.
-3. Atraso e curva por gravação: tocar uma varredura e gravar a saída, com e sem o motor.
-4. Memória e processador com um preset com filtros, por 10 minutos.
-5. Fones Bluetooth de outras marcas e com outros drivers.
-6. Atualização do driver, com aviso e reparo.
-7. Suspensão, troca de usuário e desligamento.
-8. Outros computadores, placas de som e jogos.
-9. A janela num Windows que nunca teve o Windows App Runtime. O teste automático confere que ela não carrega nada dele, mas o computador de Vander o tem.
+1. Bandeja: alto contraste, e a grade de presets em outras escalas da tela. Janela: tema claro, Narrador e outras escalas. Instalador: outras saídas.
+2. Atraso e curva por gravação: tocar uma varredura e gravar a saída, com e sem o motor.
+3. Memória e processador com um preset com filtros, por 10 minutos.
+4. Fones Bluetooth de outras marcas e com outros drivers.
+5. Atualização do driver, com aviso e reparo.
+6. Suspensão, troca de usuário e desligamento.
+7. Outros computadores, placas de som e jogos.
+8. A janela num Windows que nunca teve o Windows App Runtime. O teste automático confere que ela não carrega nada dele, mas o computador de Vander o tem.
 
 ## Defeito encontrado ao ouvir, em 29/12/2026
 
@@ -161,3 +160,19 @@ Três formas de montar as telas, trocando 45 vezes entre o Equalizador e as Conf
 | Montar na primeira visita e guardar, a escolhida | 43 MB e 119 MB, estável |
 
 A última empata com a primeira e evita pagar pelas telas que a pessoa não abre. Na tela de presets, descartar chegou a 56 MB e 135 MB depois de 120 trocas, e guardar parou em 48 MB e 126 MB. Ao fechar a janela, toda essa memória volta para o Windows.
+
+## Etapas 3 e 4 encerradas, em 29/12/2026
+
+Vander informou que ouviu todos os presets com música e que os testes que faltavam na etapa 3 já foram verificados: a recusa real no modo silencioso e uma saída sem efeitos do fabricante. São relatos dele, sem registro em arquivo.
+
+## Modo avançado, em 29/12/2026
+
+| Teste | Resultado |
+| --- | --- |
+| Primeira mudança nos 26 presets, com três combinações de tom e força | A curva e o volume não mudam |
+| Janela de verdade com uma bandeja de teste | Cria um filtro, digita o ganho e desfaz |
+| Demonstração separada, com a bandeja de verdade e sem mexer no som | Arrastar, desmarcar, trocar de preset, desfazer e salvar |
+| Memória com o modo avançado aberto | 47 MB só dela e 127 MB no total |
+| Memória depois de 36 trocas entre Simples e Avançado | 50 MB e 129 MB, estável |
+
+Na demonstração, o arrasto foi simulado por dentro do programa. Falta usar o mouse de verdade, a roda e os dois cliques.
