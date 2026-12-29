@@ -100,13 +100,13 @@ TEST_CASE("the settings cross between the programs") {
     s.startUp = true;
     s.shortcut = Shortcut::CtrlAltE;
     s.shortcutWorks = false;
-    s.outputs = 2;
+    s.everywhere = false;
     const auto arrived = parseStatus(formatStatus(s));
     REQUIRE(arrived);
     CHECK(arrived->startUp);
     CHECK(arrived->shortcut == Shortcut::CtrlAltE);
     CHECK_FALSE(arrived->shortcutWorks);
-    CHECK(arrived->outputs == 2);
+    CHECK_FALSE(arrived->everywhere);
     CHECK(shortcutAdvice(s) != shortcutAdvice({}));
     s.shortcut = Shortcut::None;  // with no shortcut, nothing can be in conflict
     const std::string none = shortcutAdvice(s);

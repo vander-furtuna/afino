@@ -27,7 +27,7 @@ A ordem do trabalho também foi pedida: primeiro modelar bem, depois ir para o c
 | Atalho padrão | Ctrl + Alt + F9. Ctrl + Alt + E continua no menu |
 | Volume do som original | Igualado ao do preset só em "Segure para comparar". Desligar e sair devolvem o som original de verdade |
 | Equalizer APO | O instalador avisa sempre que ele estiver no computador |
-| Ligar e desligar | Chave geral na bandeja. A chave de cada saída entra na janela, na etapa 4 |
+| Ligar e desligar | Chave geral na bandeja. A chave de cada saída fica na tela de dispositivos da janela |
 | Continuação | Assume o desenvolvimento localmente, com o Claude Code |
 
 ## O que é proposta [Proposta]

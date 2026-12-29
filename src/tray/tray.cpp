@@ -1,6 +1,8 @@
 // the tray icon: turns the equalizer on and off, changes presets and keeps the engine informed that the app is open
 #include "visual.h"
+#include "../application/devices.h"
 #include "../application/preset_tiles.h"
+#include "../application/simple_mode.h"
 #include "../application/window_messages.h"
 #include "../core/presets.h"
 #include "../windows/windows_preferences.h"
@@ -23,11 +25,12 @@ struct Door { Link link; bool sent = false; };
 HINSTANCE g_instance;
 HWND g_main, g_panel;
 HWND g_window;                                 // where the big window listens, while it is open
-std::string g_told;
+std::string g_told, g_devicesTold;
 UINT g_taskbarCreated;
 afino::Preferences g_prefs;
 Output g_output;                               // where the sound plays now
 std::vector<std::pair<wstring, int>> g_installed;
+std::vector<std::pair<Output, bool>> g_devices;  // the same ones as windows knows them, and whether each needs repair
 std::map<wstring, std::unique_ptr<Door>> g_doors;
 bool g_ready = false, g_repair = false, g_comparing = false, g_present = true, g_shortcutOk = true;
 HICON g_icon;
@@ -63,7 +66,7 @@ int presetOf(const wstring& output) {
 
 // ---- talking to the engine
 afino::Settings settingsFor(const wstring& output) {
-    afino::Settings s = afino::build(presets()[presetOf(output)].bands, g_prefs.mixOf(utf8(upper(output))), g_prefs.on);
+    afino::Settings s = afino::build(presets()[presetOf(output)].bands, g_prefs.mixOf(utf8(upper(output))), g_prefs.plays(utf8(upper(output))));
     if (g_comparing && sameText(output, g_output.guid)) s = afino::originalAtSameVolume(s);
     s.owned = 1;
     return s;
@@ -101,6 +104,20 @@ void sayGoodbye() {
     }
 }
 
+bool playsHere() { return g_prefs.plays(utf8(upper(g_output.guid))); }
+
+std::vector<afino::Device> devicesNow() {
+    std::vector<afino::Device> all;
+    for (const auto& [output, repair] : g_devices) {
+        const auto shape = output.form == Speakers ? afino::Device::Shape::Speakers : output.form == Headphones || output.form == Headset ? afino::Device::Shape::Headphones
+            : output.form == DigitalAudioDisplayDevice ? afino::Device::Shape::Display : afino::Device::Shape::Other;
+        const std::string id = utf8(upper(output.guid));
+        all.push_back({id, utf8(output.name), presets()[presetOf(output.guid)].name, !g_prefs.silent.count(id), output.connected, output.isDefault, repair, shape});
+    }
+    afino::sortDevices(all);
+    return all;
+}
+
 bool startsWithWindows();
 void startWithWindows(bool yes);
 void pickShortcut(Shortcut shortcut);
@@ -109,10 +126,14 @@ void pickShortcut(Shortcut shortcut);
 void tellWindow(bool always = false) {
     if (!g_window) return;
     if (!IsWindow(g_window)) { g_window = nullptr; return; }
-    const std::string text = afino::formatStatus({g_prefs.on, g_ready, g_repair, g_output.guid.empty() ? "" : utf8(g_output.name), presets()[presetOf(g_output.guid)].name, g_prefs.mixOf(utf8(upper(g_output.guid))), g_comparing, g_unsaved,
-        startsWithWindows(), g_prefs.shortcut, g_shortcutOk, static_cast<int>(g_installed.size())});
+    const std::string text = afino::formatStatus({playsHere(), g_ready, g_repair, g_output.guid.empty() ? "" : utf8(g_output.name), presets()[presetOf(g_output.guid)].name, g_prefs.mixOf(utf8(upper(g_output.guid))), g_comparing, g_unsaved,
+        startsWithWindows(), g_prefs.shortcut, g_shortcutOk, g_prefs.on});
     if (g_presetsTold != g_presetsVersion && sendText(g_window, g_main, kLibraryText, afino::formatLibrary(g_library.value_or(afino::Library{}))) != Sent::NoAnswer) {
         g_presetsTold = g_presetsVersion;
+        always = true;
+    }
+    if (const std::string devices = afino::formatDevices(devicesNow()); devices != g_devicesTold && sendText(g_window, g_main, kDevicesText, devices) != Sent::NoAnswer) {
+        g_devicesTold = devices;
         always = true;
     }
     if (!always && text == g_told) return;
@@ -156,12 +177,16 @@ void refresh() {
     g_watcher.start();
     const wstring before = g_output.guid;
     g_output = {};
-    for (const auto& o : outputs()) if (o.isDefault) g_output = o;
+    const auto all = outputs(DEVICE_STATEMASK_ALL);
+    for (const auto& o : all) if (o.isDefault) g_output = o;
+    g_devices.clear();
     g_installed = installedOutputs();
     g_ready = g_repair = false;
     for (const auto& o : g_installed) {
         g_ready = g_ready || sameText(o.first, g_output.guid);
-        g_repair = g_repair || needsRepair(o.first, o.second);
+        const bool lost = needsRepair(o.first, o.second);
+        g_repair = g_repair || lost;
+        for (const auto& output : all) if (sameText(output.guid, o.first)) g_devices.emplace_back(output, lost);
     }
     if (sameText(before, g_output.guid)) beat();
     else sendAll();
@@ -171,13 +196,13 @@ void refresh() {
 }
 
 // ---- tray icon
-IconState iconState() { return g_repair ? IconState::Repair : g_prefs.on && g_ready ? IconState::On : IconState::Off; }
+IconState iconState() { return g_repair ? IconState::Repair : playsHere() && g_ready ? IconState::On : IconState::Off; }
 
 wstring stateText() {
     if (g_output.guid.empty()) return L"Nenhuma saída de som";
     if (g_repair) return L"Uma saída precisa de reparo";
     if (!g_ready) return L"Fora desta saída de som";
-    return g_prefs.on ? L"Ligado" : L"Desligado";
+    return playsHere() ? L"Ligado" : g_prefs.on ? L"Desligado nesta saída" : L"Desligado";
 }
 
 int smallIconSize() {
@@ -196,7 +221,7 @@ void showIcon(bool fresh) {
     const HICON old = g_icon;
     n.hIcon = g_icon = trayIcon(iconState(), smallIconSize());
     wstring tip = L"Afino: " + stateText();
-    if (g_ready && g_prefs.on && !g_repair) tip += L", " + wide(presets()[presetOf(g_output.guid)].name);
+    if (g_ready && playsHere() && !g_repair) tip += L", " + wide(presets()[presetOf(g_output.guid)].name);
     lstrcpynW(n.szTip, tip.c_str(), ARRAYSIZE(n.szTip));
     if (fresh || !Shell_NotifyIconW(NIM_MODIFY, &n)) {
         Shell_NotifyIconW(NIM_ADD, &n);
@@ -214,7 +239,7 @@ void changed() {
     tellWindow();
     if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
 }
-void toggle() { g_prefs.on = !g_prefs.on; changed(); }
+void toggle() { g_prefs.toggle(utf8(upper(g_output.guid))); changed(); }
 void choose(int preset) {
     if (g_output.guid.empty()) return;
     g_prefs.choose(utf8(upper(g_output.guid)), presets()[preset].name);
@@ -223,7 +248,7 @@ void choose(int preset) {
 // a slider moves many times in a row: the sound follows at once and the file waits for it to stop
 void change(const afino::Mix& mix) {
     if (g_output.guid.empty()) return;
-    const bool wasOn = g_prefs.on;
+    const bool wasOn = playsHere();
     g_prefs.adjust(utf8(upper(g_output.guid)), mix);
     if (!wasOn) return changed();
     sendAll();
@@ -263,15 +288,21 @@ void removePreset(const std::string& name) {
     g_prefs.removed(name);
     changed();
 }
+bool hasEngine(const std::string& id) {
+    for (const auto& d : g_devices) if (utf8(upper(d.first.guid)) == id) return true;
+    return false;
+}
 bool answer(HWND from, LPARAM message) {
     const auto text = receivedText(message, kRequestText);
     const auto request = text && isReceiver(from) ? afino::parseRequest(*text) : std::nullopt;
     if (!request) return false;
-    if (g_window != from || request->kind == afino::WindowRequest::Kind::Hello) g_presetsTold = -1;
+    if (g_window != from || request->kind == afino::WindowRequest::Kind::Hello) { g_presetsTold = -1; g_devicesTold = "?"; }
     g_window = from;
     // even a request that changes nothing gets the real state back, so the window never shows a wrong one
     PostMessageW(g_main, kTellMessage, 0, 0);
-    if (request->kind == afino::WindowRequest::Kind::Switch && request->on != g_prefs.on) toggle();
+    if (request->kind == afino::WindowRequest::Kind::Switch && request->on != playsHere()) toggle();
+    if (request->kind == afino::WindowRequest::Kind::SwitchAt && hasEngine(request->output)) { g_prefs.switchAt(request->output, request->on); changed(); }
+    if (request->kind == afino::WindowRequest::Kind::ChooseAt && hasEngine(request->output) && afino::presetNamed(request->preset, presets())) { g_prefs.chooseAt(request->output, request->preset); changed(); }
     if (request->kind == afino::WindowRequest::Kind::Compare) compare(request->on && g_ready);
     if (request->kind == afino::WindowRequest::Kind::Change && g_ready) change(request->mix);
     if (request->kind == afino::WindowRequest::Kind::Save && g_ready) savePreset(request->preset);
@@ -353,7 +384,7 @@ void command(UINT id) {
 void menu(int x, int y) {
     HMENU all = CreatePopupMenu(), list = CreatePopupMenu(), config = CreatePopupMenu(), keys = CreatePopupMenu();
     const ShortcutInfo& shortcut = shortcutInfo(g_prefs.shortcut);
-    wstring first = g_prefs.on ? L"&Desligar equalizador" : L"&Ligar equalizador";
+    wstring first = playsHere() ? L"&Desligar equalizador" : L"&Ligar equalizador";
     if (shortcut.key && g_shortcutOk) first += wstring(L"\t") + shortcut.text;
     if (g_repair) {
         AppendMenuW(all, MF_STRING, kRepair, L"&Reparar saída de som...");
@@ -552,7 +583,7 @@ void draw(HDC dc) {
     }
 
     g.Flush(FlushIntentionSync);
-    const bool on = g_prefs.on && g_ready;
+    const bool on = playsHere() && g_ready;
     text(dc, g_comparing ? L"Som original" : stateText(), {px(20), px(18), px(kWidth - 70), px(40)}, g_title, t.text);
     wstring under = g_output.name.empty() ? L"Ligue um fone ou uma caixa" : g_output.name;
     text(dc, under, {px(20), px(40), px(kWidth - 70), px(56)}, g_small, g_repair ? t.warning : t.soft);

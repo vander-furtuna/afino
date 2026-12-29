@@ -1,4 +1,5 @@
 // the window: a separate program that ends when it closes, so its memory goes back to windows
+#include "../application/devices.h"
 #include "../application/preset_groups.h"
 #include "../application/simple_mode.h"
 #include "../windows/window_link.h"
@@ -93,7 +94,11 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     controls::NavigationView menu{nullptr};
     controls::ToggleSwitch startUp{nullptr};
     controls::ComboBox shortcut{nullptr};
-    controls::TextBlock shortcutHelp{nullptr}, outputsHelp{nullptr};
+    controls::TextBlock shortcutHelp{nullptr};
+    struct DeviceRow { std::string id; controls::TextBlock state; controls::ComboBox preset; controls::ToggleSwitch on; };
+    std::vector<afino::Device> devices;
+    std::vector<DeviceRow> deviceRows;
+    std::string deviceRowsShown;  // what the rows were made from, because making them again closes an open list
     std::vector<std::pair<std::string, controls::RadioButton>> rows;
     struct Dial { controls::Slider slider; controls::TextBlock value; float afino::Mix::*what; };
     std::vector<Dial> dials;
@@ -104,7 +109,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     afino::TrayStatus status;
     afino::Library library;
     std::vector<afino::Preset> presets = afino::factoryPresets();
-    std::string arrived, arrivedLibrary, listed;
+    std::string arrived, arrivedLibrary, arrivedDevices, listed;
     bool drawing = false;  // the changes on the screen come from the tray, not from the person
     bool holding = false, asking = false;
     int ticks = 0;
@@ -138,6 +143,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         listPresets();
         listDials();
         listSettings();
+        setUpTool(root.FindName(L"PickOutputs").as<controls::Button>(), L"/saidas");
         setUpMenu();
         onSwitch = root.FindName(L"OnSwitch").as<controls::ToggleSwitch>();
         onSwitch.Toggled([this](auto&&, auto&&) { if (!drawing) ask({afino::WindowRequest::Kind::Switch, "", onSwitch.IsOn()}); });
@@ -183,15 +189,102 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         const auto title = root.FindName(L"TitleArea").as<controls::TitleBar>();
         menu = root.FindName(L"Menu").as<controls::NavigationView>();
         menu.SelectionChanged([this](auto&&, const controls::NavigationViewSelectionChangedEventArgs& e) {
-            const bool settings = e.SelectedItem() == root.FindName(L"SettingsItem");
-            root.FindName(L"SettingsPage").as<mux::UIElement>().Visibility(settings ? mux::Visibility::Visible : mux::Visibility::Collapsed);
-            root.FindName(L"EqualizerPage").as<mux::UIElement>().Visibility(settings ? mux::Visibility::Collapsed : mux::Visibility::Visible);
+            for (const auto [item, page] : {std::pair{L"EqualizerItem", L"EqualizerPage"}, std::pair{L"DevicesItem", L"DevicesPage"}, std::pair{L"SettingsItem", L"SettingsPage"}})
+                root.FindName(page).as<mux::UIElement>().Visibility(e.SelectedItem() == root.FindName(item) ? mux::Visibility::Visible : mux::Visibility::Collapsed);
         });
         // in a narrow window the menu closes, and this button brings it back
         menu.DisplayModeChanged([title](auto&&, const controls::NavigationViewDisplayModeChangedEventArgs& e) {
             title.IsPaneToggleButtonVisible(e.DisplayMode() != controls::NavigationViewDisplayMode::Expanded);
         });
         title.PaneToggleRequested([this](auto&&, auto&&) { menu.IsPaneOpen(!menu.IsPaneOpen()); });
+    }
+
+    struct Card { controls::Border frame; controls::TextBlock help; };
+    Card makeCard(const wchar_t* icon, const wstring& name, const wstring& text, const mux::FrameworkElement& control) {
+        const auto made = fromTemplate<controls::Border>(root, L"Card");
+        const auto parts = made.Child().as<controls::Grid>().Children();
+        parts.GetAt(0).as<controls::FontIcon>().Glyph(icon);
+        const auto texts = parts.GetAt(1).as<controls::StackPanel>().Children();
+        texts.GetAt(0).as<controls::TextBlock>().Text(name);
+        const auto help = texts.GetAt(1).as<controls::TextBlock>();
+        help.Text(text);
+        if (control) parts.GetAt(2).as<controls::ContentPresenter>().Content(control);
+        return {made, help};
+    }
+
+    static controls::ToggleSwitch makeSwitch(const wstring& spoken) {
+        const controls::ToggleSwitch made;
+        made.MinWidth(0);
+        made.Margin({0, 0, -12, 0});  // the room of the text that this one does not have
+        made.OnContent(winrt::box_value(L""));
+        made.OffContent(winrt::box_value(L""));
+        mux::Automation::AutomationProperties::SetName(made, spoken);
+        return made;
+    }
+
+    void setUpTool(const controls::Button& button, const wchar_t* what) {
+        button.IsEnabled(GetFileAttributesW(maintenancePath().c_str()) != INVALID_FILE_ATTRIBUTES);
+        button.Click([this, what](auto&&, auto&&) { maintenance(what); });
+    }
+
+    // ---- one row for each output that has the engine
+    void listDevices() {
+        std::string shown = listed;
+        for (const auto& d : devices) shown += '\n' + d.id + '\t' + d.name + '\t' + std::to_string(static_cast<int>(d.shape));
+        if (shown == deviceRowsShown) return;
+        deviceRowsShown = shown;
+        const auto page = root.FindName(L"Devices").as<controls::StackPanel>().Children();
+        page.Clear();
+        deviceRows.clear();
+        for (const auto& d : devices) {
+            const wstring name = wide(d.name);
+            const controls::ComboBox preset;
+            preset.Width(200);
+            preset.VerticalAlignment(mux::VerticalAlignment::Center);
+            mux::Automation::AutomationProperties::SetName(preset, L"Preset de " + name);
+            for (const auto& p : presets) preset.Items().Append(winrt::box_value(wide(p.name)));
+            preset.SelectionChanged([this, id = d.id, box = winrt::make_weak(preset)](auto&&, auto&&) {
+                const auto b = box.get();
+                const int picked = b ? b.SelectedIndex() : -1;
+                if (drawing || picked < 0 || picked >= static_cast<int>(presets.size())) return;
+                touched = 0;
+                afino::WindowRequest request{afino::WindowRequest::Kind::ChooseAt, presets[picked].name};
+                request.output = id;
+                ask(request);
+            });
+            const auto on = makeSwitch(L"Equalizador em " + name);
+            on.Toggled([this, id = d.id, key = winrt::make_weak(on)](auto&&, auto&&) {
+                const auto k = key.get();
+                if (drawing || !k) return;
+                afino::WindowRequest request{afino::WindowRequest::Kind::SwitchAt, "", k.IsOn()};
+                request.output = id;
+                ask(request);
+            });
+            const controls::StackPanel both;
+            both.Orientation(controls::Orientation::Horizontal);
+            both.Spacing(16);
+            both.Children().Append(preset);
+            both.Children().Append(on);
+            const wchar_t* icon = d.shape == afino::Device::Shape::Headphones ? L"\uE7F6" : d.shape == afino::Device::Shape::Display ? L"\uE7F4" : d.shape == afino::Device::Shape::Speakers ? L"\uE7F5" : L"\uE995";
+            const auto card = makeCard(icon, name, L"", both);
+            page.Append(card.frame);
+            deviceRows.push_back({d.id, card.help, preset, on});
+        }
+    }
+
+    void drawDevices() {
+        const bool connected = link == afino::TrayLink::Connected;
+        for (size_t i = 0; i < deviceRows.size() && i < devices.size(); ++i) {
+            const auto& d = devices[i];
+            const auto& row = deviceRows[i];
+            const auto preset = std::find_if(presets.begin(), presets.end(), [&](const afino::Preset& p) { return p.name == d.preset; });
+            row.state.Text(connected ? wide(afino::deviceState(d, status.everywhere)) : L"");
+            row.preset.IsEnabled(connected);
+            row.preset.SelectedIndex(preset == presets.end() ? -1 : static_cast<int>(preset - presets.begin()));
+            row.on.IsEnabled(connected);
+            row.on.IsOn(d.on);
+        }
+        root.FindName(L"NoDevices").as<mux::UIElement>().Visibility(connected && devices.empty() ? mux::Visibility::Visible : mux::Visibility::Collapsed);
     }
 
     void listSettings() {
@@ -202,35 +295,20 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             page.Append(title);
         };
         const auto card = [&](const wchar_t* icon, const wstring& name, const wstring& text, const mux::FrameworkElement& control) {
-            const auto made = fromTemplate<controls::Border>(root, L"Card");
-            const auto parts = made.Child().as<controls::Grid>().Children();
-            parts.GetAt(0).as<controls::FontIcon>().Glyph(icon);
-            const auto texts = parts.GetAt(1).as<controls::StackPanel>().Children();
-            texts.GetAt(0).as<controls::TextBlock>().Text(name);
-            const auto help = texts.GetAt(1).as<controls::TextBlock>();
-            help.Text(text);
-            if (control) {
-                parts.GetAt(2).as<controls::ContentPresenter>().Content(control);
-            }
-            page.Append(made);
-            return help;
+            const auto made = makeCard(icon, name, text, control);
+            page.Append(made.frame);
+            return made.help;
         };
         const auto tool = [&](const wchar_t* label, const wchar_t* spoken, const wchar_t* what) {
             const controls::Button button;
             mux::Automation::AutomationProperties::SetName(button, spoken);
             button.Content(winrt::box_value(label));
-            button.IsEnabled(GetFileAttributesW(maintenancePath().c_str()) != INVALID_FILE_ATTRIBUTES);
-            button.Click([this, what](auto&&, auto&&) { maintenance(what); });
+            setUpTool(button, what);
             return button;
         };
 
         group(L"Uso");
-        startUp = controls::ToggleSwitch();
-        startUp.MinWidth(0);
-        startUp.Margin({0, 0, -12, 0});  // the room of the text that this one does not have
-        mux::Automation::AutomationProperties::SetName(startUp, L"Iniciar com o Windows");
-        startUp.OnContent(winrt::box_value(L""));
-        startUp.OffContent(winrt::box_value(L""));
+        startUp = makeSwitch(L"Iniciar com o Windows");
         startUp.Toggled([this](auto&&, auto&&) { if (!drawing && startUp.IsOn() != status.startUp) ask({afino::WindowRequest::Kind::StartUp, "", startUp.IsOn()}); });
         card(L"\uE7E8", L"Iniciar com o Windows", L"Abre só o ícone perto do relógio, sem a janela.", startUp);
         shortcut = controls::ComboBox();
@@ -244,7 +322,6 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         shortcutHelp = card(L"\uE765", L"Atalho para ligar e desligar", L"", shortcut);
 
         group(L"Motor de áudio");
-        outputsHelp = card(L"\uE7F6", L"Saídas de som", L"", tool(L"Escolher", L"Escolher saídas de som", L"/saidas"));
         card(L"\uE90F", L"Reparar", L"Regrava os arquivos e recoloca o motor onde ele faltar. Esta janela fecha, e o som para por alguns segundos.", tool(L"Reparar", L"Reparar o motor de áudio", L"/reparar"));
         card(L"\uE74D", L"Desinstalar", L"Remove o Afino e devolve o som original. Você escolhe se guarda os presets.", tool(L"Desinstalar", L"Desinstalar o Afino", L"/desinstalar"));
 
@@ -408,6 +485,10 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
                 arrivedLibrary = *presetsText;  // the status that comes next puts it on the screen
                 return true;
             }
+            if (const auto devicesText = receivedText(b, kDevicesText)) {
+                arrivedDevices = *devicesText;
+                return true;
+            }
             const auto text = receivedText(b, kStatusText);
             if (!text) return false;
             arrived = *text;
@@ -430,6 +511,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
                 presets = library.all();
                 listPresets();
             }
+            devices = afino::parseDevices(arrivedDevices);
             draw();
             if (g_check) check();
         }
@@ -488,16 +570,18 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         onSwitch.IsEnabled(connected);
         onSwitch.IsOn(connected && status.on);
         root.FindName(L"StateText").as<controls::TextBlock>().Text(!connected ? L"Fechado" : status.on ? L"Ligado" : L"Desligado");
+        const bool onlyHere = connected && !status.on && status.everywhere;
         const bool keys = connected && status.shortcut != Shortcut::None && status.shortcutWorks;
         const auto keysText = root.FindName(L"ShortcutText").as<controls::TextBlock>();
-        keysText.Text(keys ? shortcutInfo(status.shortcut).text : L"");
-        keysText.Visibility(keys ? mux::Visibility::Visible : mux::Visibility::Collapsed);
+        keysText.Text(onlyHere ? L"Só nesta saída" : keys ? shortcutInfo(status.shortcut).text : L"");
+        keysText.Visibility(onlyHere || keys ? mux::Visibility::Visible : mux::Visibility::Collapsed);
         startUp.IsEnabled(connected);
         startUp.IsOn(connected && status.startUp);
         shortcut.IsEnabled(connected);
         shortcut.SelectedIndex(connected ? static_cast<int>(status.shortcut) : -1);
         shortcutHelp.Text(wide(afino::shortcutAdvice(status)));
-        outputsHelp.Text(connected ? wide(afino::outputsText(status.outputs)) : L"");
+        listDevices();
+        drawDevices();
         root.FindName(L"OutputName").as<controls::TextBlock>().Text(connected && !status.output.empty() ? wide(status.output) : L"Equalizador");
         for (const auto& d : dials) d.slider.IsEnabled(connected && status.ready && (d.what != &afino::Mix::strength || afino::strengthMatters(status, presets)));
         compare.IsEnabled(connected && status.ready && status.on);
@@ -508,6 +592,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         const std::string text = afino::windowNotice(link, status);
         notice.Message(wide(text));
         notice.IsOpen(!text.empty());
+        notice.Visibility(text.empty() ? mux::Visibility::Collapsed : mux::Visibility::Visible);  // closed, it would still keep its margin
         const auto way = afino::noticeAction(link, status);
         const auto button = root.FindName(L"NoticeButton").as<controls::Button>();
         button.Content(winrt::box_value(way == afino::NoticeAction::Repair ? L"Reparar" : way == afino::NoticeAction::AddOutput ? L"Adicionar" : L"Abrir o Afino"));
@@ -562,10 +647,18 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             // the presets of the person come right after the flat one
             const bool shown = status.preset == "Teste & cia" && rows[1].first == status.preset && rows[1].second.IsChecked().Value() && dials[0].slider.Value() == 0;
             if (!shown) return;
-            menu.SelectedItem(root.FindName(L"SettingsItem"));
+            const auto visible = [&](const wchar_t* page) { return root.FindName(page).as<mux::UIElement>().Visibility() == mux::Visibility::Visible; };
+            if (status.shortcut != Shortcut::None) menu.SelectedItem(root.FindName(L"SettingsItem"));
             if (!status.startUp) startUp.IsOn(true);
             else if (status.shortcut != Shortcut::None) shortcut.SelectedIndex(static_cast<int>(Shortcut::None));
-            else if (startUp.IsOn() && root.FindName(L"SettingsPage").as<mux::UIElement>().Visibility() == mux::Visibility::Visible) Exit();
+            else if (devices.size() != 2 || deviceRows.size() != 2) return;
+            else if (devices[1].on) {
+                if (startUp.IsOn() && visible(L"SettingsPage")) deviceRows[1].on.IsOn(false);
+            } else if (devices[1].preset != "Plano") deviceRows[1].preset.SelectedIndex(0);
+            else {
+                menu.SelectedItem(root.FindName(L"DevicesItem"));
+                if (visible(L"DevicesPage") && !visible(L"SettingsPage") && !deviceRows[1].on.IsOn() && deviceRows[1].preset.SelectedIndex() == 0) Exit();
+            }
         } else if (status.preset != rows.back().first) rows.back().second.IsChecked(true);
         else if (status.mix.bass != 3) dials[0].slider.Value(3);
         else if (rows.back().second.IsChecked().Value() && dials[0].value.Text() == L"+3,0 dB") {

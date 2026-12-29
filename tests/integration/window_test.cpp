@@ -1,4 +1,4 @@
-#include "../../src/application/window_messages.h"
+#include "../../src/application/devices.h"
 #include "../../src/core/library.h"
 #include "../../src/windows/window_link.h"
 #include <catch2/catch_test_macros.hpp>
@@ -13,6 +13,7 @@ constexpr UINT kTell = WM_APP + 1;
 struct Pretend {
     afino::TrayStatus status{true, true, false, "Fones de teste", "Rock"};
     std::vector<afino::WindowRequest> asked;
+    std::vector<afino::Device> devices{{"{A}", "Fones de teste", "Rock", true, true, true}, {"{B}", "TV", "Rock"}};
     HWND window = nullptr;
     afino::Library library;
     bool speaks = true;
@@ -53,10 +54,17 @@ LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
         }
         if (request->kind == afino::WindowRequest::Kind::StartUp) g_tray.status.startUp = request->on;
         if (request->kind == afino::WindowRequest::Kind::Keys) g_tray.status.shortcut = request->shortcut;
+        for (auto& d : g_tray.devices) {
+            if (d.id != request->output) continue;
+            if (request->kind == afino::WindowRequest::Kind::SwitchAt) d.on = request->on;
+            if (request->kind == afino::WindowRequest::Kind::ChooseAt) d.preset = request->preset;
+        }
         PostMessageW(w, kTell, 0, 0);
         return TRUE;
     }
-    if (m == kTell) return sendText(g_tray.window, w, kLibraryText, afino::formatLibrary(g_tray.library)) == Sent::Accepted && sendText(g_tray.window, w, kStatusText, afino::formatStatus(g_tray.status)) == Sent::Accepted;
+    if (m == kTell) return sendText(g_tray.window, w, kLibraryText, afino::formatLibrary(g_tray.library)) == Sent::Accepted
+        && sendText(g_tray.window, w, kDevicesText, afino::formatDevices(g_tray.devices)) == Sent::Accepted
+        && sendText(g_tray.window, w, kStatusText, afino::formatStatus(g_tray.status)) == Sent::Accepted;
     return DefWindowProcW(w, m, a, b);
 }
 
@@ -91,7 +99,7 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     g_tray = {};
     const DWORD code = runWindow();
     CHECK(code == 0);
-    REQUIRE(g_tray.asked.size() == 6);
+    REQUIRE(g_tray.asked.size() == 8);
     CHECK(g_tray.asked[0].kind == afino::WindowRequest::Kind::Hello);
     CHECK(g_tray.asked[1].kind == afino::WindowRequest::Kind::Choose);
     CHECK(g_tray.asked[1].preset == "Voz clara");
@@ -103,6 +111,13 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     CHECK(g_tray.status.startUp);
     CHECK(g_tray.asked[5].kind == afino::WindowRequest::Kind::Keys);
     CHECK(g_tray.status.shortcut == afino::Shortcut::None);
+    // the output that is away, and only that one
+    CHECK(g_tray.asked[6].kind == afino::WindowRequest::Kind::SwitchAt);
+    CHECK_FALSE(g_tray.devices[1].on);
+    CHECK(g_tray.asked[7].kind == afino::WindowRequest::Kind::ChooseAt);
+    CHECK(g_tray.devices[1].preset == "Plano");
+    CHECK(g_tray.devices[0].on);
+    CHECK(g_tray.devices[0].preset == "Rock");
     // everything comes from its own folder, so it opens on a computer without the windows app runtime
     CHECK(g_tray.ownFiles > 10);
     CHECK(g_tray.installedFiles == 0);

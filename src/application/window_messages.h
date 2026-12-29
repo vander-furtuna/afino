@@ -7,7 +7,7 @@
 namespace afino {
 
 struct TrayStatus {
-    bool on = false;
+    bool on = false;      // in the output that is playing
     bool ready = false;   // the engine is in the output that is playing
     bool repair = false;
     std::string output;   // its name, or empty when there is none
@@ -18,16 +18,17 @@ struct TrayStatus {
     bool startUp = false;  // opens with windows
     Shortcut shortcut = Shortcut::CtrlAltF9;
     bool shortcutWorks = true;  // false when another program already has it
-    int outputs = 0;            // how many have the engine
+    bool everywhere = true;     // the main switch; when only the output is off, this one stays on
 };
 
 struct WindowRequest {
-    enum class Kind { Hello, Choose, Switch, Change, Compare, Save, Rename, Remove, StartUp, Keys } kind = Kind::Hello;
-    std::string preset;   // for Choose, Save, Rename and Remove
-    bool on = false;      // for Switch, Compare and StartUp
+    enum class Kind { Hello, Choose, Switch, Change, Compare, Save, Rename, Remove, StartUp, Keys, ChooseAt, SwitchAt } kind = Kind::Hello;
+    std::string preset;   // for Choose, ChooseAt, Save, Rename and Remove
+    bool on = false;      // for Switch, SwitchAt, Compare and StartUp
     Mix mix;              // for Change
     std::string newName;  // for Rename
     Shortcut shortcut = Shortcut::None;  // for Keys
+    std::string output;   // for ChooseAt and SwitchAt
 };
 
 namespace detail {
@@ -58,7 +59,7 @@ inline std::optional<Shortcut> parseShortcut(const std::string& s) {
 inline std::string formatStatus(const TrayStatus& s) {
     const auto flag = [](bool b) { return b ? "1\n" : "0\n"; };
     return std::string("on=") + flag(s.on) + "ready=" + flag(s.ready) + "repair=" + flag(s.repair) + "output=" + detail::oneLine(s.output) + "\nmix=" + formatMix(s.mix) + "\ncomparing=" + flag(s.comparing) + "unsaved=" + flag(s.unsaved)
-        + "startup=" + flag(s.startUp) + "keys=" + std::to_string(static_cast<int>(s.shortcut)) + "\nkeyswork=" + flag(s.shortcutWorks) + "outputs=" + std::to_string(s.outputs) + "\npreset=" + detail::oneLine(s.preset) + "\n";
+        + "startup=" + flag(s.startUp) + "keys=" + std::to_string(static_cast<int>(s.shortcut)) + "\nkeyswork=" + flag(s.shortcutWorks) + "everywhere=" + flag(s.everywhere) + "preset=" + detail::oneLine(s.preset) + "\n";
 }
 
 inline std::optional<TrayStatus> parseStatus(std::string text) {
@@ -75,7 +76,7 @@ inline std::optional<TrayStatus> parseStatus(std::string text) {
         else if (name == "startup") s.startUp = value == "1";
         else if (name == "keys") s.shortcut = detail::parseShortcut(value).value_or(s.shortcut);
         else if (name == "keyswork") s.shortcutWorks = value == "1";
-        else if (name == "outputs") s.outputs = std::clamp(std::atoi(value.c_str()), 0, 999);
+        else if (name == "everywhere") s.everywhere = value == "1";
         else if (name == "preset") { s.preset = value; complete = true; }
     }
     return complete ? std::optional(s) : std::nullopt;
@@ -92,6 +93,8 @@ inline std::string formatRequest(const WindowRequest& r) {
         case WindowRequest::Kind::Remove: return "remove=" + detail::oneLine(r.preset) + "\n";
         case WindowRequest::Kind::StartUp: return std::string("startup=") + (r.on ? "1\n" : "0\n");
         case WindowRequest::Kind::Keys: return "keys=" + std::to_string(static_cast<int>(r.shortcut)) + "\n";
+        case WindowRequest::Kind::ChooseAt: return "chooseat=" + detail::oneLine(r.output) + "\t" + detail::oneLine(r.preset) + "\n";
+        case WindowRequest::Kind::SwitchAt: return "switchat=" + detail::oneLine(r.output) + (r.on ? "\t1\n" : "\t0\n");
         default: return "hello=1\n";
     }
 }
@@ -112,6 +115,14 @@ inline std::optional<WindowRequest> parseRequest(std::string text) {
         return WindowRequest{name == "switch" ? WindowRequest::Kind::Switch : name == "compare" ? WindowRequest::Kind::Compare : WindowRequest::Kind::StartUp, "", value == "1"};
     if (name == "keys")
         if (const auto keys = detail::parseShortcut(value)) return WindowRequest{WindowRequest::Kind::Keys, "", false, {}, "", *keys};
+    if (name == "chooseat" || name == "switchat") {
+        const size_t tab = value.find('\t');
+        if (tab == std::string::npos || tab == 0 || tab + 1 == value.size()) return std::nullopt;
+        const std::string rest = value.substr(tab + 1);
+        if (name == "chooseat") return WindowRequest{WindowRequest::Kind::ChooseAt, rest, false, {}, "", Shortcut::None, value.substr(0, tab)};
+        if (rest != "0" && rest != "1") return std::nullopt;
+        return WindowRequest{WindowRequest::Kind::SwitchAt, "", rest == "1", {}, "", Shortcut::None, value.substr(0, tab)};
+    }
     if (name == "mix")
         if (const auto mix = parseMix(value)) return WindowRequest{WindowRequest::Kind::Change, "", false, *mix};
     return std::nullopt;
@@ -139,9 +150,6 @@ inline NoticeAction noticeAction(TrayLink link, const TrayStatus& s) {
 }
 
 // ---- the settings page
-inline std::string outputsText(int count) {
-    return count == 0 ? "O Afino não está em nenhuma saída de som." : count == 1 ? "O Afino funciona em 1 saída de som." : "O Afino funciona em " + std::to_string(count) + " saídas de som.";
-}
 inline std::string shortcutAdvice(const TrayStatus& s) {
     if (s.shortcut == Shortcut::None) return "Sem atalho, use a chave do menu ou o ícone perto do relógio.";
     if (!s.shortcutWorks) return "Outro programa já usa este atalho. Escolha outro.";
