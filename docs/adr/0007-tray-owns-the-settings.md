@@ -19,5 +19,6 @@ O motor aceita um só programa por vez, e o ajuste é guardado num arquivo da pe
 - Qualquer programa da mesma pessoa pode pedir a troca de preset. Ele só consegue o que a janela faz: escolher um preset de fábrica, mudar tom e força dentro dos limites, comparar e ligar ou desligar.
 - Ao mover um controle, o som muda na hora, e a bandeja grava o arquivo meio segundo depois do último movimento.
 - Se a janela fechar no meio de uma comparação, a bandeja percebe em até 2 segundos e volta ao preset.
+- O Windows bloqueia mensagens de um programa comum para um de administrador. A janela e a bandeja liberam só `WM_COPYDATA`, para funcionar quando uma delas é aberta por um Terminal de administrador.
 - Uma bandeja de versão anterior não entende os pedidos. A janela percebe e avisa.
 - A janela se lembra de uma só bandeja, e a bandeja de uma só janela. Abrir a janela de novo traz a primeira para a frente.

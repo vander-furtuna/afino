@@ -242,6 +242,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         RegisterClassW(&c);
         receiver = CreateWindowExW(0, kReceiverClass, nullptr, 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, c.hInstance, nullptr);
         winrt::check_pointer(receiver);
+        hearEveryone(receiver);
         SetWindowLongPtrW(receiver, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
     }
 

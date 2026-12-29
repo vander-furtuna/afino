@@ -767,6 +767,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int) {
     RegisterClassExW(&c);
     g_main = CreateWindowExW(0, kTrayClass, L"Afino", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
     if (!g_main) return 1;
+    hearEveryone(g_main);
     WTSRegisterSessionNotification(g_main, NOTIFY_FOR_THIS_SESSION);
     applyShortcut();
     showIcon(true);
