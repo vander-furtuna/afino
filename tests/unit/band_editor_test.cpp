@@ -134,6 +134,8 @@ TEST_CASE("undo brings back the filters lost by picking another preset") {
     const Edit rock{"Rock", {}, {}}, changed{"Rock", {}, Draft{{{Kind::Bell, 100, 3, 1}}}}, jazz{"Jazz", {}, {}};
     h.see("Fones", rock);
     CHECK_FALSE(h.canUndo());
+    CHECK_FALSE(h.canUndo("Fones", rock));
+    CHECK(h.canUndo("Fones", changed));
     CHECK(h.see("Fones", changed));
     CHECK_FALSE(h.see("Fones", changed));
     h.see("Fones", jazz);

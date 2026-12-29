@@ -38,7 +38,7 @@ A ordem do trabalho também foi pedida: primeiro modelar bem, depois ir para o c
 | Versão do Windows | Só o 11 no começo | Metade das combinações para testar |
 | Regra de uso | O equalizador funciona enquanto o ícone está na bandeja | Uma regra só, fácil de entender |
 | Tipo de instalador | Clássico, e não MSIX | O MSIX não aceita mudanças no registro da máquina nem módulos carregados por outros processos |
-| Modos | Simples e avançado mostram a mesma curva | Ninguém perde o ajuste ao trocar de modo |
+| Modos | Simples, Faixas e Avançado mostram a mesma curva | Ninguém perde o ajuste ao trocar de modo |
 | Ajuste por saída | Cada fone ou caixa guarda o próprio preset | Fones diferentes pedem ajustes diferentes |
 
 ## Metas [Proposta]
@@ -46,7 +46,7 @@ A ordem do trabalho também foi pedida: primeiro modelar bem, depois ir para o c
 | Situação | Meta | Medido até agora |
 | --- | --- | --- |
 | Bandeja, com a janela fechada | Até 10 MB | Até 2,5 MB com uso do painel, e 1,7 MB depois de quase 3 horas |
-| Janela aberta | Até 120 MB | 109 MB no total e 37 MB só dela, ao abrir. Depois de abrir as quatro telas e uma lista, 136 MB e 52 MB, acima da meta. Com o modo avançado aberto, 127 MB e 47 MB |
+| Janela aberta | Até 120 MB | 109 MB no total e 37 MB só dela, ao abrir. Depois de abrir as quatro telas e uma lista, 136 MB e 52 MB, acima da meta. Com o modo avançado aberto, 127 MB e 47 MB; com os três modos abertos, 135 MB e 56 MB |
 | Memória extra no `audiodg.exe` | Até 5 MB | 3 MB com o protótipo. No motor completo, ficou estável por 10 minutos, sem comparação com e sem |
 | Processador, tocando música | Até 1% de um núcleo | 0,038% só no motor, no preset Plano |
 | Atraso acrescentado | Abaixo de 1 ms | O motor informa zero. Falta medir por gravação |

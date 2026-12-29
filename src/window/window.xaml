@@ -103,6 +103,14 @@
         <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
       </Grid>
     </DataTemplate>
+    <DataTemplate x:Key="BandSlider">
+      <StackPanel Spacing="4">
+        <TextBlock HorizontalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        <Slider Orientation="Vertical" Height="180" HorizontalAlignment="Center" Minimum="-12" Maximum="12" StepFrequency="0.1" SmallChange="0.5" LargeChange="2"
+                TickFrequency="12" TickPlacement="Outside" IsThumbToolTipEnabled="False"/>
+        <TextBlock HorizontalAlignment="Center"/>
+      </StackPanel>
+    </DataTemplate>
     <DataTemplate x:Key="GridLine">
       <Border Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
     </DataTemplate>
@@ -130,6 +138,7 @@
             <StackPanel x:Name="TopTools" Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
               <SelectorBar x:Name="Mode" VerticalAlignment="Center" AutomationProperties.Name="Modo do equalizador">
                 <SelectorBarItem Text="Simples" IsSelected="True"/>
+                <SelectorBarItem Text="Faixas"/>
                 <SelectorBarItem Text="Avançado"/>
               </SelectorBar>
               <Button x:Name="Compare" VerticalAlignment="Center" Content="Segure para comparar" IsEnabled="False"/>
@@ -157,9 +166,83 @@
             <Button x:Name="SavePreset" Content="Salvar como preset" IsEnabled="False"/>
             <Button x:Name="RenamePreset" Content="Renomear" Visibility="Collapsed"/>
             <Button x:Name="RemovePreset" Content="Apagar" Visibility="Collapsed"/>
-            <TextBlock x:Name="EditedNote" Text="Filtros alterados no modo Avançado, ainda não salvos" VerticalAlignment="Center" Visibility="Collapsed" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <TextBlock x:Name="EditedNote" Text="Filtros alterados, ainda não salvos" VerticalAlignment="Center" Visibility="Collapsed" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
           </StackPanel>
           <StackPanel x:Name="Presets"/>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+    <DataTemplate x:Key="BandsPage">
+      <ScrollViewer>
+        <StackPanel Padding="40,28">
+          <Grid ColumnSpacing="16" RowSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel>
+              <TextBlock x:Name="OutputName" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                         AutomationProperties.HeadingLevel="Level1"/>
+              <TextBlock Text="Saída em uso. Cada saída guarda o próprio ajuste." Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                         TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <StackPanel x:Name="TopTools" Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+              <SelectorBar x:Name="Mode" VerticalAlignment="Center" AutomationProperties.Name="Modo do equalizador">
+                <SelectorBarItem Text="Simples"/>
+                <SelectorBarItem Text="Faixas" IsSelected="True"/>
+                <SelectorBarItem Text="Avançado"/>
+              </SelectorBar>
+              <Button x:Name="Compare" VerticalAlignment="Center" Content="Segure para comparar" IsEnabled="False"/>
+            </StackPanel>
+          </Grid>
+          <Grid Margin="0,20,0,0" ColumnSpacing="16" RowSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ComboBox x:Name="PresetBox" Width="200" AutomationProperties.Name="Preset"/>
+              <Button x:Name="Undo" Height="32" ToolTipService.ToolTip="Desfazer (Ctrl + Z)" AutomationProperties.Name="Desfazer" IsEnabled="False">
+                <Button.KeyboardAccelerators><KeyboardAccelerator Key="Z" Modifiers="Control"/></Button.KeyboardAccelerators>
+                <FontIcon Glyph="&#xE7A7;" FontSize="14"/>
+              </Button>
+              <Button x:Name="Redo" Height="32" ToolTipService.ToolTip="Refazer (Ctrl + Y)" AutomationProperties.Name="Refazer" IsEnabled="False">
+                <Button.KeyboardAccelerators><KeyboardAccelerator Key="Y" Modifiers="Control"/></Button.KeyboardAccelerators>
+                <FontIcon Glyph="&#xE7A6;" FontSize="14"/>
+              </Button>
+            </StackPanel>
+            <StackPanel x:Name="EditTools" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+              <Button x:Name="DropDraft" Content="Descartar" Visibility="Collapsed"/>
+              <Button x:Name="ZeroBands" Content="Zerar faixas" IsEnabled="False"/>
+              <Button x:Name="SavePreset" Content="Salvar" IsEnabled="False"/>
+            </StackPanel>
+          </Grid>
+          <Border Height="200" Margin="0,12,0,8" CornerRadius="8" BorderThickness="1"
+                  Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+            <Grid x:Name="CurveArea" AutomationProperties.AccessibilityView="Raw">
+              <Canvas x:Name="CurveGrid"/>
+              <Polygon x:Name="CurveFill" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.2"/>
+              <Polyline x:Name="CurveLine" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2.5" StrokeLineJoin="Round"/>
+            </Grid>
+          </Border>
+          <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="Phrase" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <TextBlock x:Name="EditedNote" Grid.Column="1" Text="Alterações ainda não salvas" Visibility="Collapsed" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+          </Grid>
+          <Grid x:Name="Sliders" Margin="0,16,0,0"/>
+          <TextBlock x:Name="TenNote" Margin="0,16,0,0" TextWrapping="Wrap" Visibility="Collapsed" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </StackPanel>
       </ScrollViewer>
     </DataTemplate>
@@ -184,6 +267,7 @@
             <StackPanel x:Name="TopTools" Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
               <SelectorBar x:Name="Mode" VerticalAlignment="Center" AutomationProperties.Name="Modo do equalizador">
                 <SelectorBarItem Text="Simples"/>
+                <SelectorBarItem Text="Faixas"/>
                 <SelectorBarItem Text="Avançado" IsSelected="True"/>
               </SelectorBar>
               <Button x:Name="Compare" VerticalAlignment="Center" Content="Segure para comparar" IsEnabled="False"/>
@@ -199,7 +283,7 @@
               <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <ComboBox x:Name="AdvancedPreset" Width="200" AutomationProperties.Name="Preset"/>
+              <ComboBox x:Name="PresetBox" Width="200" AutomationProperties.Name="Preset"/>
               <Button x:Name="Undo" Height="32" ToolTipService.ToolTip="Desfazer (Ctrl + Z)" AutomationProperties.Name="Desfazer" IsEnabled="False">
                 <Button.KeyboardAccelerators><KeyboardAccelerator Key="Z" Modifiers="Control"/></Button.KeyboardAccelerators>
                 <FontIcon Glyph="&#xE7A7;" FontSize="14"/>

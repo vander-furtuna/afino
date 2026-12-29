@@ -5,7 +5,7 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 29/12/2026.
 ## De onde partir
 
 - **Branch:** `develop`, que já tem os padrões do projeto, a bandeja e o instalador. Crie a sua a partir dela.
-- **As etapas 3 e 4 terminaram,** e nada delas está na `main` ainda. A etapa 5 começou pelo modo avançado.
+- **As etapas 3 e 4 terminaram,** e nada delas está na `main` ainda. Da etapa 5, já funcionam os modos Faixas e Avançado.
 - **O merge é sempre de Vander.** O projeto segue o Git Flow do [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Estado de cada parte
@@ -17,7 +17,7 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 29/12/2026.
 | Casos de uso | `src/application` | Ligar o motor à saída, soltar e desfazer, e a chave da proteção. Saíram de `src/windows/system.h` sem mudar o que fazem |
 | Bandeja | `src/tray` | Pronta para a versão sem janela. Testada no PC de Vander, com início automático, temas, escalas e horas de uso |
 | Instalador | `src/installer/installer.cpp` | Escrito. Instalou e desinstalou nos fones Realtek sem deixar restos. Os testes que faltavam foram verificados por Vander |
-| Janela em WinUI 3 | `src/window` | Começada, em C++. Menu lateral, presets, dispositivos, configurações, modo avançado e modo simples: curva, tom, força, comparação e presets, inclusive os da pessoa, pedindo à bandeja. Vai no instalador e abre pela bandeja |
+| Janela em WinUI 3 | `src/window` | Começada, em C++. Menu lateral, presets, dispositivos, configurações, modos Avançado, Faixas e Simples: curva, tom, força, comparação e presets, inclusive os da pessoa, pedindo à bandeja. Vai no instalador e abre pela bandeja |
 
 ## Problemas conhecidos
 
