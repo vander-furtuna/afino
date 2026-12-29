@@ -54,7 +54,7 @@ As cores são as da personalização do Windows. O app acompanha o claro, o escu
 
 **No WinUI 3,** use os recursos prontos do tema, como `AccentFillColorDefaultBrush` e `TextOnAccentFillColorPrimaryBrush`. O Windows já calcula os tons da cor de destaque para cada tema.
 
-**Na bandeja,** que é Win32, o código lê a paleta em `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent`, valor `AccentPalette`: 8 cores de 4 bytes. A posição 1 serve ao tema escuro e a 4, ao claro. [Implementado], e só conferido no Wine com as cores padrão.
+**Na bandeja,** que é Win32, o código lê a paleta em `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent`, valor `AccentPalette`: 8 cores de 4 bytes. A posição 1 serve ao tema escuro e a 4, ao claro. [Implementado], e conferido no Windows, com outra cor de destaque.
 
 Cores neutras das telas, com o azul padrão do Windows como exemplo de destaque:
 

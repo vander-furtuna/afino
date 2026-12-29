@@ -71,3 +71,30 @@ TEST_CASE("a change of settings ends within 60 ms") {
     for (int i = 0; i < 6; ++i) engine->process(sound.data(), sound.data(), 480);
     CHECK_FALSE(engine->changing());
 }
+
+TEST_CASE("comparing plays the original sound at the volume of the preset") {
+    for (const auto& p : factoryPresets()) {
+        INFO(p.name);
+        const Settings preset = build(p.bands, {}), original = originalAtSameVolume(preset);
+        const auto engine = std::make_unique<Engine>();
+        engine->prepare(48000, 2, original);
+        const auto in = tone(4800, 0.5f);
+        std::vector<float> out(in.size());
+        engine->process(in.data(), out.data(), 4800);
+        const double gain = std::pow(10.0, preset.preDb / 20.0);
+        double worst = 0;
+        for (size_t i = 0; i < in.size(); ++i) worst = std::fmax(worst, std::fabs(out[i] - in[i] * gain));
+        CHECK(worst < 1e-6);
+    }
+}
+
+TEST_CASE("comparing with the equalizer off leaves the sound untouched") {
+    const Settings s = originalAtSameVolume(build(factoryPresets()[15].bands, {}, false));
+    REQUIRE(s.preDb < -1);  // a preset that lowers the volume, or this would prove nothing
+    const auto engine = std::make_unique<Engine>();
+    engine->prepare(48000, 2, s);
+    const auto in = tone(4800, 0.9f);
+    std::vector<float> out(in.size());
+    engine->process(in.data(), out.data(), 4800);
+    CHECK(in == out);
+}

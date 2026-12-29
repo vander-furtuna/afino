@@ -10,6 +10,6 @@
 | Outro equalizador instalado | Dois ajustes somados | Detectar o Equalizer APO e avisar antes de instalar | O instalador avisa, e o aviso foi visto num computador com ele |
 | Bluetooth em chamada | O fone muda de perfil e de taxa | Recalcular os filtros a cada formato | O motor recalcula. Falta testar com um fone |
 | Apoio oficial | A Microsoft prevê o efeito no pacote do driver do dispositivo. Anexar a qualquer saída funciona, mas não é suportado | Conferir o uso em cada instalação e ter o reparo | Aceito |
-| Som alto de repente | Voltar ao som original aumenta o volume, porque o pré-ganho sai | [Em aberto](13-open-questions.md) | Sem tratamento |
+| Som alto de repente | Voltar ao som original aumenta o volume, porque o pré-ganho sai | Igualar o volume ao comparar | Feito ao comparar. Ao desligar e sair, o volume ainda sobe, por decisão |
 
 As fontes estão no [anexo](original-design.md).

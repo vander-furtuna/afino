@@ -11,6 +11,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 - O instalador avisa quando o Equalizer APO está no computador, porque os dois ajustes se somam.
 - Compilação com CMake, testes automáticos e guias de colaboração.
 
+### Changed
+
+- "Segure para comparar" toca o som original no mesmo volume do preset.
+- O atalho padrão é Ctrl + Alt + F9. O anterior, Ctrl + Alt + E, impedia de digitar ° com AltGr + E.
+
 ### Fixed
 
 - O instalador silencioso terminava com sucesso mesmo quando uma saída recusava o motor.

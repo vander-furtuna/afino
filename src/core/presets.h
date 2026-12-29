@@ -84,6 +84,12 @@ inline Settings build(const std::vector<Band>& bands, const Mix& mix, bool on = 
     return s;
 }
 
+// the original sound at the volume of the preset; the louder of two sounds seems better, so a fair comparison needs them level
+inline Settings originalAtSameVolume(Settings s) {
+    s.count = 0;
+    return s;
+}
+
 struct Imported {
     std::vector<Band> bands;
     float preDb = 0;
