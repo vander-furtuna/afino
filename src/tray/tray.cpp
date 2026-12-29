@@ -1,8 +1,10 @@
 // the tray icon: turns the equalizer on and off, changes presets and keeps the engine informed that the app is open
 #include "visual.h"
+#include "../application/window_messages.h"
 #include "../core/presets.h"
 #include "../windows/windows_preferences.h"
 #include "../windows/resources.h"
+#include "../windows/window_link.h"
 #include <dwmapi.h>
 #include <shellapi.h>
 #include <windowsx.h>
@@ -11,7 +13,7 @@
 
 namespace {
 
-constexpr UINT kIconMessage = WM_APP + 1, kRefreshMessage = WM_APP + 2, kShowMessage = WM_APP + 3;
+constexpr UINT kIconMessage = WM_APP + 1, kRefreshMessage = WM_APP + 2, kShowMessage = WM_APP + 3, kTellMessage = WM_APP + 4;
 constexpr UINT_PTR kBeatTimer = 1, kRefreshTimer = 2;
 enum : UINT { kToggle = 1, kRepair, kStartUp, kOutputs, kUninstall, kQuit, kShortcutFirst = 20, kPresetFirst = 100 };
 
@@ -19,6 +21,8 @@ struct Door { Link link; bool sent = false; };
 
 HINSTANCE g_instance;
 HWND g_main, g_panel;
+HWND g_window;                                 // where the big window listens, while it is open
+std::string g_told;
 UINT g_taskbarCreated;
 afino::Preferences g_prefs;
 Output g_output;                               // where the sound plays now
@@ -77,6 +81,15 @@ void sayGoodbye() {
     }
 }
 
+// ---- the big window only asks; the tray decides, saves and talks to the engine
+void tellWindow(bool always = false) {
+    if (!g_window) return;
+    if (!IsWindow(g_window)) { g_window = nullptr; return; }
+    const std::string text = afino::formatStatus({g_prefs.on, g_ready, g_repair, g_output.guid.empty() ? "" : utf8(g_output.name), presets()[presetOf(g_output.guid)].name});
+    if (!always && text == g_told) return;
+    g_told = sendText(g_window, g_main, kStatusText, text) == Sent::Accepted ? text : "";
+}
+
 // ---- which output is playing
 struct Watcher final : IMMNotificationClient {
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) override {
@@ -124,6 +137,7 @@ void refresh() {
     if (sameText(before, g_output.guid)) beat();
     else sendAll();
     showIcon(false);
+    tellWindow();
     if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
 }
 
@@ -168,6 +182,7 @@ void changed() {
     savePreferences(g_prefs);
     sendAll();
     showIcon(false);
+    tellWindow();
     if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
 }
 void toggle() { g_prefs.on = !g_prefs.on; changed(); }
@@ -175,6 +190,18 @@ void choose(int preset) {
     if (g_output.guid.empty()) return;
     g_prefs.presets[utf8(upper(g_output.guid))] = presets()[preset].name;
     changed();
+}
+bool answer(HWND from, LPARAM message) {
+    const auto text = receivedText(message, kRequestText);
+    const auto request = text && isReceiver(from) ? afino::parseRequest(*text) : std::nullopt;
+    if (!request) return false;
+    g_window = from;
+    // even a request that changes nothing gets the real state back, so the window never shows a wrong one
+    PostMessageW(g_main, kTellMessage, 0, 0);
+    if (request->kind == afino::WindowRequest::Kind::Switch && request->on != g_prefs.on) toggle();
+    if (request->kind == afino::WindowRequest::Kind::Choose && g_ready)
+        for (size_t i = 0; i < presets().size(); ++i) if (request->preset == presets()[i].name) choose(static_cast<int>(i));
+    return true;
 }
 void compare(bool now) {
     if (g_comparing == now) return;
@@ -321,12 +348,8 @@ void curve(Gdiplus::Graphics& g) {
     constexpr int kPoints = 120;
     PointF line[kPoints + 3];
     for (int i = 0; i <= kPoints; ++i) {
-        double db = 0;
         const double hz = 20 * std::pow(1000.0, i / static_cast<double>(kPoints));
-        for (uint32_t b = 0; plays && b < s.count; ++b) {
-            afino::Band band = s.bands[b];
-            if (afino::fit(band, 48000)) db += afino::responseDb(afino::design(band, 48000), hz, 48000);
-        }
+        double db = plays ? afino::curveDb(s.bands, s.count, hz) : 0;
         db = max(-13.0, min(13.0, db));
         line[i] = PointF(px(kWidth) * i / static_cast<float>(kPoints), middle - static_cast<float>(db / 14) * high / 2);
     }
@@ -618,6 +641,8 @@ LRESULT CALLBACK mainProcedure(HWND w, UINT m, WPARAM a, LPARAM b) {
             }
             return 0;
         case kShowMessage: panel::open(); return 0;
+        case kTellMessage: tellWindow(true); return 0;
+        case WM_COPYDATA: return answer(reinterpret_cast<HWND>(a), b);
         case kRefreshMessage: SetTimer(w, kRefreshTimer, 400, nullptr); return 0;
         case WM_TIMER: {
             static int beats = 0;

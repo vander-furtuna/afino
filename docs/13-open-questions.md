@@ -14,12 +14,7 @@ As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho,
 
 **8. O Windows App SDK vai junto ou é instalado à parte?** Junto, o app fica maior e não depende de nada. À parte, fica menor, mas a instalação ganha um passo.
 
-**9. Quem guarda o ajuste, a janela ou a bandeja?**
-
-- A bandeja é a dona, e a janela pede as mudanças a ela. Evita dois programas escrevendo ao mesmo tempo no motor, que aceita um só.
-- Os dois gravam no mesmo arquivo, com aviso de mudança.
-
-Se a pessoa abrir a janela sem a bandeja, a janela abre a bandeja junto?
+**9. Quem guarda o ajuste?** [Decidido] A bandeja. A janela pede as mudanças a ela e a abre se estiver fechada. Veja a decisão [0007](adr/0007-tray-owns-the-settings.md).
 
 **10. O preset Cinema (curva X) aparece no modo simples?** No desenho, não. Ele serve para conferir mixagem, e não para ouvir melhor.
 

@@ -8,10 +8,13 @@
 
 namespace afino {
 
+enum class PresetKind { Flat, Traditional, Professional, Quick };
+
 struct Preset {
     const char* name;
     const char* use;
     std::vector<Band> bands;
+    PresetKind kind = PresetKind::Professional;
 };
 
 // gains from the android presets (apache 2.0); the width is our choice
@@ -24,15 +27,15 @@ inline std::vector<Band> fiveBands(float a, float b, float c, float d, float e) 
 
 inline const std::vector<Preset>& factoryPresets() {
     static const std::vector<Preset> list = {
-        {"Plano", "sem ajuste", {}},
-        {"Clássica", "tradicional", fiveBands(5, 3, -2, 4, 4)},
-        {"Dance", "tradicional", fiveBands(6, 0, 2, 4, 1)},
-        {"Folk", "tradicional", fiveBands(3, 0, 0, 2, -1)},
-        {"Heavy metal", "tradicional", fiveBands(4, 1, 9, 3, 0)},
-        {"Hip hop", "tradicional", fiveBands(5, 3, 0, 1, 3)},
-        {"Jazz", "tradicional", fiveBands(4, 2, -2, 2, 5)},
-        {"Pop", "tradicional", fiveBands(-1, 2, 5, 1, -2)},
-        {"Rock", "tradicional", fiveBands(5, 3, -1, 3, 5)},
+        {"Plano", "sem ajuste", {}, PresetKind::Flat},
+        {"Clássica", "tradicional", fiveBands(5, 3, -2, 4, 4), PresetKind::Traditional},
+        {"Dance", "tradicional", fiveBands(6, 0, 2, 4, 1), PresetKind::Traditional},
+        {"Folk", "tradicional", fiveBands(3, 0, 0, 2, -1), PresetKind::Traditional},
+        {"Heavy metal", "tradicional", fiveBands(4, 1, 9, 3, 0), PresetKind::Traditional},
+        {"Hip hop", "tradicional", fiveBands(5, 3, 0, 1, 3), PresetKind::Traditional},
+        {"Jazz", "tradicional", fiveBands(4, 2, -2, 2, 5), PresetKind::Traditional},
+        {"Pop", "tradicional", fiveBands(-1, 2, 5, 1, -2), PresetKind::Traditional},
+        {"Rock", "tradicional", fiveBands(5, 3, -1, 3, 5), PresetKind::Traditional},
         {"Grave de referência", "fone de som neutro", {{Kind::LowShelf, 105, 6, 0.71f}}},
         {"Grave contido", "menos grave que a referência", {{Kind::LowShelf, 105, 4, 0.71f}}},
         {"Grave reforçado", "mais grave que a referência", {{Kind::LowShelf, 105, 10, 0.71f}}},
@@ -41,6 +44,16 @@ inline const std::vector<Preset>& factoryPresets() {
         {"Cinema (curva X)", "conferir mixagem de cinema", {{Kind::HighShelf, 3180, -3, 0.87f}, {Kind::HighShelf, 11300, -10.2f, 0.52f}}},
         {"Volume baixo", "ouvir baixo sem perder grave", {{Kind::LowShelf, 131, 11.7f, 0.35f}, {Kind::HighShelf, 10200, 4.5f, 0.83f}}},
         {"Voz clara", "aulas, chamadas e podcasts", {{Kind::HighPass, 80, 0, 0.71f}, {Kind::Bell, 200, -2, 1}, {Kind::Bell, 1800, 3, 0.8f}}},
+        // simple needs, with values of our own
+        {"Mais graves", "reforça a batida", {{Kind::LowShelf, 120, 5, 0.71f}}, PresetKind::Quick},
+        {"Menos graves", "tira o som abafado", {{Kind::LowShelf, 120, -5, 0.71f}}, PresetKind::Quick},
+        {"Mais agudos", "mais brilho", {{Kind::HighShelf, 6000, 5, 0.71f}}, PresetKind::Quick},
+        {"Menos agudos", "menos chiado", {{Kind::HighShelf, 6000, -5, 0.71f}}, PresetKind::Quick},
+        {"Vocais", "voz à frente da música", {{Kind::LowShelf, 150, -3, 0.71f}, {Kind::Bell, 2500, 4, 0.7f}}, PresetKind::Quick},
+        {"Quente", "encorpado e macio", {{Kind::LowShelf, 200, 3, 0.6f}, {Kind::HighShelf, 4000, -3, 0.6f}}, PresetKind::Quick},
+        {"Alto-falantes pequenos", "notebooks e caixas pequenas", {{Kind::HighPass, 90, 0, 0.71f}, {Kind::Bell, 180, 4, 0.9f}, {Kind::HighShelf, 5000, 2, 0.71f}}, PresetKind::Quick},
+        {"Eletrônica", "batida forte e brilho", {{Kind::LowShelf, 90, 6, 0.71f}, {Kind::Bell, 500, -2, 0.8f}, {Kind::HighShelf, 8000, 4, 0.71f}}, PresetKind::Quick},
+        {"Acústica", "violão, voz e piano", {{Kind::Bell, 200, 2, 0.7f}, {Kind::Bell, 2500, 1.5f, 0.8f}, {Kind::HighShelf, 9000, 3, 0.71f}}, PresetKind::Quick},
     };
     return list;
 }
@@ -48,6 +61,16 @@ inline const std::vector<Preset>& factoryPresets() {
 struct Mix {
     float strength = 100, bass = 0, mid = 0, treble = 0;
 };
+
+// height of the curve at one frequency, in dB, to draw it
+inline double curveDb(const Band* bands, size_t count, double hz, double rate = 48000) {
+    double db = 0;
+    for (size_t i = 0; i < count; ++i) {
+        Band b = bands[i];
+        if (fit(b, rate)) db += responseDb(design(b, rate), hz, rate);
+    }
+    return db;
+}
 
 // highest point of the whole curve, in dB
 inline double peakDb(const Settings& s, double rate = 48000) {

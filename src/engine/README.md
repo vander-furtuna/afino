@@ -7,7 +7,7 @@ O motor é uma DLL que o serviço de áudio do Windows carrega na saída de som 
 - **Filtros:** até 20 bandas, mais 3 de tom. Sino, prateleira grave e aguda, passa-altas, passa-baixas e corte estreito.
 - **Volume:** baixa sozinho o quanto a curva sobe, e um limitador segura os picos em 0 dB, sem atraso.
 - **Troca de ajuste:** o som novo entra aos poucos, em 50 ms, sem estalo.
-- **Presets:** os 17 da modelagem, com força de 0 a 100% e tom de graves, médios e agudos.
+- **Presets:** os 26 de fábrica, com força de 0 a 100% e tom de graves, médios e agudos.
 
 ## O que já rodou num Windows
 
@@ -36,7 +36,7 @@ Testado em 28/12/2026, num PC com fones Realtek:
 
 Compile com `./scripts/build.ps1 -Preset release` e abra o Terminal como administrador em `build/release/bin`. Pause a música antes de instalar.
 
-1. `.\afino-teste testar`: confere os 17 presets sem instalar nada. Se der FALHOU, pare aqui.
+1. `.\afino-teste testar`: confere os 26 presets sem instalar nada. Se der FALHOU, pare aqui.
 2. `.\afino-teste foto antes.txt`
 3. `.\afino-teste listar` e depois `.\afino-teste instalar 4`, com o número dos seus fones. Digite SIM quando ele pedir.
 4. Toque uma música e rode `.\afino-teste ouvir`. Compare, com ENTER, estes presets: Grave reforçado, Voz clara, Sala hi-fi 1974 e Volume baixo. Ouça se há estalo ao trocar.

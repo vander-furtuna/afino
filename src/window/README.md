@@ -1,12 +1,15 @@
 # Janela do Afino
 
-**Em andamento.** Por enquanto, só mostra os presets de fábrica. Não muda o som e não entra no instalador.
+**Em andamento.** Escolhe o preset e liga ou desliga o equalizador. Ainda não entra no instalador.
 
 | Arquivo | O que faz |
 | --- | --- |
 | `window.xaml` | O desenho da tela |
-| `window.cpp` | Abre a janela e preenche a lista |
+| `window.cpp` | Abre a janela, desenha as prévias e conversa com a bandeja |
 | `src/application/preset_groups.h` | Os grupos em que os presets aparecem |
+| `src/application/window_messages.h` | O que a janela e a bandeja dizem uma à outra |
+
+A bandeja continua sendo a única a falar com o motor: a janela pede, e ela decide. O motivo está na decisão [0007](../../docs/adr/0007-tray-owns-the-settings.md).
 
 Depois de compilar, abra `build/dev/bin/afino-janela.exe`. Ela precisa do Windows App Runtime 2.5 ou mais novo e, se ele faltar, o Windows avisa.
 

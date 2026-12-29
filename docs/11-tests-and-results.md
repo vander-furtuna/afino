@@ -100,7 +100,7 @@ O Wine imita o Windows no Linux e não carrega efeitos de áudio. Serve para ver
 
 ## O que falta testar
 
-1. Ouvir os presets que ficaram de fora do roteiro: a comparação pedida foi de 4 dos 17.
+1. Ouvir os presets que ficaram de fora do roteiro: a comparação pedida foi de 4, e hoje são 26.
 2. Bandeja: alto contraste. Instalador: outras saídas.
 3. Atraso e curva por gravação: tocar uma varredura e gravar a saída, com e sem o motor.
 4. Memória e processador com um preset com filtros, por 10 minutos.

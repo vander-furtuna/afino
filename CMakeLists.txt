@@ -57,7 +57,7 @@ target_link_libraries(tray PRIVATE afino_windows gdi32 gdiplus dwmapi wtsapi32)
 target_link_options(tray PRIVATE /MANIFEST:NO)
 set_target_properties(tray PROPERTIES OUTPUT_NAME afino)
 
-# not in the installer yet: it still changes nothing in the sound
+# not in the installer yet: the windows app runtime still needs a way in
 if(AFINO_BUILD_WINDOW)
   include(cmake/WindowsAppSdk.cmake)
   configure_file(src/window/window.manifest.in ${CMAKE_BINARY_DIR}/generated/window.manifest @ONLY)

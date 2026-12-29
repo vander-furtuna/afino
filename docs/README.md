@@ -22,7 +22,7 @@ Os nomes de arquivos e pastas estão em inglês, e os textos, em português.
 | [01-vision-and-decisions.md](01-vision-and-decisions.md) | Objetivo, pedidos e decisões, metas |
 | [02-architecture.md](02-architecture.md) | As três peças, como conversam e o que acontece quando algo falha |
 | [03-audio-engine.md](03-audio-engine.md) | Filtros e fórmulas, limites, pré-ganho, limitador, troca sem estalo, registro do efeito |
-| [04-presets.md](04-presets.md) | Os 17 presets com números e fontes, tom e força |
+| [04-presets.md](04-presets.md) | Os 26 presets com números e fontes, tom e força |
 | [05-features-and-modes.md](05-features-and-modes.md) | Modo simples, modo avançado e a lista de funções por versão |
 | [06-screens.md](06-screens.md) | As telas, com imagens, medidas, estados e textos |
 | [07-name-icon-and-colors.md](07-name-icon-and-colors.md) | Nome, ícone Aurora, cores de personalização do Windows |
@@ -49,6 +49,6 @@ Pastas de apoio:
 | 1. Protótipo do motor | Pronto. Ouvido no PC de Vander |
 | 2. Motor completo | Pronto e na `main`. Ouvido no Windows, com troca de presets |
 | 3. Bandeja e instalador | **Em andamento.** Instalou, funcionou e saiu sem restos no PC de Vander. Ainda há problemas conhecidos |
-| 4. Janela, modo simples e presets | **Começada.** A janela abre e mostra os presets, sem mudar o som |
+| 4. Janela, modo simples e presets | **Começada.** A janela escolhe o preset, pela bandeja |
 | 5. Modo avançado | Só modelada |
 | 6. Versão de teste em outros computadores | Não começou |

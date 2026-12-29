@@ -15,11 +15,12 @@ TEST_CASE("every factory preset shows up in exactly one group") {
     CHECK(seen.size() == factoryPresets().size());
 }
 
-TEST_CASE("the groups follow the design of the presets screen") {
+TEST_CASE("the groups come in the order of the screen") {
     const auto groups = presetGroups();
-    REQUIRE(groups.size() == 3);
+    REQUIRE(groups.size() == 4);
     CHECK(groups[0].presets.size() == 1);
-    CHECK(groups[1].presets.size() == 8);
+    CHECK(groups[1].presets.size() == 9);
     CHECK(groups[2].presets.size() == 8);
+    CHECK(groups[3].presets.size() == 8);
     CHECK(std::string(factoryPresets()[groups[0].presets[0]].name) == "Plano");
 }
