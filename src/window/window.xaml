@@ -65,51 +65,20 @@
         </Grid>
       </Border>
     </DataTemplate>
-  </Grid.Resources>
-  <Grid.RowDefinitions>
-    <RowDefinition Height="Auto"/>
-    <RowDefinition Height="*"/>
-  </Grid.RowDefinitions>
-  <TitleBar x:Name="TitleArea" Title="Afino"/>
-  <NavigationView x:Name="Menu" Grid.Row="1" OpenPaneLength="232" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="False">
-    <NavigationView.PaneHeader>
-      <Grid Margin="16,4,16,12" ColumnSpacing="8" HorizontalAlignment="Stretch">
+    <DataTemplate x:Key="PresetRow">
+      <Grid ColumnSpacing="16">
         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock x:Name="StateText" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-          <TextBlock x:Name="ShortcutText" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-        </StackPanel>
-        <ToggleSwitch x:Name="OnSwitch" Grid.Column="1" MinWidth="0" VerticalAlignment="Center" IsEnabled="False"
-                      OnContent="" OffContent="" AutomationProperties.Name="Equalizador"/>
+        <PathIcon Width="72" Height="28" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
       </Grid>
-    </NavigationView.PaneHeader>
-    <NavigationView.MenuItems>
-      <NavigationViewItem x:Name="EqualizerItem" Content="Equalizador" IsSelected="True">
-        <NavigationViewItem.Icon><FontIcon Glyph="&#xE9E9;"/></NavigationViewItem.Icon>
-      </NavigationViewItem>
-      <NavigationViewItem x:Name="DevicesItem" Content="Dispositivos">
-        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F6;"/></NavigationViewItem.Icon>
-      </NavigationViewItem>
-    </NavigationView.MenuItems>
-    <NavigationView.FooterMenuItems>
-      <NavigationViewItem x:Name="SettingsItem" Content="Configurações">
-        <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;"/></NavigationViewItem.Icon>
-      </NavigationViewItem>
-    </NavigationView.FooterMenuItems>
-    <Grid>
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto"/>
-        <RowDefinition Height="*"/>
-      </Grid.RowDefinitions>
-      <InfoBar x:Name="Notice" IsClosable="False" Severity="Warning" Margin="40,20,40,0">
-        <InfoBar.ActionButton>
-          <Button x:Name="NoticeButton"/>
-        </InfoBar.ActionButton>
-      </InfoBar>
-      <ScrollViewer x:Name="EqualizerPage" Grid.Row="1">
+    </DataTemplate>
+    <DataTemplate x:Key="EqualizerPage">
+      <ScrollViewer>
         <StackPanel Padding="40,28">
           <Grid ColumnSpacing="16">
             <Grid.ColumnDefinitions>
@@ -150,7 +119,61 @@
           <StackPanel x:Name="Presets"/>
         </StackPanel>
       </ScrollViewer>
-      <ScrollViewer x:Name="DevicesPage" Grid.Row="1" Visibility="Collapsed">
+    </DataTemplate>
+    <DataTemplate x:Key="PresetsPage">
+      <ScrollViewer>
+        <Grid x:Name="Columns" Padding="40,28" ColumnSpacing="40" RowSpacing="20">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <StackPanel Grid.ColumnSpan="2" Spacing="8">
+            <TextBlock Text="Presets" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
+            <SelectorBar x:Name="Filter" Margin="-12,0,0,0">
+              <SelectorBarItem Text="Todos" IsSelected="True"/>
+              <SelectorBarItem Text="Meus"/>
+              <SelectorBarItem Text="Rápidos"/>
+              <SelectorBarItem Text="Tradicionais"/>
+              <SelectorBarItem Text="Profissionais"/>
+            </SelectorBar>
+          </StackPanel>
+          <StackPanel x:Name="Library" Grid.Row="2" Margin="-12,-12,0,0"/>
+          <StackPanel x:Name="Details" Grid.Row="2" Grid.Column="1" Width="304" VerticalAlignment="Top" Spacing="8">
+            <Border Height="132" CornerRadius="8" BorderThickness="1"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+              <Grid x:Name="PickedArea">
+                <Border Height="1" VerticalAlignment="Center" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+                <Polygon x:Name="PickedFill" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.2"/>
+                <Polyline x:Name="PickedLine" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2" StrokeLineJoin="Round"/>
+              </Grid>
+            </Border>
+            <TextBlock x:Name="PickedName" Margin="0,8,0,0" TextWrapping="Wrap" Style="{ThemeResource SubtitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level2"/>
+            <TextBlock x:Name="PickedAbout" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <TextBlock x:Name="PickedFilters" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <Button x:Name="UsePicked" Margin="0,8,0,0" HorizontalAlignment="Stretch" Style="{ThemeResource AccentButtonStyle}">
+              <TextBlock x:Name="UsePickedText" TextTrimming="CharacterEllipsis"/>
+            </Button>
+            <Grid x:Name="OwnTools" ColumnSpacing="8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Button x:Name="RenamePicked" Content="Renomear" HorizontalAlignment="Stretch"/>
+              <Button x:Name="RemovePicked" Grid.Column="1" Content="Apagar" HorizontalAlignment="Stretch"/>
+            </Grid>
+            <TextBlock x:Name="FactoryHint" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="Os presets do Afino não mudam. Para criar o seu, use um deles, ajuste o tom no Equalizador e salve."/>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+    </DataTemplate>
+    <DataTemplate x:Key="DevicesPage">
+      <ScrollViewer>
         <StackPanel Padding="40,28">
           <Grid ColumnSpacing="16" Margin="0,0,0,20">
             <Grid.ColumnDefinitions>
@@ -169,12 +192,63 @@
                      Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </StackPanel>
       </ScrollViewer>
-      <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed">
+    </DataTemplate>
+    <DataTemplate x:Key="SettingsPage">
+      <ScrollViewer>
         <StackPanel Padding="40,28" Spacing="4">
           <TextBlock Text="Configurações" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
           <StackPanel x:Name="Settings" Spacing="4"/>
         </StackPanel>
       </ScrollViewer>
+    </DataTemplate>
+  </Grid.Resources>
+  <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="*"/>
+  </Grid.RowDefinitions>
+  <TitleBar x:Name="TitleArea" Title="Afino"/>
+  <NavigationView x:Name="Menu" Grid.Row="1" OpenPaneLength="232" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="False">
+    <NavigationView.PaneHeader>
+      <Grid Margin="16,4,16,12" ColumnSpacing="8" HorizontalAlignment="Stretch">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="StateText" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+          <TextBlock x:Name="ShortcutText" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        </StackPanel>
+        <ToggleSwitch x:Name="OnSwitch" Grid.Column="1" MinWidth="0" VerticalAlignment="Center" IsEnabled="False"
+                      OnContent="" OffContent="" AutomationProperties.Name="Equalizador"/>
+      </Grid>
+    </NavigationView.PaneHeader>
+    <NavigationView.MenuItems>
+      <NavigationViewItem x:Name="EqualizerItem" Content="Equalizador" IsSelected="True">
+        <NavigationViewItem.Icon><FontIcon Glyph="&#xE9E9;"/></NavigationViewItem.Icon>
+      </NavigationViewItem>
+      <NavigationViewItem x:Name="PresetsItem" Content="Presets">
+        <NavigationViewItem.Icon><FontIcon Glyph="&#xE8FD;"/></NavigationViewItem.Icon>
+      </NavigationViewItem>
+      <NavigationViewItem x:Name="DevicesItem" Content="Dispositivos">
+        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F6;"/></NavigationViewItem.Icon>
+      </NavigationViewItem>
+    </NavigationView.MenuItems>
+    <NavigationView.FooterMenuItems>
+      <NavigationViewItem x:Name="SettingsItem" Content="Configurações">
+        <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;"/></NavigationViewItem.Icon>
+      </NavigationViewItem>
+    </NavigationView.FooterMenuItems>
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <InfoBar x:Name="Notice" IsClosable="False" Severity="Warning" Margin="40,20,40,0">
+        <InfoBar.ActionButton>
+          <Button x:Name="NoticeButton"/>
+        </InfoBar.ActionButton>
+      </InfoBar>
+      <Border x:Name="Page" Grid.Row="1"/>
     </Grid>
   </NavigationView>
 </Grid>

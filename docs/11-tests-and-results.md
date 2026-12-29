@@ -139,3 +139,25 @@ fc.exe antes.txt depois.txt
 ```
 
 A foto cobre registro do efeito, propriedades de todas as saídas, chaves e pasta do app. O atalho do menu Iniciar e `%APPDATA%\Afino` precisam ser conferidos à mão.
+
+## Memória da janela, em 29/12/2026
+
+Numa demonstração separada, com poucas medidas de cada. O primeiro número é a memória só dela, e o segundo é o total, com as partes divididas com o Windows.
+
+| Momento | Memória |
+| --- | --- |
+| Ao abrir | 37 MB e 109 MB |
+| Depois de abrir as quatro telas | 48 MB e 126 MB |
+| Depois de abrir também uma lista de presets | 52 MB e 136 MB |
+
+A meta é até 120 MB no total. **Ela é cumprida ao abrir, mas não depois de visitar todas as telas.** Quase tudo é do próprio WinUI: tirar as configurações ou o fundo translúcido quase não mudou a memória ao abrir.
+
+Três formas de montar as telas, trocando 45 vezes entre o Equalizador e as Configurações:
+
+| Forma | Depois das trocas |
+| --- | --- |
+| Todas montadas ao abrir | 41 MB e 118 MB, estável |
+| Descartar a tela ao sair | 45 MB e 126 MB, ainda subindo devagar |
+| Montar na primeira visita e guardar, a escolhida | 43 MB e 119 MB, estável |
+
+A última empata com a primeira e evita pagar pelas telas que a pessoa não abre. Na tela de presets, descartar chegou a 56 MB e 135 MB depois de 120 trocas, e guardar parou em 48 MB e 126 MB. Ao fechar a janela, toda essa memória volta para o Windows.

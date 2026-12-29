@@ -14,6 +14,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 - Prévia da curva no botão de cada preset, na janela e no painel da bandeja.
 - A janela vai no instalador, com as partes do Windows App SDK que usa, e abre pelo botão "Abrir" do painel ou pelo menu da bandeja.
 - Menu lateral na janela, com a chave geral e a tela de configurações: início com o Windows, atalho, reparo, desinstalação e créditos.
+- Tela de presets: a lista com filtros, a origem, a explicação e a curva de cada um.
 - Tela de dispositivos: um preset e uma chave para cada saída de som, inclusive as desconectadas.
 - O aviso da janela resolve o problema com um botão: abrir o Afino, reparar ou adicionar a saída.
 - Compilação com CMake, testes automáticos e guias de colaboração.

@@ -106,7 +106,7 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     g_tray = {};
     const DWORD code = runWindow();
     CHECK(code == 0);
-    REQUIRE(g_tray.asked.size() == 8);
+    REQUIRE(g_tray.asked.size() == 9);
     CHECK(g_tray.asked[0].kind == afino::WindowRequest::Kind::Hello);
     CHECK(g_tray.asked[1].kind == afino::WindowRequest::Kind::Choose);
     CHECK(g_tray.asked[1].preset == "Voz clara");
@@ -125,6 +125,8 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     CHECK(g_tray.devices[1].preset == "Plano");
     CHECK(g_tray.devices[0].on);
     CHECK(g_tray.devices[0].preset == "Rock");
+    CHECK(g_tray.asked[8].kind == afino::WindowRequest::Kind::Choose);
+    CHECK(g_tray.asked[8].preset == "Jazz");
     // everything comes from its own folder, so it opens on a computer without the windows app runtime
     CHECK(g_tray.ownFiles > 10);
     CHECK(g_tray.installedFiles == 0);

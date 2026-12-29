@@ -30,7 +30,7 @@ De cima para baixo: nome da saída em uso, troca entre Simples e Avançado, "Seg
 
 A lista desta tela tem 16 presets. O Cinema (curva X) ficou de fora do modo simples no desenho. [Em aberto]
 
-**O que mudou no código, em 29/12/2026:** a pedido de Vander, a lista de presets virou uma grade de botões com a prévia da curva, na janela e no painel da bandeja. Por isso a página rola, e os 26 presets aparecem, inclusive o Cinema. O menu lateral já existe, com Equalizador, Dispositivos e Configurações. Faltam Presets e a troca entre Simples e Avançado.
+**O que mudou no código, em 29/12/2026:** a pedido de Vander, a lista de presets virou uma grade de botões com a prévia da curva, na janela e no painel da bandeja. Por isso a página rola, e os 26 presets aparecem, inclusive o Cinema. O menu lateral já existe, com Equalizador, Presets, Dispositivos e Configurações. Falta a troca entre Simples e Avançado.
 
 ## 2. Modo avançado
 
@@ -49,6 +49,14 @@ O exemplo desenhado: LS 105 Hz +6 dB Q 0,71; PK 210 Hz −1,5 dB Q 1; PK 3,2 kHz
 ![Presets, escuro](images/presets-dark.png)
 
 Cada linha tem 48 px, com uma miniatura da curva de 72 × 28, o nome e a origem. O painel de detalhes tem 304 px.
+
+**O que difere no código:**
+
+- Há também o filtro "Rápidos", para os ajustes rápidos, que vieram depois do desenho.
+- O preset em uso mostra "Em uso" no lugar da origem.
+- O painel acompanha a rolagem. Numa janela estreita, ele vai para cima da lista.
+- "Renomear" e "Apagar" aparecem nos presets da pessoa, mesmo que não estejam em uso.
+- "Importar" e "Exportar" são da etapa 5. "Novo preset" e "Duplicar" esperam o modo avançado: sem editar os filtros, a cópia seria igual ao original. Enquanto isso, a pessoa cria o seu com "Salvar como preset", no Equalizador.
 
 ## 4. Dispositivos
 

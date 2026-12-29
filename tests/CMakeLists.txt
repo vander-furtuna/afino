@@ -17,6 +17,7 @@ add_executable(unit_tests
   unit/library_test.cpp
   unit/other_equalizer_test.cpp
   unit/preferences_test.cpp
+  unit/preset_details_test.cpp
   unit/preset_groups_test.cpp
   unit/preset_tiles_test.cpp
   unit/presets_test.cpp
