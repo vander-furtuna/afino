@@ -1,4 +1,4 @@
-// the factory presets in the groups that the screens show
+// the presets in the groups that the screens show
 #pragma once
 #include "../core/presets.h"
 #include <algorithm>
@@ -10,14 +10,14 @@ namespace afino {
 
 struct PresetGroup {
     const char* name;
-    std::vector<size_t> presets;  // positions in factoryPresets()
+    std::vector<size_t> presets;  // positions in the list
 };
 
-inline std::vector<PresetGroup> presetGroups() {
-    std::vector<PresetGroup> groups = {{"Sem ajuste", {}}, {"Ajustes rápidos", {}}, {"Tradicionais", {}}, {"Profissionais", {}}};
-    const auto place = [](PresetKind k) { return k == PresetKind::Flat ? 0 : k == PresetKind::Quick ? 1 : k == PresetKind::Traditional ? 2 : 3; };
-    const auto& all = factoryPresets();
+inline std::vector<PresetGroup> presetGroups(const std::vector<Preset>& all = factoryPresets()) {
+    std::vector<PresetGroup> groups = {{"Sem ajuste", {}}, {"Meus presets", {}}, {"Ajustes rápidos", {}}, {"Tradicionais", {}}, {"Profissionais", {}}};
+    const auto place = [](PresetKind k) { return k == PresetKind::Flat ? 0 : k == PresetKind::Own ? 1 : k == PresetKind::Quick ? 2 : k == PresetKind::Traditional ? 3 : 4; };
     for (size_t i = 0; i < all.size(); ++i) groups[place(all[i].kind)].presets.push_back(i);
+    std::erase_if(groups, [](const PresetGroup& g) { return g.presets.empty(); });
     return groups;
 }
 

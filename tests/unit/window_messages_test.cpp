@@ -73,3 +73,24 @@ TEST_CASE("tone, strength and comparison cross between the programs") {
     CHECK(compare->on);
     CHECK_FALSE(parseRequest("mix=1;2"));
 }
+
+TEST_CASE("requests about the presets of the person cross between the programs") {
+    const auto save = parseRequest(formatRequest({Ask::Save, "Meu = fone"}));
+    REQUIRE(save);
+    CHECK(save->kind == Ask::Save);
+    CHECK(save->preset == "Meu = fone");
+    const auto rename = parseRequest(formatRequest({Ask::Rename, "Antes", false, {}, "Depois & já"}));
+    REQUIRE(rename);
+    CHECK(rename->kind == Ask::Rename);
+    CHECK(rename->preset == "Antes");
+    CHECK(rename->newName == "Depois & já");
+    const auto remove = parseRequest(formatRequest({Ask::Remove, "Meu"}));
+    REQUIRE(remove);
+    CHECK(remove->kind == Ask::Remove);
+    for (const char* text : {"save=", "remove=", "rename=", "rename=a", "rename=a\t", "rename=\tb"}) CHECK_FALSE(parseRequest(text));
+    TrayStatus s{true, true, false, "Fones", "Rock"};
+    CHECK(windowNotice(TrayLink::Connected, s).empty());
+    s.unsaved = true;
+    CHECK(parseStatus(formatStatus(s))->unsaved);
+    CHECK_FALSE(windowNotice(TrayLink::Connected, s).empty());
+}

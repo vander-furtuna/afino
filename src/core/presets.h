@@ -8,11 +8,11 @@
 
 namespace afino {
 
-enum class PresetKind { Flat, Traditional, Professional, Quick };
+enum class PresetKind { Flat, Traditional, Professional, Quick, Own };
 
 struct Preset {
-    const char* name;
-    const char* use;
+    std::string name;
+    std::string use;
     std::vector<Band> bands;
     PresetKind kind = PresetKind::Professional;
 };

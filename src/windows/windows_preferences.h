@@ -1,8 +1,11 @@
 // what the person chose, kept in their own folder and never in the windows registry
 #pragma once
+#include "../core/library.h"
 #include "../core/preferences.h"
 #include "system.h"
 #include <shlobj.h>
+#include <cerrno>
+#include <optional>
 
 inline wstring wide(const std::string& s) {
     const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
@@ -25,28 +28,32 @@ inline wstring userFolder(HANDLE token = nullptr) {
     CoTaskMemFree(p);
     return folder;
 }
-inline constexpr wchar_t kPreferencesFile[] = L"\\preferencias.txt";
+inline constexpr wchar_t kPreferencesFile[] = L"\\preferencias.txt", kLibraryFile[] = L"\\meus-presets.txt";
 
-inline afino::Preferences loadPreferences() {
+// nothing when the file is there and cannot be read, so it is never replaced by an empty one
+inline std::optional<std::string> readText(const wstring& file) {
     std::string text;
-    if (FILE* f = _wfopen((userFolder() + kPreferencesFile).c_str(), L"rb")) {
-        char part[512];
-        for (size_t n = 0; (n = fread(part, 1, sizeof part, f)) > 0;) text.append(part, n);
-        fclose(f);
-    }
-    return afino::parsePreferences(text);
+    FILE* f = _wfopen(file.c_str(), L"rb");
+    if (!f) return errno == ENOENT ? std::optional(text) : std::nullopt;
+    char part[512];
+    for (size_t n = 0; (n = fread(part, 1, sizeof part, f)) > 0;) text.append(part, n);
+    const bool ok = !ferror(f);
+    fclose(f);
+    return ok ? std::optional(text) : std::nullopt;
 }
 
 // written beside and then swapped, so a power cut never leaves half a file
-inline bool savePreferences(const afino::Preferences& p) {
-    const wstring folder = userFolder(), file = folder + kPreferencesFile, fresh = file + L".novo";
-    const std::string text = afino::formatPreferences(p);
-    CreateDirectoryW(folder.c_str(), nullptr);
+inline bool writeText(const wstring& file, const std::string& text) {
+    const wstring fresh = file + L".novo";
+    CreateDirectoryW(file.substr(0, file.find_last_of(L'\\')).c_str(), nullptr);
     FILE* f = _wfopen(fresh.c_str(), L"wb");
     if (!f) return false;
     const bool ok = fwrite(text.data(), 1, text.size(), f) == text.size();
     return (fclose(f) == 0) && ok && MoveFileExW(fresh.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
 }
+
+inline afino::Preferences loadPreferences() { return afino::parsePreferences(readText(userFolder() + kPreferencesFile).value_or("")); }
+inline bool savePreferences(const afino::Preferences& p) { return writeText(userFolder() + kPreferencesFile, afino::formatPreferences(p)); }
 
 inline constexpr wchar_t kRun[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 inline constexpr wchar_t kRunAllowed[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";

@@ -3,8 +3,8 @@
 #include "system.h"
 #include <optional>
 
-inline constexpr ULONG_PTR kRequestText = 0x41465231, kStatusText = 0x41465331;  // AFR1 and AFS1
-inline constexpr size_t kLongestText = 4096;
+inline constexpr ULONG_PTR kRequestText = 0x41465231, kStatusText = 0x41465331, kLibraryText = 0x41464C31;  // AFR1, AFS1 and AFL1
+inline constexpr size_t kLongestText = 4096, kLongestLibrary = 256 * 1024;
 inline constexpr wchar_t kReceiverClass[] = L"AfinoJanelaRecado";
 
 enum class Sent { Accepted, Refused, NoAnswer };
@@ -23,7 +23,7 @@ inline bool hearEveryone(HWND w) { return ChangeWindowMessageFilterEx(w, WM_COPY
 
 inline std::optional<std::string> receivedText(LPARAM message, ULONG_PTR kind) {
     const auto* data = reinterpret_cast<const COPYDATASTRUCT*>(message);
-    if (!data || data->dwData != kind || !data->lpData || data->cbData > kLongestText) return std::nullopt;
+    if (!data || data->dwData != kind || !data->lpData || data->cbData > (kind == kLibraryText ? kLongestLibrary : kLongestText)) return std::nullopt;
     return std::string(static_cast<const char*>(data->lpData), data->cbData);
 }
 

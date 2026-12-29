@@ -10,6 +10,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 - Bandeja e instalador, em andamento.
 - O instalador avisa quando o Equalizer APO está no computador, porque os dois ajustes se somam.
 - Janela em WinUI 3, com o modo simples: curva, graves, médios, agudos, força do preset e comparação.
+- Presets da pessoa: salvar o ajuste atual, renomear e apagar pela janela. Eles aparecem também na bandeja.
 - Prévia da curva no botão de cada preset, na janela e no painel da bandeja.
 - Compilação com CMake, testes automáticos e guias de colaboração.
 
