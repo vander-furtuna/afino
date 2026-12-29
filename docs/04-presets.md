@@ -60,7 +60,7 @@ O pré-ganho da tabela é o do cálculo em 48 kHz, arredondado. O código usa o 
 
 Os links de todas as fontes estão no [anexo](original-design.md).
 
-## Tom e força [Implementado no motor, fora da bandeja]
+## Tom e força [Implementado]
 
 | Controle | O que faz | Faixa na tela |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ Os links de todas as fontes estão no [anexo](original-design.md).
 | Agudos | Prateleira aguda em 5 kHz, Q 0,71 | −12 a +12 dB, passo de 0,5 |
 | Força do preset | Multiplica os ganhos do preset. Não mexe no tom | 0 a 100%, passo de 5 |
 
-A função `afino::build(bandas, mix, ligado)` junta preset, força e tom, e calcula o pré-ganho. Ao trocar de preset, a tela modelada zera os três controles de tom.
+A função `afino::build(bandas, mix, ligado)` junta preset, força e tom, e calcula o pré-ganho. Os controles ficam na janela, e cada saída guarda os seus. Ao trocar de preset, o tom volta a zero e a força fica como estava.
 
 A força não altera filtros sem ganho: em 0%, o passa-altas do Voz clara continua. [Em aberto] se deve ser assim.
 

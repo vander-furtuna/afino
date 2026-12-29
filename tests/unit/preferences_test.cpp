@@ -34,3 +34,30 @@ TEST_CASE("the shortcut each person already saved keeps its meaning") {
     CHECK(parsePreferences("atalho=1").shortcut == Shortcut::CtrlAltF9);
     CHECK(parsePreferences("atalho=2").shortcut == Shortcut::None);
 }
+
+TEST_CASE("tone and strength survive being written and read") {
+    Preferences p;
+    p.mixes["{ABC-1}"] = {85, 3.5f, 0, -12};
+    p.mixes["{ABC-2}"] = {};
+    const Preferences back = parsePreferences(formatPreferences(p));
+    REQUIRE(back.mixes.size() == 1);
+    CHECK(sameMix(back.mixOf("{ABC-1}"), {85, 3.5f, 0, -12}));
+    CHECK(sameMix(back.mixOf("{ABC-2}"), {}));
+    CHECK(back.presets.empty());
+}
+
+TEST_CASE("a strange tone is left out or brought back to the limits") {
+    for (const char* text : {"", "1", "1;2;3", "1;2;3;x", "1;2;3;4;5", "a;b;c;d"}) {
+        INFO(text);
+        CHECK_FALSE(parseMix(text));
+    }
+    CHECK(sameMix(*parseMix("999;-999;5;400"), {100, 12, -12, 0.5f}));
+}
+
+TEST_CASE("a new preset clears the tone and keeps the strength") {
+    Preferences p;
+    p.mixes["{A}"] = {60, 3, 2, 1};
+    p.choose("{A}", "Rock");
+    CHECK(p.presets.at("{A}") == "Rock");
+    CHECK(sameMix(p.mixOf("{A}"), {60, 0, 0, 0}));
+}

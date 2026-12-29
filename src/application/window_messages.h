@@ -1,5 +1,6 @@
 // what the window and the tray say to each other: the window asks, the tray decides and answers how things are
 #pragma once
+#include "../core/preferences.h"
 #include <optional>
 #include <string>
 
@@ -11,12 +12,15 @@ struct TrayStatus {
     bool repair = false;
     std::string output;   // its name, or empty when there is none
     std::string preset;
+    Mix mix;
+    bool comparing = false;
 };
 
 struct WindowRequest {
-    enum class Kind { Hello, Choose, Switch } kind = Kind::Hello;
+    enum class Kind { Hello, Choose, Switch, Change, Compare } kind = Kind::Hello;
     std::string preset;   // for Choose
-    bool on = false;      // for Switch
+    bool on = false;      // for Switch and Compare
+    Mix mix;              // for Change
 };
 
 namespace detail {
@@ -42,7 +46,7 @@ inline std::string oneLine(std::string s) {
 
 inline std::string formatStatus(const TrayStatus& s) {
     const auto flag = [](bool b) { return b ? "1\n" : "0\n"; };
-    return std::string("on=") + flag(s.on) + "ready=" + flag(s.ready) + "repair=" + flag(s.repair) + "output=" + detail::oneLine(s.output) + "\npreset=" + detail::oneLine(s.preset) + "\n";
+    return std::string("on=") + flag(s.on) + "ready=" + flag(s.ready) + "repair=" + flag(s.repair) + "output=" + detail::oneLine(s.output) + "\nmix=" + formatMix(s.mix) + "\ncomparing=" + flag(s.comparing) + "preset=" + detail::oneLine(s.preset) + "\n";
 }
 
 inline std::optional<TrayStatus> parseStatus(std::string text) {
@@ -53,6 +57,8 @@ inline std::optional<TrayStatus> parseStatus(std::string text) {
         else if (name == "ready") s.ready = value == "1";
         else if (name == "repair") s.repair = value == "1";
         else if (name == "output") s.output = value;
+        else if (name == "mix") s.mix = parseMix(value).value_or(Mix{});
+        else if (name == "comparing") s.comparing = value == "1";
         else if (name == "preset") { s.preset = value; complete = true; }
     }
     return complete ? std::optional(s) : std::nullopt;
@@ -62,6 +68,8 @@ inline std::string formatRequest(const WindowRequest& r) {
     switch (r.kind) {
         case WindowRequest::Kind::Choose: return "choose=" + detail::oneLine(r.preset) + "\n";
         case WindowRequest::Kind::Switch: return std::string("switch=") + (r.on ? "1\n" : "0\n");
+        case WindowRequest::Kind::Compare: return std::string("compare=") + (r.on ? "1\n" : "0\n");
+        case WindowRequest::Kind::Change: return "mix=" + formatMix(r.mix) + "\n";
         default: return "hello=1\n";
     }
 }
@@ -71,7 +79,10 @@ inline std::optional<WindowRequest> parseRequest(std::string text) {
     if (!detail::nextLine(text, name, value)) return std::nullopt;
     if (name == "hello") return WindowRequest{};
     if (name == "choose" && !value.empty()) return WindowRequest{WindowRequest::Kind::Choose, value};
-    if (name == "switch" && (value == "0" || value == "1")) return WindowRequest{WindowRequest::Kind::Switch, "", value == "1"};
+    if ((name == "switch" || name == "compare") && (value == "0" || value == "1"))
+        return WindowRequest{name == "switch" ? WindowRequest::Kind::Switch : WindowRequest::Kind::Compare, "", value == "1"};
+    if (name == "mix")
+        if (const auto mix = parseMix(value)) return WindowRequest{WindowRequest::Kind::Change, "", false, *mix};
     return std::nullopt;
 }
 

@@ -1,6 +1,6 @@
 # Telas
 
-As telas são [Proposta] e Vander as viu. A única mudança que ele pediu foi seguir as cores de personalização do Windows. Da janela, só a lista de presets começou a ser programada.
+As telas são [Proposta] e Vander as viu. A única mudança que ele pediu foi seguir as cores de personalização do Windows. Da janela, o modo simples já existe em código.
 
 Os textos, cores e medidas exatos estão em `screen-sources/`. As imagens usam a fonte Inter no lugar da Segoe UI, que é da Microsoft. No app, use a Segoe UI Variable.
 
@@ -29,6 +29,8 @@ A chave "Ligado" e o atalho ficam no topo do menu lateral, em todas as telas.
 De cima para baixo: nome da saída em uso, troca entre Simples e Avançado, "Segure para comparar", curva de 888 × 248, frase de estado, lista de presets em grupos, "Salvar como preset" e quatro controles deslizantes.
 
 A lista desta tela tem 16 presets. O Cinema (curva X) ficou de fora do modo simples no desenho. [Em aberto]
+
+**O que mudou no código, em 29/12/2026:** a pedido de Vander, a lista de presets virou uma grade de botões com a prévia da curva, na janela e no painel da bandeja. Por isso a página rola, e os 26 presets aparecem, inclusive o Cinema. O menu lateral, a troca entre Simples e Avançado e "Salvar como preset" ainda não existem.
 
 ## 2. Modo avançado
 

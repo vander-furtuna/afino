@@ -19,6 +19,21 @@
         </StackPanel>
       </RadioButton>
     </DataTemplate>
+    <DataTemplate x:Key="Dial">
+      <Grid ColumnSpacing="8" RowSpacing="4">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock/>
+        <TextBlock Grid.Column="1" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        <Slider Grid.Row="1" Grid.ColumnSpan="2" IsThumbToolTipEnabled="False"/>
+      </Grid>
+    </DataTemplate>
   </Grid.Resources>
   <Grid.RowDefinitions>
     <RowDefinition Height="Auto"/>
@@ -31,12 +46,16 @@
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <StackPanel>
-          <TextBlock Text="Presets" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
-          <TextBlock x:Name="OutputName" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="OutputName" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                     AutomationProperties.HeadingLevel="Level1"/>
+          <TextBlock Text="Saída em uso. Cada saída guarda o próprio ajuste." Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                     TextTrimming="CharacterEllipsis"/>
         </StackPanel>
-        <ToggleSwitch x:Name="OnSwitch" Grid.Column="1" MinWidth="0" VerticalAlignment="Center" IsEnabled="False"
+        <Button x:Name="Compare" Grid.Column="1" VerticalAlignment="Center" Content="Segure para comparar" IsEnabled="False"/>
+        <ToggleSwitch x:Name="OnSwitch" Grid.Column="2" MinWidth="0" VerticalAlignment="Center" IsEnabled="False"
                       OnContent="Ligado" OffContent="Desligado" AutomationProperties.Name="Equalizador"/>
       </Grid>
       <InfoBar x:Name="Notice" IsClosable="False" Severity="Warning" Margin="0,12,0,0">
@@ -44,6 +63,24 @@
           <Button x:Name="OpenTray" Content="Abrir o Afino"/>
         </InfoBar.ActionButton>
       </InfoBar>
+      <Border Height="200" Margin="0,20,0,8" CornerRadius="8" BorderThickness="1"
+              Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+        <Grid x:Name="CurveArea">
+          <Border Height="1" VerticalAlignment="Center" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+          <Polygon x:Name="CurveFill" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.2"/>
+          <Polyline x:Name="CurveLine" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2.5" StrokeLineJoin="Round"/>
+        </Grid>
+      </Border>
+      <Grid>
+        <TextBlock Text="Graves" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        <TextBlock x:Name="Phrase" HorizontalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        <TextBlock Text="Agudos" HorizontalAlignment="Right" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+      </Grid>
+      <ItemsRepeater x:Name="Dials" Margin="0,20,0,8">
+        <ItemsRepeater.Layout>
+          <UniformGridLayout MinItemWidth="200" MinRowSpacing="8" MinColumnSpacing="32" ItemsStretch="Fill"/>
+        </ItemsRepeater.Layout>
+      </ItemsRepeater>
       <StackPanel x:Name="Presets"/>
     </StackPanel>
   </ScrollViewer>

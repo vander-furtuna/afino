@@ -1,5 +1,6 @@
 // the tray icon: turns the equalizer on and off, changes presets and keeps the engine informed that the app is open
 #include "visual.h"
+#include "../application/preset_tiles.h"
 #include "../application/window_messages.h"
 #include "../core/presets.h"
 #include "../windows/windows_preferences.h"
@@ -14,7 +15,7 @@
 namespace {
 
 constexpr UINT kIconMessage = WM_APP + 1, kRefreshMessage = WM_APP + 2, kShowMessage = WM_APP + 3, kTellMessage = WM_APP + 4;
-constexpr UINT_PTR kBeatTimer = 1, kRefreshTimer = 2;
+constexpr UINT_PTR kBeatTimer = 1, kRefreshTimer = 2, kSaveTimer = 3;
 enum : UINT { kToggle = 1, kRepair, kStartUp, kOutputs, kUninstall, kQuit, kShortcutFirst = 20, kPresetFirst = 100 };
 
 struct Door { Link link; bool sent = false; };
@@ -43,7 +44,7 @@ int presetOf(const wstring& output) {
 
 // ---- talking to the engine
 afino::Settings settingsFor(const wstring& output) {
-    afino::Settings s = afino::build(presets()[presetOf(output)].bands, {}, g_prefs.on);
+    afino::Settings s = afino::build(presets()[presetOf(output)].bands, g_prefs.mixOf(utf8(upper(output))), g_prefs.on);
     if (g_comparing && sameText(output, g_output.guid)) s = afino::originalAtSameVolume(s);
     s.owned = 1;
     return s;
@@ -85,7 +86,7 @@ void sayGoodbye() {
 void tellWindow(bool always = false) {
     if (!g_window) return;
     if (!IsWindow(g_window)) { g_window = nullptr; return; }
-    const std::string text = afino::formatStatus({g_prefs.on, g_ready, g_repair, g_output.guid.empty() ? "" : utf8(g_output.name), presets()[presetOf(g_output.guid)].name});
+    const std::string text = afino::formatStatus({g_prefs.on, g_ready, g_repair, g_output.guid.empty() ? "" : utf8(g_output.name), presets()[presetOf(g_output.guid)].name, g_prefs.mixOf(utf8(upper(g_output.guid))), g_comparing});
     if (!always && text == g_told) return;
     g_told = sendText(g_window, g_main, kStatusText, text) == Sent::Accepted ? text : "";
 }
@@ -188,8 +189,26 @@ void changed() {
 void toggle() { g_prefs.on = !g_prefs.on; changed(); }
 void choose(int preset) {
     if (g_output.guid.empty()) return;
-    g_prefs.presets[utf8(upper(g_output.guid))] = presets()[preset].name;
+    g_prefs.choose(utf8(upper(g_output.guid)), presets()[preset].name);
     changed();
+}
+// a slider moves many times in a row: the sound follows at once and the file waits for it to stop
+void change(const afino::Mix& mix) {
+    if (g_output.guid.empty()) return;
+    g_prefs.mixes[utf8(upper(g_output.guid))] = mix;
+    sendAll();
+    SetTimer(g_main, kSaveTimer, 500, nullptr);
+    if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
+}
+void saveNow() {
+    if (KillTimer(g_main, kSaveTimer)) savePreferences(g_prefs);
+}
+void compare(bool now) {
+    if (g_comparing == now) return;
+    g_comparing = now;
+    sendAll();
+    tellWindow();
+    if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
 }
 bool answer(HWND from, LPARAM message) {
     const auto text = receivedText(message, kRequestText);
@@ -199,15 +218,11 @@ bool answer(HWND from, LPARAM message) {
     // even a request that changes nothing gets the real state back, so the window never shows a wrong one
     PostMessageW(g_main, kTellMessage, 0, 0);
     if (request->kind == afino::WindowRequest::Kind::Switch && request->on != g_prefs.on) toggle();
+    if (request->kind == afino::WindowRequest::Kind::Compare) compare(request->on && g_ready);
+    if (request->kind == afino::WindowRequest::Kind::Change && g_ready) change(request->mix);
     if (request->kind == afino::WindowRequest::Kind::Choose && g_ready)
         for (size_t i = 0; i < presets().size(); ++i) if (request->preset == presets()[i].name) choose(static_cast<int>(i));
     return true;
-}
-void compare(bool now) {
-    if (g_comparing == now) return;
-    g_comparing = now;
-    sendAll();
-    if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
 }
 
 wstring ownPath() {
@@ -270,7 +285,10 @@ void menu(int x, int y) {
         AppendMenuW(all, MF_SEPARATOR, 0, nullptr);
     }
     AppendMenuW(all, MF_STRING, kToggle, first.c_str());
-    for (size_t i = 0; i < presets().size(); ++i) AppendMenuW(list, MF_STRING, kPresetFirst + i, wide(presets()[i].name).c_str());
+    for (const auto& group : afino::presetGroups()) {
+        if (GetMenuItemCount(list)) AppendMenuW(list, MF_SEPARATOR, 0, nullptr);
+        for (const size_t i : group.presets) AppendMenuW(list, MF_STRING, kPresetFirst + i, wide(presets()[i].name).c_str());
+    }
     CheckMenuRadioItem(list, kPresetFirst, kPresetFirst + static_cast<UINT>(presets().size()) - 1, kPresetFirst + presetOf(g_output.guid), MF_BYCOMMAND);
     AppendMenuW(all, MF_POPUP | (g_ready ? 0 : MF_GRAYED), reinterpret_cast<UINT_PTR>(list), L"&Preset");
     AppendMenuW(all, MF_SEPARATOR, 0, nullptr);
@@ -295,7 +313,7 @@ void menu(int x, int y) {
 // ---- the panel that opens with a left click
 namespace panel {
 
-constexpr int kWidth = 340, kHeader = 70, kCurve = 88, kRow = 36, kListTop = kHeader + kCurve + 10, kListHeight = kRow * 5 + kRow / 2, kFooterTop = kListTop + kListHeight + 8, kHeight = kFooterTop + 49;
+constexpr int kWidth = 340, kHeader = 70, kCurve = 88, kTile = 60, kGap = 6, kGroup = 24, kListTop = kHeader + kCurve + 10, kListHeight = 234, kFooterTop = kListTop + kListHeight + 8, kHeight = kFooterTop + 49;
 enum Part { kNone = -1, kSwitch, kList, kCompareButton, kOther, kParts };
 
 int g_dpi = 96, g_scroll = 0, g_row = -1, g_hoverRow = -1;
@@ -315,11 +333,26 @@ RECT area(Part p) {
     }
 }
 const wchar_t* otherText() { return g_repair ? L"Reparar" : g_ready ? L"Opções" : L"Adicionar"; }
-int maxScroll() { return max(0, static_cast<int>(presets().size()) * px(kRow) - px(kListHeight)); }
+// three buttons side by side, in the same groups as the big window
+const afino::PresetTiles& tiles() {
+    static afino::PresetTiles made;
+    static int dpi = 0;
+    if (dpi != g_dpi) {
+        dpi = g_dpi;
+        made = afino::layOut(afino::presetGroups(), {3, (px(kWidth - 24) - 2 * px(kGap)) / 3, px(kTile), px(kGap), px(kGroup)});
+    }
+    return made;
+}
+RECT tileArea(int i) {
+    const auto& t = tiles().tiles[i];
+    const int x = px(12) + t.x, y = px(kListTop) + t.y - g_scroll;
+    return {x, y, x + (px(kWidth - 24) - 2 * px(kGap)) / 3, y + px(kTile)};
+}
+int maxScroll() { return max(0, tiles().height - px(kListHeight)); }
 void scrollTo(int y) { g_scroll = max(0, min(maxScroll(), y)); InvalidateRect(g_panel, nullptr, FALSE); }
-void reveal(int row) {
-    const int top = row * px(kRow), room = px(kListHeight) - px(kRow);
-    if (top < g_scroll) scrollTo(top);
+void reveal(int i) {
+    const int top = tiles().tiles[i].y, room = px(kListHeight) - px(kTile);
+    if (top - px(kGroup) < g_scroll) scrollTo(top - px(kGroup));
     else if (top > g_scroll + room) scrollTo(top - room);
 }
 
@@ -365,6 +398,20 @@ void curve(Gdiplus::Graphics& g) {
     g.DrawLines(&pen, line, kPoints + 1);
 }
 
+// the same small curve of the big window
+void preview(Gdiplus::Graphics& g, const afino::Preset& preset, const RECT& r, COLORREF ink) {
+    using namespace Gdiplus;
+    PointF line[afino::kPreviewPoints + 1];
+    const float middle = (r.top + r.bottom) / 2.0f, half = (r.bottom - r.top) / 2.0f;
+    for (int i = 0; i <= afino::kPreviewPoints; ++i) {
+        const double along = i / static_cast<double>(afino::kPreviewPoints);
+        line[i] = {r.left + static_cast<float>((r.right - r.left) * along), middle - half * static_cast<float>(afino::previewLevel(preset, along))};
+    }
+    Pen pen(solid(ink), 1.5f * g_dpi / 96);
+    pen.SetLineJoin(LineJoinRound);
+    g.DrawLines(&pen, line, afino::kPreviewPoints + 1);
+}
+
 void focusRing(Gdiplus::Graphics& g, RECT r) {
     InflateRect(&r, px(2), px(2));
     Gdiplus::GraphicsPath p;
@@ -392,43 +439,31 @@ void draw(HDC dc) {
     g.SetPixelOffsetMode(PixelOffsetModeHalf);
     curve(g);
 
-    // rows first, so the parts above and below cover what scrolls past the edges
+    // buttons first, so the parts above and below cover what scrolls past the edges
     const RECT list = area(kList);
     g.SetClip(Rect(list.left, list.top, list.right - list.left, list.bottom - list.top));
     const int saved = SaveDC(dc);
     IntersectClipRect(dc, list.left, list.top, list.right, list.bottom);
-    const int current = presetOf(g_output.guid);
-    for (int i = 0; i < static_cast<int>(presets().size()); ++i) {
-        RECT r{list.left, list.top + i * px(kRow) - g_scroll, list.right, 0};
-        r.bottom = r.top + px(kRow);
+    const int current = tiles().find(presetOf(g_output.guid));
+    for (const auto& title : tiles().titles) {
+        const int y = list.top + title.y - g_scroll;
+        text(dc, wide(title.name), {px(14), y, px(kWidth - 14), y + px(kGroup - 2)}, g_small, t.soft);
+    }
+    for (int i = 0; i < static_cast<int>(tiles().tiles.size()); ++i) {
+        const RECT r = tileArea(i);
         if (r.bottom <= list.top || r.top >= list.bottom) continue;
+        const auto& preset = presets()[tiles().tiles[i].preset];
         const bool chosen = i == current && g_ready;
-        if (chosen || (i == g_hoverRow && g_ready)) {
-            RECT inner = r;
-            InflateRect(&inner, 0, -px(1));
-            box(g, inner, static_cast<float>(px(4)), chosen ? t.selected : t.hover);
-        }
-        if (chosen) {
-            Pen tick(solid(t.accent), max(1.5f, 1.6f * g_dpi / 96));
-            tick.SetStartCap(LineCapRound); tick.SetEndCap(LineCapRound); tick.SetLineJoin(LineJoinRound);
-            const float x = static_cast<float>(r.left + px(12)), y = static_cast<float>(r.top + px(10)), s = g_dpi / 96.0f;
-            const PointF mark[] = {{x + 3 * s, y + 8.5f * s}, {x + 6.5f * s, y + 12 * s}, {x + 13 * s, y + 4.5f * s}};
-            g.DrawLines(&tick, mark, 3);
-        }
+        const COLORREF ink = chosen ? t.onAccent : g_ready ? t.text : t.track;
+        box(g, r, static_cast<float>(px(4)), chosen ? t.accent : i == g_hoverRow && g_ready ? t.hover : t.control, chosen ? nullptr : &t.line);
+        preview(g, preset, {r.left + px(12), r.top + px(8), r.right - px(12), r.top + px(32)}, ink);
         g.Flush(FlushIntentionSync);
-        RECT name{r.left + px(38), r.top, r.right - px(12), r.bottom}, use = name;
-        const wstring label = wide(presets()[i].name);
-        SIZE size{};
-        SelectObject(dc, g_body);
-        GetTextExtentPoint32W(dc, label.c_str(), static_cast<int>(label.size()), &size);
-        text(dc, label, name, g_body, g_ready ? t.text : t.track);
-        use.left += size.cx + px(12);
-        if (use.left < use.right) text(dc, wide(presets()[i].use), use, g_small, g_ready ? t.soft : t.track, DT_RIGHT);
+        text(dc, wide(preset.name), {r.left + px(4), r.top + px(36), r.right - px(4), r.bottom - px(6)}, g_small, ink, DT_CENTER);
     }
     RestoreDC(dc, saved);
     g.ResetClip();
     if (maxScroll()) {
-        const int rows = static_cast<int>(presets().size()) * px(kRow), tall = px(kListHeight), size = max(px(24), tall * tall / rows), y = list.top + (tall - size) * g_scroll / maxScroll();
+        const int rows = tiles().height, tall = px(kListHeight), size = max(px(24), tall * tall / rows), y = list.top + (tall - size) * g_scroll / maxScroll();
         const RECT bar{px(kWidth) - px(6), y, px(kWidth) - px(3), y + size};
         box(g, bar, px(3) / 2.0f, t.track);
     }
@@ -461,8 +496,12 @@ Part partAt(POINT p) {
     return kNone;
 }
 int rowAt(POINT p) {
-    const int r = (p.y - px(kListTop) + g_scroll) / px(kRow);
-    return partAt(p) == kList && r >= 0 && r < static_cast<int>(presets().size()) ? r : -1;
+    if (partAt(p) != kList) return -1;
+    for (int i = 0; i < static_cast<int>(tiles().tiles.size()); ++i) {
+        const RECT r = tileArea(i);
+        if (PtInRect(&r, p)) return i;
+    }
+    return -1;
 }
 
 void close() { if (g_panel) DestroyWindow(g_panel); }
@@ -529,23 +568,24 @@ LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
             const int row = g_row;
             g_down = kNone;
             ReleaseCapture();
-            if (p == kList && g_ready && row >= 0 && row == rowAt(at)) choose(row);
+            if (p == kList && g_ready && row >= 0 && row == rowAt(at)) choose(static_cast<int>(tiles().tiles[row].preset));
             else if (p != kList && p != kNone && p == partAt(at)) press(p);
             if (g_panel) InvalidateRect(w, nullptr, FALSE);
             return 0;
         }
         case WM_CAPTURECHANGED: compare(false); return 0;
-        case WM_MOUSEWHEEL: scrollTo(g_scroll - GET_WHEEL_DELTA_WPARAM(a) * px(kRow) * 2 / WHEEL_DELTA); return 0;
+        case WM_MOUSEWHEEL: scrollTo(g_scroll - GET_WHEEL_DELTA_WPARAM(a) * px(kTile + kGap) / WHEEL_DELTA); return 0;
         case WM_GETDLGCODE: return DLGC_WANTALLKEYS;
         case WM_KEYDOWN: {
             const bool repeated = b & (1 << 30);
             g_keyboard = true;
             if (a == VK_ESCAPE) { close(); return 0; }
             if (a == VK_TAB) g_focus = static_cast<Part>((g_focus + (GetKeyState(VK_SHIFT) < 0 ? kParts - 1 : 1)) % kParts);
-            else if (g_focus == kList && g_ready && (a == VK_UP || a == VK_DOWN || a == VK_HOME || a == VK_END)) {
-                const int last = static_cast<int>(presets().size()) - 1, now = presetOf(g_output.guid);
-                const int next = a == VK_HOME ? 0 : a == VK_END ? last : max(0, min(last, now + (a == VK_UP ? -1 : 1)));
-                if (next != now) choose(next);
+            else if (g_focus == kList && g_ready && (a == VK_UP || a == VK_DOWN || a == VK_LEFT || a == VK_RIGHT || a == VK_HOME || a == VK_END)) {
+                const auto& t = tiles();
+                const int now = t.find(presetOf(g_output.guid)), last = static_cast<int>(t.tiles.size()) - 1;
+                const int next = a == VK_HOME ? 0 : a == VK_END ? last : a == VK_LEFT ? t.beside(now, -1) : a == VK_RIGHT ? t.beside(now, 1) : t.below(now, a == VK_UP ? -1 : 1);
+                if (next != now) choose(static_cast<int>(t.tiles[next].preset));
                 reveal(next);
             } else if ((a == VK_SPACE || a == VK_RETURN) && !repeated) {
                 if (g_focus == kCompareButton) { if (g_ready) compare(true); }
@@ -601,7 +641,7 @@ void open() {
     DwmSetWindowAttribute(g_panel, 34, &border, sizeof border);
     DwmSetWindowAttribute(g_panel, 20, &dark, sizeof dark);
     SetWindowPos(g_panel, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE);
-    reveal(presetOf(g_output.guid));
+    reveal(tiles().find(presetOf(g_output.guid)));
     ShowWindow(g_panel, SW_SHOW);
     SetForegroundWindow(g_panel);
     SetFocus(g_panel);
@@ -646,6 +686,9 @@ LRESULT CALLBACK mainProcedure(HWND w, UINT m, WPARAM a, LPARAM b) {
         case kRefreshMessage: SetTimer(w, kRefreshTimer, 400, nullptr); return 0;
         case WM_TIMER: {
             static int beats = 0;
+            if (a == kSaveTimer) { saveNow(); return 0; }
+            // a window that closed in the middle of a comparison must not leave the sound without effect
+            if (g_comparing && !g_panel && !IsWindow(g_window)) compare(false);
             if (a == kRefreshTimer) { KillTimer(w, kRefreshTimer); refresh(); }
             else if (++beats % 30 == 0) refresh();
             else beat();
@@ -662,9 +705,10 @@ LRESULT CALLBACK mainProcedure(HWND w, UINT m, WPARAM a, LPARAM b) {
             if (a == WTS_CONSOLE_CONNECT || a == WTS_REMOTE_CONNECT) { g_present = true; sendAll(); refresh(); }
             return 0;
         case WM_POWERBROADCAST: if (a == PBT_APMRESUMEAUTOMATIC) beat(); return TRUE;
-        case WM_ENDSESSION: if (a) sayGoodbye(); return 0;
+        case WM_ENDSESSION: if (a) { saveNow(); sayGoodbye(); } return 0;
         case WM_DESTROY: {
             panel::close();
+            saveNow();
             sayGoodbye();
             g_watcher.stop();
             NOTIFYICONDATAW n{};

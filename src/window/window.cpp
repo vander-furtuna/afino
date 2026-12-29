@@ -1,6 +1,6 @@
 // the window: a separate program that ends when it closes, so its memory goes back to windows
 #include "../application/preset_groups.h"
-#include "../application/window_messages.h"
+#include "../application/simple_mode.h"
 #include "../windows/window_link.h"
 #include "../windows/windows_preferences.h"
 #include "resources.h"
@@ -19,6 +19,7 @@
 #include <winrt/Microsoft.UI.Xaml.Controls.Primitives.h>
 #include <winrt/Microsoft.UI.Xaml.Markup.h>
 #include <winrt/Microsoft.UI.Xaml.Media.h>
+#include <winrt/Microsoft.UI.Xaml.Shapes.h>
 #include <winrt/Microsoft.UI.Xaml.XamlTypeInfo.h>
 #include <microsoft.ui.xaml.window.h>
 #include <MddBootstrap.h>
@@ -39,6 +40,7 @@ constexpr int kWidth = 1200, kHeight = 760;
 constexpr int kFailed = 1, kNoRuntime = 77;
 constexpr UINT kShowMessage = WM_APP + 1, kStatusMessage = WM_APP + 2;
 constexpr wchar_t kCheck[] = L"/verificar ";
+constexpr ULONGLONG kSettled = 400;  // ms without touching a slider
 constexpr int kCheckTicks = 10;  // seconds
 
 // used by the tests: talks to a pretend tray, picks a preset and leaves, without showing the window
@@ -59,12 +61,11 @@ T fromTemplate(const mux::FrameworkElement& root, const wchar_t* key) {
 }
 
 // the curve of a preset as a thin closed shape, because an icon takes the text color in every state of the button
-mux::Media::Geometry previewOf(const std::vector<afino::Band>& bands) {
-    constexpr float kLong = 96, kTall = 28, kThick = 1.5f, kRange = 10;
-    constexpr int kPoints = 48;
+mux::Media::Geometry previewOf(const afino::Preset& preset) {
+    constexpr float kLong = 96, kTall = 28, kThick = 1.5f;
+    constexpr int kPoints = afino::kPreviewPoints;
     const auto at = [&](int i, float side) {
-        const double db = afino::curveDb(bands.data(), bands.size(), 20 * std::pow(1000.0, i / static_cast<double>(kPoints)));
-        const float height = std::clamp(static_cast<float>(db) / kRange, -1.0f, 1.0f) * (kTall - kThick) / 2;
+        const float height = static_cast<float>(afino::previewLevel(preset, i / static_cast<double>(kPoints))) * (kTall - kThick) / 2;
         return winrt::Windows::Foundation::Point{kLong * i / kPoints, kTall / 2 - height + side * kThick / 2};
     };
     const mux::Media::PolyLineSegment line;
@@ -85,12 +86,18 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     mux::DispatcherTimer timer{nullptr};
     mux::FrameworkElement root{nullptr};
     controls::ToggleSwitch onSwitch{nullptr};
+    controls::Button compare{nullptr};
     std::vector<std::pair<std::string, controls::RadioButton>> rows;
+    struct Dial { controls::Slider slider; controls::TextBlock value; float afino::Mix::*what; };
+    std::vector<Dial> dials;
+    ULONGLONG touched = 0;
+    bool late = false;  // an answer about the tone was put aside, so ask again later
     HWND handle = nullptr, receiver = nullptr, tray = nullptr;
     afino::TrayLink link = afino::TrayLink::Missing;
     afino::TrayStatus status;
     std::string arrived;
     bool drawing = false;  // the changes on the screen come from the tray, not from the person
+    bool holding = false;
     int ticks = 0;
 
     // without the xaml compiler, the types of the controls come from here
@@ -120,13 +127,21 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         window.SystemBackdrop(mux::Media::MicaBackdrop());
         root = mux::Markup::XamlReader::Load(screenText()).as<mux::FrameworkElement>();
         listPresets();
+        listDials();
         onSwitch = root.FindName(L"OnSwitch").as<controls::ToggleSwitch>();
         onSwitch.Toggled([this](auto&&, auto&&) { if (!drawing) ask({afino::WindowRequest::Kind::Switch, "", onSwitch.IsOn()}); });
         root.FindName(L"OpenTray").as<controls::Button>().Click([this](auto&&, auto&&) { openTray(); });
+        compare = root.FindName(L"Compare").as<controls::Button>();
+        // being pressed covers mouse, touch and the space bar, and ends when the pointer leaves or the button is disabled
+        compare.RegisterPropertyChangedCallback(controls::Primitives::ButtonBase::IsPressedProperty(), [this](auto&&, auto&&) { hold(compare.IsPressed()); });
+        root.FindName(L"CurveArea").as<mux::FrameworkElement>().SizeChanged([this](auto&&, auto&&) { drawCurve(); });
+        window.Activated([this](auto&&, const mux::WindowActivatedEventArgs& e) {
+            if (e.WindowActivationState() == mux::WindowActivationState::Deactivated) hold(false);
+        });
         window.Content(root);
         window.ExtendsContentIntoTitleBar(true);
         window.SetTitleBar(root.FindName(L"TitleArea").as<mux::UIElement>());
-        window.Closed([this](auto&&, auto&&) { timer.Stop(); DestroyWindow(receiver); });
+        window.Closed([this](auto&&, auto&&) { hold(false); timer.Stop(); DestroyWindow(receiver); });
 
         winrt::check_hresult(window.as<IWindowNative>()->get_WindowHandle(&handle));
         const int dpi = static_cast<int>(GetDpiForWindow(handle));
@@ -160,17 +175,56 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
                 const auto& preset = afino::factoryPresets()[i];
                 const auto row = fromTemplate<controls::RadioButton>(root, L"PresetTile");
                 const auto parts = row.Content().as<controls::StackPanel>().Children();
-                parts.GetAt(0).as<controls::PathIcon>().Data(previewOf(preset.bands));
+                parts.GetAt(0).as<controls::PathIcon>().Data(previewOf(preset));
                 parts.GetAt(1).as<controls::TextBlock>().Text(wide(preset.name));
                 controls::ToolTipService::SetToolTip(row, winrt::box_value(wide(preset.name) + L": " + wide(preset.use)));
                 mux::Automation::AutomationProperties::SetName(row, wide(preset.name) + L", " + wide(preset.use));
-                row.Checked([this, name = std::string(preset.name)](auto&&, auto&&) { if (!drawing) ask({afino::WindowRequest::Kind::Choose, name}); });
+                row.Checked([this, name = std::string(preset.name)](auto&&, auto&&) { if (!drawing) { touched = 0; ask({afino::WindowRequest::Kind::Choose, name}); } });
                 tiles.Append(row);
                 rows.emplace_back(preset.name, row);
             }
             const auto grid = fromTemplate<controls::ItemsRepeater>(root, L"PresetGrid");
             grid.ItemsSource(tiles);
             list.Append(grid);
+        }
+    }
+
+    void listDials() {
+        const auto items = winrt::single_threaded_vector<winrt::Windows::Foundation::IInspectable>();
+        const auto add = [&](const wchar_t* name, float afino::Mix::*what, double low, double high, double step) {
+            const auto dial = fromTemplate<controls::Grid>(root, L"Dial");
+            dial.Children().GetAt(0).as<controls::TextBlock>().Text(name);
+            const auto slider = dial.Children().GetAt(2).as<controls::Slider>();
+            slider.Minimum(low);
+            slider.Maximum(high);
+            slider.StepFrequency(step);
+            slider.SmallChange(step);
+            slider.LargeChange(step * 4);
+            mux::Automation::AutomationProperties::SetName(slider, name);
+            slider.ValueChanged([this](auto&&, auto&&) { if (!drawing) turned(); });
+            dials.push_back({slider, dial.Children().GetAt(1).as<controls::TextBlock>(), what});
+            items.Append(dial);
+        };
+        add(L"Graves", &afino::Mix::bass, -12, 12, 0.5);
+        add(L"Médios", &afino::Mix::mid, -12, 12, 0.5);
+        add(L"Agudos", &afino::Mix::treble, -12, 12, 0.5);
+        add(L"Força do preset", &afino::Mix::strength, 0, 100, 5);
+        root.FindName(L"Dials").as<controls::ItemsRepeater>().ItemsSource(items);
+    }
+
+    // the screen follows the finger at once; what the tray answers meanwhile is already old
+    void turned() {
+        touched = GetTickCount64();
+        for (const auto& d : dials) status.mix.*d.what = static_cast<float>(d.slider.Value());
+        drawDials();
+        drawCurve();
+        ask({afino::WindowRequest::Kind::Change, "", false, status.mix});
+    }
+
+    void hold(bool now) {
+        if (link == afino::TrayLink::Connected && now != holding) {
+            holding = now;
+            ask({afino::WindowRequest::Kind::Compare, "", now});
         }
     }
 
@@ -205,7 +259,12 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         }
         if (message != kStatusMessage) return false;
         if (const auto fresh = afino::parseStatus(arrived)) {
+            const auto mine = status.mix;
             status = *fresh;
+            if (GetTickCount64() - touched < kSettled) {
+                if (!afino::sameMix(mine, status.mix)) late = true;
+                status.mix = mine;
+            }
             link = afino::TrayLink::Connected;
             draw();
             if (g_check) check();
@@ -235,7 +294,11 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
 
     void tick() {
         if (g_check && ++ticks > kCheckTicks) { g_exit = kFailed; Exit(); return; }
-        if (link == afino::TrayLink::Connected && IsWindow(tray)) return;
+        if (link == afino::TrayLink::Connected && IsWindow(tray)) {
+            if (late && GetTickCount64() - touched >= kSettled) { late = false; ask({}); }
+            return;
+        }
+        holding = false;
         const HWND now = FindWindowW(g_trayClass.c_str(), nullptr);
         if (link == afino::TrayLink::OtherVersion && now == tray) return;
         connect();
@@ -251,7 +314,11 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         }
         onSwitch.IsEnabled(connected);
         onSwitch.IsOn(connected && status.on);
-        root.FindName(L"OutputName").as<controls::TextBlock>().Text(wide(connected ? status.output : ""));
+        root.FindName(L"OutputName").as<controls::TextBlock>().Text(connected && !status.output.empty() ? wide(status.output) : L"Equalizador");
+        for (const auto& d : dials) d.slider.IsEnabled(connected && status.ready);
+        compare.IsEnabled(connected && status.ready && status.on);
+        drawDials();
+        drawCurve();
         const auto notice = root.FindName(L"Notice").as<controls::InfoBar>();
         const std::string text = afino::windowNotice(link, status);
         notice.Message(wide(text));
@@ -260,11 +327,44 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         drawing = false;
     }
 
-    // picks the last preset as a person would and only leaves well once the tray confirms it
+    void drawDials() {
+        const bool before = std::exchange(drawing, true);
+        for (const auto& d : dials) {
+            const float v = status.mix.*d.what;
+            if (d.slider.Value() != v) d.slider.Value(v);
+            d.value.Text(wide(d.what == &afino::Mix::strength ? afino::percent(v) : afino::decibels(v)));
+        }
+        drawing = before;
+    }
+
+    void drawCurve() {
+        constexpr int kPoints = 160;
+        constexpr double kRange = 14, kEdge = 6;
+        const afino::TrayStatus now = link == afino::TrayLink::Connected ? status : afino::TrayStatus{};
+        const afino::Settings heard = afino::heardNow(now);
+        root.FindName(L"Phrase").as<controls::TextBlock>().Text(wide(afino::soundPhrase(now, heard)));
+        const auto area = root.FindName(L"CurveArea").as<mux::FrameworkElement>();
+        const double wideness = area.ActualWidth(), middle = area.ActualHeight() / 2;
+        if (wideness <= 0 || middle <= kEdge) return;
+        const mux::Media::PointCollection line, fill;
+        const auto point = [](double x, double y) { return winrt::Windows::Foundation::Point{static_cast<float>(x), static_cast<float>(y)}; };
+        fill.Append(point(0, middle));
+        for (int i = 0; i <= kPoints; ++i) {
+            const double db = std::clamp(afino::curveDb(heard.bands, heard.count, 20 * std::pow(1000.0, i / static_cast<double>(kPoints))), -kRange, kRange);
+            const auto p = point(wideness * i / kPoints, middle - db / kRange * (middle - kEdge));
+            line.Append(p);
+            fill.Append(p);
+        }
+        fill.Append(point(wideness, middle));
+        root.FindName(L"CurveLine").as<mux::Shapes::Polyline>().Points(line);
+        root.FindName(L"CurveFill").as<mux::Shapes::Polygon>().Points(fill);
+    }
+
+    // picks the last preset and turns the bass up as a person would, and only leaves well once the tray confirms both
     void check() {
-        if (status.preset == rows.back().first) {
-            if (rows.back().second.IsChecked().Value()) Exit();
-        } else rows.back().second.IsChecked(true);
+        if (status.preset != rows.back().first) rows.back().second.IsChecked(true);
+        else if (status.mix.bass != 3) dials[0].slider.Value(3);
+        else if (rows.back().second.IsChecked().Value() && dials[0].value.Text() == L"+3,0 dB") Exit();
     }
 };
 
