@@ -88,6 +88,27 @@ struct Library {
         own.push_back(make(name, bands));
         return true;
     }
+    // a copy never takes the place of another preset
+    bool duplicate(const std::string& from, const std::string& wanted) {
+        if (problem(wanted) != NameProblem::None) return false;
+        for (const auto& p : all()) if (sameName(p.name, from)) return save(wanted, p.bands);
+        return false;
+    }
+    // the first free name for a copy, short enough to be accepted
+    std::string copyName(const std::string& original) const {
+        // the copy of a copy gets the next number
+        const size_t mark = original.rfind(" (cópia");
+        const std::string from = mark != 0 && mark != std::string::npos && original.back() == ')' ? original.substr(0, mark) : original;
+        for (int n = 1;; ++n) {
+            const std::string end = n == 1 ? " (cópia)" : " (cópia " + std::to_string(n) + ")";
+            std::string start = from;
+            while (problem(start + end) == NameProblem::TooLong) {
+                while ((start.back() & 0xC0) == 0x80) start.pop_back();  // the rest of an accented letter
+                start.pop_back();
+            }
+            if (problem(start + end) != NameProblem::Taken) return start + end;
+        }
+    }
     bool rename(const std::string& now, const std::string& wanted) {
         if (!find(now) || problem(wanted, now) != NameProblem::None) return false;
         for (auto& one : own) if (sameName(one.name, now)) one.name = cleanName(wanted);

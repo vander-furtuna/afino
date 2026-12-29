@@ -84,10 +84,15 @@ TEST_CASE("requests about the presets of the person cross between the programs")
     CHECK(rename->kind == Ask::Rename);
     CHECK(rename->preset == "Antes");
     CHECK(rename->newName == "Depois & já");
+    const auto copy = parseRequest(formatRequest({Ask::Duplicate, "Rock", false, {}, "Rock (cópia)"}));
+    REQUIRE(copy);
+    CHECK(copy->kind == Ask::Duplicate);
+    CHECK(copy->preset == "Rock");
+    CHECK(copy->newName == "Rock (cópia)");
     const auto remove = parseRequest(formatRequest({Ask::Remove, "Meu"}));
     REQUIRE(remove);
     CHECK(remove->kind == Ask::Remove);
-    for (const char* text : {"save=", "remove=", "rename=", "rename=a", "rename=a\t", "rename=\tb"}) CHECK_FALSE(parseRequest(text));
+    for (const char* text : {"save=", "remove=", "rename=", "rename=a", "rename=a\t", "rename=\tb", "duplicate=a", "duplicate=\tb"}) CHECK_FALSE(parseRequest(text));
     TrayStatus s{true, true, false, "Fones", "Rock"};
     CHECK(windowNotice(TrayLink::Connected, s).empty());
     s.unsaved = true;

@@ -17,6 +17,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 - Ações que apagam ou descartam aparecem em vermelho, com lixeira ou X, na janela, na bandeja e no instalador.
 - Modo Faixas: 10 controles verticais, de 31 Hz a 16 kHz, que partem do formato do preset em uso.
 - Modo avançado: até 20 filtros por ajuste, com pontos na curva, valores digitados, desfazer e refazer.
+- "Novo preset", que começa do som original no modo Faixas, e "Duplicar", que copia qualquer preset para um da pessoa.
 - Tela de presets: a lista com filtros, a origem, a explicação e a curva de cada um.
 - Tela de dispositivos: um preset e uma chave para cada saída de som, inclusive as desconectadas.
 - O aviso da janela resolve o problema com um botão: abrir o Afino, reparar ou adicionar a saída.

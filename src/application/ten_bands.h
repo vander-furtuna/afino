@@ -150,6 +150,7 @@ inline Edit withTen(const TrayStatus& s, const Ten& ten, const std::vector<Prese
 // under the sliders, only when there is something to know
 inline std::string tenNote(const TrayStatus& s, const Ten& ten) {
     if (!ten.fits) return "Este ajuste tem cortes demais para caber junto das 10 faixas. Use o modo Avançado.";
+    if (ten.exact && ten.others.empty() && ten.gain == TenGains{}) return "Mova uma faixa e clique em “Salvar” para criar um preset seu.";
     std::string text;
     if (!ten.exact) text = "As faixas mostram o formato aproximado de “" + s.preset + "”. Ao mover uma delas, o som passa a ser o das 10 faixas.";
     const auto playing = std::count_if(ten.others.begin(), ten.others.end(), [](const DraftBand& b) { return b.on; });
