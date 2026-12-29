@@ -182,10 +182,15 @@ struct AudioServices {
     }
 #ifdef AFINO_SIMULATE  // lets the tests run where there is no windows audio service
     bool stop() { return true; }
+    bool restartPlayer() { return true; }
     bool start() { return true; }
 };
 #else
     bool stop() { return manager && stopOne(L"Audiosrv") && stopOne(L"AudioEndpointBuilder"); }
+    bool restartPlayer() {
+        const bool ok = manager && stopOne(L"Audiosrv");
+        return start() && ok;
+    }
     bool start() {
         bool ok = true;
         while (!stopped.empty()) {
@@ -402,19 +407,12 @@ inline int tryStages(const wstring& guid, AudioServices& services, bool& ok) {
     const auto total = [&](auto member) {
         return (own.get() ? (own.get()->*member).load() : 0) + (general.get() ? (general.get()->*member).load() : 0);
     };
-    for (int stage : kStages) {
-        const std::string title = "Etapa \"" + std::string(stageText(stage)) + "\": ";
-        const Slot slot = findSlot(guid, stage);
-        if (slot != Slot::Single && slot != Slot::List) { place.say(title + "ocupada pelo fabricante"); continue; }
+    const auto inList = [&](int stage) { return !engineOutputs().lostEngine(guid, stage); };
+    // plays silence and tells whether the sound went through the engine
+    const auto heard = [&](const std::string& title, int stage) {
         const uint64_t frames = total(&Shared::frames);
         const uint32_t created = total(&Shared::created), prepared = total(&Shared::prepared), refused = total(&Shared::refused);
-        ok = attach(guid, slot, stage) && services.start();
-        if (!ok) { place.say(title + "falhou ao configurar"); return 0; }
-#ifdef AFINO_SIMULATE
-        wchar_t fails[8] = {};
-        GetEnvironmentVariableW(L"AFINO_FAIL_STAGES", fails, 8);  // how many stages windows refuses
-        if (7 - stage >= _wtoi(fails)) return stage;
-#endif
+        const bool before = inList(stage);
         bool played = false;
         for (int i = 0; i < 10 && !played; ++i) {
             Sleep(1000);
@@ -427,7 +425,34 @@ inline int tryStages(const wstring& guid, AudioServices& services, bool& ok) {
         place.say(std::string("  som de teste: ") + (played ? "tocou" : "não tocou") + ", DLL no audiodg: " + (loaded == 1 ? "sim" : loaded == 0 ? "não" : "não deu para ver") +
                   ", criado: " + std::to_string(total(&Shared::created) - created) + ", preparado: " + std::to_string(total(&Shared::prepared) - prepared) +
                   ", recusado: " + std::to_string(total(&Shared::refused) - refused));
-        if (used) return stage;
+        place.say(std::string("  motor na lista da saída: ") + (before ? "sim" : "não") + " antes do teste, " + (inList(stage) ? "sim" : "não") + " depois");
+        return used;
+    };
+    // takes what is left of us out first, because the list may be a new one
+    const auto writeAgain = [&](int stage) {
+        if (!detachAll(guid)) return false;
+        forget(guid);
+        const Slot slot = findSlot(guid, stage);
+        return (slot == Slot::Single || slot == Slot::List) && attach(guid, slot, stage);
+    };
+    for (int stage : kStages) {
+        const std::string title = "Etapa \"" + std::string(stageText(stage)) + "\": ";
+        const Slot slot = findSlot(guid, stage);
+        if (slot != Slot::Single && slot != Slot::List) { place.say(title + "ocupada pelo fabricante"); continue; }
+        ok = attach(guid, slot, stage) && services.start();
+        if (!ok) { place.say(title + "falhou ao configurar"); return 0; }
+#ifdef AFINO_SIMULATE
+        wchar_t fails[8] = {};
+        GetEnvironmentVariableW(L"AFINO_FAIL_STAGES", fails, 8);  // how many stages windows refuses
+        if (7 - stage >= _wtoi(fails)) return stage;
+#endif
+        if (heard(title, stage)) return stage;
+        // some bluetooth outputs get a new list of effects when the services start, so write while they run
+        if (!inList(stage) && writeAgain(stage)) {
+            if (heard(title + "anotado com o som ligado, ", stage)) return stage;
+            // the service that plays reads the list again; the one that builds the outputs keeps running
+            if ((inList(stage) || writeAgain(stage)) && services.restartPlayer() && heard(title + "com o som reiniciado, ", stage)) return stage;
+        }
         if (!services.stop() || !detachAll(guid)) { ok = false; return 0; }
         forget(guid);
     }

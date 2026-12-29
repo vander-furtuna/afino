@@ -54,7 +54,7 @@ Um executável só, feito com caixas de diálogo do Windows. Ele carrega a DLL e
 
 **Equalizer APO:** se ele está no computador, o instalador avisa antes de instalar e na escolha de saídas. O aviso não impede nada, e vale para o computador, sem conferir em quais saídas ele está ativo.
 
-A ordem da instalação: fecha a bandeja, para o som, guarda o estado, grava os arquivos, registra o efeito, tenta as etapas em cada saída conferindo o uso, cria a entrada em Aplicativos e abre a bandeja sem administrador. Se nenhuma saída aceitar na primeira instalação, desfaz tudo.
+A ordem da instalação: fecha a bandeja, para o som, guarda o estado, grava os arquivos, registra o efeito, tenta as etapas em cada saída conferindo o uso, cria a entrada em Aplicativos e abre a bandeja sem administrador. Se o motor sumir da lista da saída depois que o som religa, o instalador o anota de novo com o som ligado e, se preciso, reinicia só o serviço que toca o som. Se nenhuma saída aceitar na primeira instalação, desfaz tudo.
 
 **Desvio da modelagem** [Decidido]: o documento previa o Inno Setup. O instalador próprio fica, pelos motivos em [adr/0005](adr/0005-own-installer.md).
 

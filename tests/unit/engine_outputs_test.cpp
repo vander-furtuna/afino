@@ -166,3 +166,31 @@ TEST_CASE("notices when a driver took the engine out") {
     SECTION("deleted the key") { w.r.keys.erase(fxPath(kGuid)); }
     CHECK(w.engine.lostEngine(kGuid, 7));
 }
+
+TEST_CASE("goes back into a list that windows built again") {
+    World w;
+    const std::vector<std::wstring> maker = {L"{maker}"};
+    const auto build = [&] {
+        w.r.keys.erase(fxPath(kGuid));
+        w.list(kGuid, fx(13), maker);
+        w.list(kGuid, fx(14), maker);
+        w.list(kGuid, kModes + std::to_wstring(6), {kDefaultMode, L"{speech}"});
+    };
+    w.output(kGuid);
+    build();
+    const Before before = w.snapshot();
+    for (const int stage : kStages) {
+        INFO("stage " << stage);
+        REQUIRE(w.engine.attach(kGuid, w.engine.findSlot(kGuid, stage), stage));
+        build();
+        REQUIRE(w.engine.lostEngine(kGuid, stage));
+        REQUIRE(w.engine.detachAll(kGuid));
+        w.engine.forget(kGuid);
+        CHECK(w.snapshot() == before);
+        REQUIRE(w.engine.attach(kGuid, w.engine.findSlot(kGuid, stage), stage));
+        CHECK_FALSE(w.engine.lostEngine(kGuid, stage));
+        REQUIRE(w.engine.detachAll(kGuid));
+        w.engine.forget(kGuid);
+        CHECK(w.snapshot() == before);
+    }
+}

@@ -26,4 +26,5 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 - A janela aberta por um Terminal de administrador não mostrava a saída de som.
 - O motor parava de aceitar presets depois de fechar e abrir a bandeja com a música tocando.
 - Espaço ou Enter logo depois de abrir o painel da bandeja desligava o equalizador, porque a chave já vinha selecionada.
+- O instalador detecta quando o Windows refaz a lista de efeitos da saída e tenta anotar o motor de novo, com o som ligado. Falta confirmar num fone Bluetooth.
 - O ícone da bandeja ficava fino demais, principalmente em 16 pixels.
