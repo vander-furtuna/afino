@@ -29,3 +29,18 @@ TEST_CASE("a preset that only cuts does not promise a lower volume") {
     const TrayStatus s{true, true, false, "Fones", "Menos graves", {}, false};
     CHECK(soundPhrase(s, heardNow(s)) == "Sem mudança no volume");
 }
+
+TEST_CASE("strength is only offered when the preset has something to scale") {
+    for (const auto& p : factoryPresets()) {
+        INFO(p.name);
+        TrayStatus s{true, true, false, "Fones", p.name, {}, false};
+        const bool flat = p.kind == PresetKind::Flat;
+        CHECK(strengthMatters(s) != flat);
+        CHECK(strengthText(s) == (flat ? "Sem preset" : "100%"));
+        // where it is offered, moving it must change what plays
+        const Settings full = heardNow(s);
+        s.mix.strength = 50;
+        CHECK((heardNow(s).preDb != full.preDb || curveDb(heardNow(s).bands, heardNow(s).count, 60) != curveDb(full.bands, full.count, 60)
+               || curveDb(heardNow(s).bands, heardNow(s).count, 14000) != curveDb(full.bands, full.count, 14000)) != flat);
+    }
+}

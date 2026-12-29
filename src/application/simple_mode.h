@@ -19,6 +19,14 @@ inline const Preset* presetNamed(const std::string& name) {
     return nullptr;
 }
 
+// strength multiplies the gains of the preset, so a flat one has nothing to change
+inline bool strengthMatters(const TrayStatus& s) {
+    const Preset* preset = presetNamed(s.preset);
+    if (preset) for (const Band& b : preset->bands) if (b.gainDb != 0) return true;
+    return false;
+}
+inline std::string strengthText(const TrayStatus& s) { return strengthMatters(s) ? percent(s.mix.strength) : "Sem preset"; }
+
 // what is playing now: with nothing applied, the curve is flat
 inline Settings heardNow(const TrayStatus& s) {
     const Preset* preset = presetNamed(s.preset);

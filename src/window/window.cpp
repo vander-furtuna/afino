@@ -317,7 +317,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         onSwitch.IsEnabled(connected);
         onSwitch.IsOn(connected && status.on);
         root.FindName(L"OutputName").as<controls::TextBlock>().Text(connected && !status.output.empty() ? wide(status.output) : L"Equalizador");
-        for (const auto& d : dials) d.slider.IsEnabled(connected && status.ready);
+        for (const auto& d : dials) d.slider.IsEnabled(connected && status.ready && (d.what != &afino::Mix::strength || afino::strengthMatters(status)));
         compare.IsEnabled(connected && status.ready && status.on);
         drawDials();
         drawCurve();
@@ -334,7 +334,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         for (const auto& d : dials) {
             const float v = status.mix.*d.what;
             if (d.slider.Value() != v) d.slider.Value(v);
-            d.value.Text(wide(d.what == &afino::Mix::strength ? afino::percent(v) : afino::decibels(v)));
+            d.value.Text(wide(d.what == &afino::Mix::strength ? afino::strengthText(status) : afino::decibels(v)));
         }
         drawing = before;
     }
