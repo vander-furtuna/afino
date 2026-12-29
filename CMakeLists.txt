@@ -5,8 +5,10 @@ if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Afino builds with 64-bit MSVC. See CONTRIBUTING.md.")
 endif()
 
+include(CMakeDependentOption)
 option(AFINO_BUILD_TESTS "Build the tests" ${PROJECT_IS_TOP_LEVEL})
 option(AFINO_ASAN "Turn AddressSanitizer on" OFF)
+cmake_dependent_option(AFINO_BUILD_WINDOW "Build the window, which needs the Windows App SDK" ON "NOT AFINO_ASAN" OFF)
 option(AFINO_WARNINGS_AS_ERRORS "A compiler warning stops the build" OFF)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -54,6 +56,18 @@ add_executable(tray WIN32 src/tray/tray.cpp src/tray/tray.rc)
 target_link_libraries(tray PRIVATE afino_windows gdi32 gdiplus dwmapi wtsapi32)
 target_link_options(tray PRIVATE /MANIFEST:NO)
 set_target_properties(tray PROPERTIES OUTPUT_NAME afino)
+
+# not in the installer yet: it still changes nothing in the sound
+if(AFINO_BUILD_WINDOW)
+  include(cmake/WindowsAppSdk.cmake)
+  configure_file(src/window/window.manifest.in ${CMAKE_BINARY_DIR}/generated/window.manifest @ONLY)
+  add_executable(window WIN32 src/window/window.cpp src/window/window.rc)
+  target_link_libraries(window PRIVATE afino_windows windows_app_sdk)
+  target_link_options(window PRIVATE /MANIFEST:NO)
+  set_target_properties(window PROPERTIES OUTPUT_NAME afino-janela)
+  set_source_files_properties(src/window/window.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/window/window.xaml)
+  add_custom_command(TARGET window POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different ${AFINO_BOOTSTRAP} $<TARGET_FILE_DIR:window>)
+endif()
 
 # the installer carries the engine and the tray inside
 function(afino_add_installer name file)

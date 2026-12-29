@@ -8,12 +8,7 @@ As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho,
 
 ## Etapa 4: janela, modo simples e presets
 
-**6. Linguagem da janela.**
-
-- **C# com WinUI 3:** mais rápido de escrever e com mais exemplos. Gasta mais memória.
-- **C++/WinRT com WinUI 3:** mais leve e reaproveita os cabeçalhos do motor. É mais trabalhoso.
-
-A meta é até 120 MB com a janela aberta. Uma janela vazia em cada linguagem mostraria a diferença antes da escolha.
+**6. Linguagem da janela.** [Decidido] C++, depois de medir as duas. Veja a decisão [0006](adr/0006-window-in-cpp.md).
 
 **7. Só Windows 11, ou 10 também?** A modelagem sugere só o 11 no começo.
 

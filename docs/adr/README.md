@@ -9,3 +9,4 @@ Cada arquivo registra uma decisão, o motivo e o que ela custa. Uma decisão ace
 | [0003](0003-testing-strategy.md) | Catch2 e três níveis de teste |
 | [0004](0004-git-flow.md) | Git Flow, com Conventional Commits |
 | [0005](0005-own-installer.md) | Instalador próprio, em vez do Inno Setup |
+| [0006](0006-window-in-cpp.md) | Janela em C++, compilada pelo CMake |

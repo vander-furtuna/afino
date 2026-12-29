@@ -1,0 +1,31 @@
+// resources
+#pragma code_page(65001)
+#include <windows.h>
+#include "resources.h"
+#include "version.h"
+IDI_AFINO ICON "afino.ico"
+1 RT_MANIFEST "window.manifest"
+IDR_WINDOW_XAML RCDATA "window.xaml"
+
+1 VERSIONINFO
+FILEVERSION AFINO_VERSION
+PRODUCTVERSION AFINO_VERSION
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041604B0"
+    BEGIN
+      VALUE "FileDescription", "Afino"
+      VALUE "ProductName", "Afino"
+      VALUE "CompanyName", "Afino"
+      VALUE "FileVersion", AFINO_VERSION_TEXT
+      VALUE "ProductVersion", AFINO_VERSION_TEXT
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x416, 1200
+  END
+END

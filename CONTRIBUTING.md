@@ -21,6 +21,8 @@ Para o teste de conformidade do som, instale também o Python:
 python -m pip install -r tests/conformance/requirements.txt
 ```
 
+A primeira compilação baixa cerca de 105 MB do NuGet, com as partes do Windows App SDK que a janela usa. Para abrir a janela, o computador precisa do Windows App Runtime 2.5 ou mais novo.
+
 ## Compilar e testar
 
 ```powershell
@@ -45,8 +47,8 @@ Escolha com `-Preset asan`. Os programas ficam em `build/<preset>/bin`. O Visual
 As dependências apontam sempre para dentro:
 
 ```text
-engine, tray, installer, cli ──► windows ──► application ──► core
-        programas               adaptadores   casos de uso    regras
+engine, tray, window, installer, cli ──► windows ──► application ──► core
+            programas                   adaptadores   casos de uso    regras
 ```
 
 | Pasta | O que entra | O que não entra |
@@ -54,7 +56,7 @@ engine, tray, installer, cli ──► windows ──► application ──► c
 | `src/core` | Filtros, presets, ajuste e preferências, em C++ puro | Windows, arquivos, registro |
 | `src/application` | Casos de uso e as portas, que são as interfaces de que eles precisam | Windows |
 | `src/windows` | Adaptadores: registro, serviço de som, memória dividida | Regras de negócio |
-| `src/engine`, `tray`, `installer`, `cli` | Os programas, que ligam as peças | Regras que dariam para testar em `core` ou `application` |
+| `src/engine`, `tray`, `window`, `installer`, `cli` | Os programas, que ligam as peças | Regras que dariam para testar em `core` ou `application` |
 
 Um teste para a compilação se `core` ou `application` incluírem `windows.h`. Os motivos estão em [docs/adr](docs/adr/).
 
