@@ -166,6 +166,7 @@ public:
 
     // input and output may be the same buffer; no input means silence
     void process(const float* input, float* output, uint32_t frames) {
+        recentGain_ = 1;
         for (uint32_t done = 0; done < frames; done += kBlock) {
             const uint32_t n = frames - done < kBlock ? frames - done : kBlock;
             block(input ? input + done * channels_ : nullptr, output + done * channels_, n);
@@ -175,6 +176,7 @@ public:
     bool silent() const { return !changing_ && !pending_ && (amount_ == 0 || chains_[active_].silent(channels_)); }
     bool changing() const { return changing_ || pending_; }
     double lowestGain() const { return lowestGain_; }
+    double recentGain() const { return recentGain_; }  // the lowest of the last call
 
 private:
     static constexpr uint32_t kBlock = 256;
@@ -193,8 +195,9 @@ private:
         }
         chains_[active_].run(dry_, wet_, frames, channels_);
         if (changing_) mixChange(frames);
-        if (settings_.limiter) lowestGain_ = std::fmin(lowestGain_, limiter_.run(wet_, frames, channels_));
+        if (settings_.limiter) recentGain_ = std::fmin(recentGain_, limiter_.run(wet_, frames, channels_));
         else limiter_.reset();
+        lowestGain_ = std::fmin(lowestGain_, recentGain_);
         const double step = 1 / (0.020 * rate_);
         for (uint32_t i = 0; i < frames; ++i) {
             if (amount_ < target) amount_ = std::fmin(target, amount_ + step);
@@ -242,7 +245,7 @@ private:
     Limiter limiter_;
     Settings settings_, next_;
     double dry_[kBlock * kMaxChannels], wet_[kBlock * kMaxChannels], fresh_[kBlock * kMaxChannels];
-    double rate_ = 48000, amount_ = 1, lowestGain_ = 1;
+    double rate_ = 48000, amount_ = 1, lowestGain_ = 1, recentGain_ = 1;
     uint32_t channels_ = 2, active_ = 0, warmFrames_ = 0, fadeFrames_ = 0, position_ = 0;
     bool changing_ = false, pending_ = false;
 };

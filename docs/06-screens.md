@@ -68,7 +68,7 @@ O exemplo desenhado: LS 105 Hz +6 dB Q 0,71; PK 210 Hz −1,5 dB Q 1; PK 3,2 kHz
 | Ponto sobre a curva somada | Ponto na altura do ganho do filtro | O ponto acompanha o mouse, inclusive nas prateleiras |
 | Escala fixa de 12 dB | Passa para 24 dB quando um filtro precisa | Os ganhos vão até 24 dB |
 | "Banda" | "Filtro" | É a palavra das outras telas |
-| Pré-ganho manual e medidores | Só a frase com o volume reduzido | Falta decidir o aviso de distorção, e os medidores pedem campos novos no motor |
+| Pré-ganho e medidores ao lado da tabela | Num cartão entre a curva e a tabela | Ao lado da tabela fica o painel do filtro escolhido |
 
 A janela sempre abre no modo Simples.
 
@@ -135,7 +135,7 @@ O desenho mostra "Iniciar com o Windows" ligado só como exemplo.
 | --- | --- | --- |
 | Botão que grava outro atalho | Lista com as três opções da bandeja | Mais simples por enquanto |
 | "Ao fechar a janela" | Não existe | Só haveria uma opção: o equalizador sempre segue pela bandeja |
-| "Proteção contra distorção" | Não existe | Falta decidir o aviso de quando o som pode distorcer. É a pergunta 19 de [13-open-questions.md](13-open-questions.md) |
+| "Proteção contra distorção" | Não existe | O limitador fica sempre ligado. O volume se escolhe no pré-ganho do modo Avançado |
 | | "Sobre", com versão, licença e créditos | Os créditos precisam aparecer no app |
 
 Reparar, escolher saídas e desinstalar são do programa de manutenção, que pede a permissão de administrador e fecha a janela quando precisa.

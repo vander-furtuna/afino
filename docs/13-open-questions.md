@@ -34,9 +34,9 @@ As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho,
 
 **17. O que há no menu de três pontos da banda?** Ainda não há menu, só "Apagar filtro". Sugestão para depois: duplicar e ouvir só este filtro.
 
-**18. Os medidores.** O motor informa energia e a maior redução do limitador, não o pico de cada canal. Para os medidores E e D do desenho, a memória dividida precisa de campos novos.
+**18. Os medidores.** Feito: o motor informa o pico de cada lado e quanto o limitador segurou. Aparecem só no modo Avançado.
 
-**19. Limitador desligado e pré-ganho manual.** Falta decidir que aviso aparece quando o ajuste pode distorcer.
+**19. Limitador desligado e pré-ganho manual.** Proposta em uso: o limitador não pode ser desligado. Se o pré-ganho manual passa do automático, a tela avisa que o som pode perder impacto, e o texto dos medidores diz quanto o limitador segurou.
 
 **20. A exportação sai em JSON, em texto ou nos dois?** Proposta em uso: só em texto, o mesmo do Equalizer APO e do AutoEq. O JSON só faria falta se um preset passasse a guardar algo que o texto não tem.
 

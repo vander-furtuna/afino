@@ -17,7 +17,7 @@ Trocar de modo não muda o som nem perde ajuste. O som só muda quando a pessoa 
 | Bandas | Até 20, de 20 Hz a 20 kHz, −24 a +24 dB, Q de 0,1 a 10 | Gráfico de 31 bandas | No motor e no modo avançado. 10 faixas fixas no modo Faixas |
 | Filtros | Sino, prateleiras, passa-altas, passa-baixas, corte estreito | Convolução e fase linear | No motor e no modo avançado |
 | Canais | Esquerdo e direito juntos | Ajuste separado, balanço, 5.1 e 7.1 | No motor, com a mesma curva em até 8 canais |
-| Proteção | Pré-ganho automático, manual e limitador de picos | Volume percebido igualado | Automático e limitador no motor. Falta o manual na tela |
+| Proteção | Pré-ganho automático, manual e limitador de picos | Volume percebido igualado | Pronto |
 | Dispositivos | Um ajuste por saída, aplicado ao conectar | Microfone, regras por programa | Preset por saída na bandeja, em andamento |
 | Comparação | Segurar para ouvir sem efeito | Comparar dois presets, A e B | Na bandeja, em andamento |
 | Presets | Criar, duplicar, renomear, importar e exportar | Busca de correção por modelo de fone | Tela própria na janela, com criar, duplicar, salvar, renomear, apagar, importar e exportar |
@@ -56,8 +56,8 @@ Trocar de modo não muda o som nem perde ajuste. O som só muda quando a pessoa 
 - Os campos aceitam "3200", "3,2 kHz" ou "3.2k". Um texto que não é número volta ao valor anterior.
 - Há desfazer, refazer, "Descartar alterações", "Salvar", "Adicionar filtro" e o aviso "Alterações ainda não salvas".
 - Desfazer também recupera os filtros perdidos ao trocar de preset, enquanto a janela estiver aberta.
-- O pré-ganho automático pode ser desligado, para digitar o valor. Falta fazer.
-- Medidores esquerdo e direito e o pico de saída mostram se há distorção. Falta fazer.
+- O pré-ganho automático pode ser desligado, para digitar um valor de −60 a +12 dB. Ele começa do valor automático, entra no desfazer e volta ao automático ao trocar de preset. Se ficar acima do automático, a tela avisa.
+- Medidores esquerdo e direito e o pico de saída mostram se o limitador precisou segurar os picos.
 
 **Presets**
 

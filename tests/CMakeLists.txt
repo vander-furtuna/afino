@@ -16,6 +16,7 @@ add_executable(unit_tests
   unit/engine_test.cpp
   unit/install_result_test.cpp
   unit/library_test.cpp
+  unit/meters_test.cpp
   unit/other_equalizer_test.cpp
   unit/preferences_test.cpp
   unit/preset_details_test.cpp

@@ -14,10 +14,11 @@ ligado=1
 atalho=0
 {GUID DA SAÍDA}=Rock
 {GUID DA SAÍDA}.AJUSTE=35;0;-20;100
+{GUID DA SAÍDA}.PREGANHO=-35
 {GUID DA SAÍDA}.DESLIGADA=1
 ```
 
-`atalho`: 0 é Ctrl + Alt + E, 1 é Ctrl + Alt + F9, o padrão, e 2 é nenhum. O preset vai pelo nome; nome desconhecido vira Plano. `.AJUSTE` traz graves, médios e agudos em décimos de dB e a força em porcentagem, e só aparece quando algo foi mudado. `.DESLIGADA` só aparece nas saídas com a própria chave desligada. Este formato é provisório.
+`atalho`: 0 é Ctrl + Alt + E, 1 é Ctrl + Alt + F9, o padrão, e 2 é nenhum. O preset vai pelo nome; nome desconhecido vira Plano. `.AJUSTE` traz graves, médios e agudos em décimos de dB e a força em porcentagem, e só aparece quando algo foi mudado. `.PREGANHO` traz o valor manual em décimos de dB, e só aparece quando o automático está desligado. `.DESLIGADA` só aparece nas saídas com a própria chave desligada. Este formato é provisório.
 
 ## Presets da pessoa [Implementado]
 
@@ -30,7 +31,7 @@ Filter 2: ON LSC Fc 120 Hz Gain 4 dB Q 0.71
 ```
 
 - Até 50 presets, com nomes de até 40 letras e 20 filtros cada um. Maiúsculas não diferenciam nomes.
-- O pré-ganho não é gravado, porque é sempre calculado.
+- O pré-ganho não é gravado no preset, porque é calculado. O manual fica com a saída.
 - Um preset sem sentido é deixado de fora, e os outros continuam valendo. Se o arquivo existir e não puder ser lido, a bandeja não grava por cima.
 - O texto foi escolhido no lugar do JSON, que estava na proposta original, porque o programa já o lê, e dá para copiar os filtros para outros equalizadores.
 

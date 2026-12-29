@@ -109,7 +109,7 @@ public:
         initialized_ = true;
         output_ = outputName(size, data);
         if (link_.open(output_)) {
-            link_->version = 4;
+            link_->version = 5;
             ++link_->created;
         }
         return S_OK;
@@ -204,6 +204,7 @@ public:
             p->lowestGainMilli.store(static_cast<uint32_t>(engine_.lowestGain() * 1000), std::memory_order_relaxed);
             p->frames.fetch_add(frames, std::memory_order_relaxed);
             p->inputEnergy.store(p->inputEnergy.load(std::memory_order_relaxed) + before, std::memory_order_relaxed);
+            notePeaks(*p, output, frames);
             p->outputEnergy.store(p->outputEnergy.load(std::memory_order_relaxed) + energy(output, frames), std::memory_order_relaxed);
         }
         out[0]->flags = quiet && engine_.silent() ? kBufferSilent : kBufferValid;
@@ -253,6 +254,19 @@ private:
         if (samples)
             for (UINT32 i = 0; i < frames * channels_; ++i) sum += static_cast<double>(samples[i]) * samples[i];
         return std::isfinite(sum) ? sum / channels_ : 0;
+    }
+
+    // windows lists the channels in pairs, left and then right
+    void notePeaks(Shared& p, const float* samples, UINT32 frames) const {
+        float side[2] = {};
+        for (UINT32 i = 0; i < frames; ++i)
+            for (UINT32 ch = 0; ch < channels_; ++ch) {
+                const float x = std::fabs(samples[i * channels_ + ch]);
+                if (x > side[ch % 2]) side[ch % 2] = x;
+            }
+        raisePeak(p.peakLeft, side[0]);
+        raisePeak(p.peakRight, side[channels_ > 1]);
+        raisePeak(p.held, static_cast<float>(1 - engine_.recentGain()));
     }
 
     void noteRefusal(IAudioMediaType* type) {

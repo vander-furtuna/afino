@@ -54,7 +54,7 @@ namespace {
 
 constexpr int kWidth = 1200, kHeight = 760;
 constexpr int kFailed = 1;
-constexpr UINT kShowMessage = WM_APP + 1, kStatusMessage = WM_APP + 2, kFileMessage = WM_APP + 3;
+constexpr UINT kShowMessage = WM_APP + 1, kStatusMessage = WM_APP + 2, kFileMessage = WM_APP + 3, kLevelsMessage = WM_APP + 4;
 constexpr wchar_t kCheck[] = L"/verificar ";
 constexpr ULONGLONG kSettled = 400;  // ms without touching a slider
 constexpr int kCheckTicks = 10, kSlowCheckTicks = 30;  // seconds, the longer one while a tray is answering
@@ -101,7 +101,7 @@ enum class Screen { Equalizer, Bands, Advanced, Presets, Devices, Settings };
 struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     mux::XamlTypeInfo::XamlControlsXamlMetaDataProvider types{nullptr};
     mux::Window window{nullptr};
-    mux::DispatcherTimer timer{nullptr};
+    mux::DispatcherTimer timer{nullptr}, meterTimer{nullptr};
     mux::FrameworkElement root{nullptr};
     // each screen is made the first time it opens and then kept: making it again every time took more memory, not less
     mux::FrameworkElement page{nullptr};  // the one in use, where find looks
@@ -139,6 +139,9 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     std::vector<BandRow> bandRows;
     int band = 0, grabbed = -1;  // the filter that is chosen, and the one that the pointer is moving
     double range = 12;
+    afino::Meters meters;
+    std::string arrivedLevels;
+    ULONGLONG levelsAsked = 0, levelsSeen = 0;  // asked is zero when no answer is on its way
     struct Grid { winrt::Windows::Foundation::Size size{}; double range = 0; } grids[3];  // what the lines of each mode were made for
     ULONGLONG touched = 0;
     bool late = false;  // an answer about the tone was put aside, so ask again later
@@ -188,7 +191,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         window.Content(root);
         window.ExtendsContentIntoTitleBar(true);
         window.SetTitleBar(root.FindName(L"TitleArea").as<mux::UIElement>());
-        window.Closed([this](auto&&, auto&&) { hold(false); timer.Stop(); DestroyWindow(receiver); });
+        window.Closed([this](auto&&, auto&&) { hold(false); timer.Stop(); if (meterTimer) meterTimer.Stop(); DestroyWindow(receiver); });
 
         winrt::check_hresult(window.as<IWindowNative>()->get_WindowHandle(&handle));
         const int dpi = static_cast<int>(GetDpiForWindow(handle));
@@ -270,6 +273,10 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         if (fresh && wanted == Screen::Devices) setUpTool(find<controls::Button>(L"PickOutputs"), L"/saidas");
         if (fresh && wanted == Screen::Settings) listSettings();
         root.FindName(L"Page").as<controls::Border>().Child(page);
+        // the meters only cost something while they are on the screen
+        if (!meterTimer) return;
+        if (wanted == Screen::Advanced) meterTimer.Start();
+        else meterTimer.Stop();
     }
 
     // the three modes have the same top
@@ -324,7 +331,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         });
         find<controls::Button>(L"Undo").Click([this](auto&&, auto&&) { travel(false); });
         find<controls::Button>(L"Redo").Click([this](auto&&, auto&&) { travel(true); });
-        find<controls::Button>(L"DropDraft").Click([this](auto&&, auto&&) { apply({status.preset, status.mix, std::nullopt}); });
+        find<controls::Button>(L"DropDraft").Click([this](auto&&, auto&&) { apply({status.preset, status.mix, std::nullopt, status.preGain}); });
     }
     void drawEditing() {
         const bool ready = canEdit();
@@ -411,7 +418,19 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             commitBoxes();
             if (const auto e = afino::toneAsBands(status, presets)) apply(*e);
         });
-        for (const wchar_t* name : {L"BandHertz", L"BandGain", L"BandQuality"}) setUpBox(find<controls::TextBox>(name));
+        for (const wchar_t* name : {L"BandHertz", L"BandGain", L"BandQuality", L"PreGain"}) setUpBox(find<controls::TextBox>(name));
+        // it starts from the automatic value, so the sound only changes when the number does
+        find<controls::ToggleSwitch>(L"AutoPreGain").Toggled([this](const winrt::Windows::Foundation::IInspectable& from, auto&&) {
+            if (drawing) return;
+            const bool automatic = from.as<controls::ToggleSwitch>().IsOn();
+            commitBoxes();
+            changePreGain(automatic ? std::nullopt : std::optional(afino::automaticPreGain(status, presets)));
+        });
+        if (!g_check) {
+            meterTimer = mux::DispatcherTimer();
+            meterTimer.Interval(std::chrono::milliseconds(66));
+            meterTimer.Tick([this](auto&&, auto&&) { askLevels(); });
+        }
 
         const auto list = find<controls::ListView>(L"Bands");
         list.SelectionChanged([this](const winrt::Windows::Foundation::IInspectable& from, auto&&) {
@@ -455,6 +474,10 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             const bool narrow = e.NewSize().Width < kNarrow;
             const auto details = find<mux::FrameworkElement>(L"Details");
             below(L"EditTools", narrow);
+            below(L"Meters", narrow);
+            const auto bars = find<mux::FrameworkElement>(L"Meters");
+            controls::Grid::SetColumnSpan(bars, narrow ? 2 : 1);
+            bars.Margin({0, narrow ? 12.0 : 0.0, 0, 0});
             controls::Grid::SetRow(details, narrow ? 0 : 1);
             controls::Grid::SetColumn(details, narrow ? 0 : 1);
             details.HorizontalAlignment(narrow ? mux::HorizontalAlignment::Left : mux::HorizontalAlignment::Stretch);
@@ -471,14 +494,45 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         status.preset = now.preset;
         status.mix = now.mix;
         status.draft = now.draft;
+        status.preGain = now.preGain;
         status.on = status.everywhere = true;
         afino::WindowRequest request{afino::WindowRequest::Kind::Edit, now.preset};
         request.mix = now.mix;
         request.draft = now.draft;
+        request.preGain = now.preGain;
         ask(request);
         draw();
     }
     void applyBands(const afino::Draft& now) { apply(afino::edited(status, now, presets)); }
+
+    void changePreGain(const std::optional<float>& now) {
+        auto e = afino::editOf(status);
+        if (afino::samePreGain(e.preGain, now)) return;
+        e.preGain = now;
+        apply(e);
+    }
+
+    // ---- the meters
+    void askLevels() {
+        const ULONGLONG now = GetTickCount64();
+        if (!canEdit() || !IsWindowVisible(handle) || IsIconic(handle) || (levelsAsked && now - levelsAsked < 1000)) return;
+        levelsAsked = now;
+        // a tray that does not answer is noticed by whoever asks for something that matters
+        sendText(tray, receiver, kRequestText, afino::formatRequest({afino::WindowRequest::Kind::Levels}));
+    }
+    void drawLevels() {
+        levelsAsked = 0;
+        const ULONGLONG now = GetTickCount64();
+        const auto levels = afino::parseLevels(arrivedLevels);
+        if (!levels || screen != Screen::Advanced) return;
+        meters.see(*levels, static_cast<double>(now - std::exchange(levelsSeen, now)) / 1000);
+        const double room = find<mux::FrameworkElement>(L"MeterRoom").ActualWidth();
+        find<mux::FrameworkElement>(L"LeftMeter").Width(room * meters.left());
+        find<mux::FrameworkElement>(L"RightMeter").Width(room * meters.right());
+        const auto text = find<controls::TextBlock>(L"MeterText");
+        const wstring said = wide(afino::metersText(meters, status.on && !status.comparing));
+        if (text.Text() != said) text.Text(said);
+    }
 
     template <typename F>
     void changeBand(F change) {
@@ -530,6 +584,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
                 commitBoxes();
                 const int way = e.Key() == VirtualKey::Up ? 1 : -1;
                 const auto name = b.Name();
+                if (name == L"PreGain") { if (status.preGain) changePreGain(afino::stepPreGain(*status.preGain, way)); e.Handled(true); return; }
                 changeBand([&](afino::Band& one) {
                     if (name == L"BandHertz") one.hz = afino::stepHertz(one.hz, way);
                     else if (name == L"BandGain") one.gainDb = afino::stepDecibels(one.gainDb, way);
@@ -549,12 +604,17 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     // a text that is not a number goes back to what it was
     void commitBoxes() {
         if (screen != Screen::Advanced) return;
-        for (const wchar_t* name : {L"BandHertz", L"BandGain", L"BandQuality"}) {
+        for (const wchar_t* name : {L"BandHertz", L"BandGain", L"BandQuality", L"PreGain"}) {
             const auto box = find<controls::TextBox>(name);
             const auto before = winrt::unbox_value<winrt::hstring>(box.Tag());
             if (box.Text() == before) continue;
             const std::string typed = winrt::to_string(box.Text());
             const std::wstring_view which = name;
+            if (which == L"PreGain") {
+                box.Text(before);
+                if (const auto gain = afino::readPreGain(typed); gain && status.preGain) changePreGain(gain);
+                continue;
+            }
             const auto value = which == L"BandHertz" ? afino::readHertz(typed) : which == L"BandGain" ? afino::readDecibels(typed) : afino::readQuality(typed);
             box.Text(before);
             if (value) changeBand([&](afino::Band& one) { (which == L"BandHertz" ? one.hz : which == L"BandGain" ? one.gainDb : one.q) = *value; });
@@ -649,6 +709,21 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         drawEditing();
         find<controls::Button>(L"AddBand").IsEnabled(ready && now.size() < afino::kUserBands);
 
+        const auto automatic = find<controls::ToggleSwitch>(L"AutoPreGain");
+        automatic.IsEnabled(ready);
+        automatic.IsOn(!ready || !status.preGain);
+        setBox(L"PreGain", ready ? afino::decibels(status.preGain.value_or(afino::automaticPreGain(status, presets))) : "", ready && status.preGain);
+        const std::string advice = ready ? afino::preGainAdvice(status, presets) : "";
+        const auto under = find<controls::TextBlock>(L"PreGainAdvice");
+        under.Text(wide(advice));
+        under.Visibility(advice.empty() ? mux::Visibility::Collapsed : mux::Visibility::Visible);
+        if (!ready) {
+            meters = {};
+            find<mux::FrameworkElement>(L"LeftMeter").Width(0);
+            find<mux::FrameworkElement>(L"RightMeter").Width(0);
+            find<controls::TextBlock>(L"MeterText").Text(L"");
+        }
+
         const auto list = find<controls::ListView>(L"Bands");
         list.IsEnabled(ready);
         for (int i = 0; i < count; ++i) {
@@ -697,7 +772,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             for (int i = 0; i <= 160; ++i) highest = (std::max)(highest, std::fabs(afino::curveDb(heard.bands, heard.count, 20 * std::pow(1000.0, i / 160.0))));
             range = afino::curveRange(now, highest);
         }
-        find<controls::TextBlock>(L"Phrase").Text(wide(afino::soundPhrase(shown, heard)));
+        find<controls::TextBlock>(L"Phrase").Text(wide(afino::soundPhrase(shown, heard, screen == Screen::Advanced)));
         plot(heard, L"CurveArea", L"CurveLine", L"CurveFill", range);
         if (wideness() > 0 && high() > 2 * kEdge) drawGrid();
     }
@@ -1249,6 +1324,11 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
                 arrivedDevices = *devicesText;
                 return true;
             }
+            if (const auto levelsText = receivedText(b, kLevelsText)) {
+                arrivedLevels = *levelsText;
+                PostMessageW(receiver, kLevelsMessage, 0, 0);
+                return true;
+            }
             const auto text = receivedText(b, kStatusText);
             if (!text) return false;
             arrived = *text;
@@ -1257,6 +1337,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             return true;
         }
         if (message == kFileMessage) { fileChosen(); return true; }
+        if (message == kLevelsMessage) { drawLevels(); return true; }
         if (message != kStatusMessage) return false;
         if (const auto fresh = afino::parseStatus(arrived)) {
             const auto mine = afino::editOf(status);
@@ -1266,6 +1347,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
                 status.preset = mine.preset;
                 status.mix = mine.mix;
                 status.draft = mine.draft;
+                status.preGain = mine.preGain;
             }
             link = afino::TrayLink::Connected;
             if (listed != arrivedLibrary) {
@@ -1487,13 +1569,21 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         if (screen == Screen::Advanced) {
             // one change for each answer: a new filter, its gain typed by hand, and then undone
             const auto gain = find<controls::TextBox>(L"BandGain");
+            const auto volume = find<controls::TextBox>(L"PreGain");
             if (!status.draft) addBand(1000, 0);
+            else if (status.preGain) {
+                // the last step: the volume by hand, which was where the automatic one left it, is typed
+                if (*status.preGain != -3) {
+                    volume.Text(L"-3");
+                    commitBoxes();
+                } else if (volume.Text() == L"−3,0 dB") Exit();
+            }
             else if (status.draft->size() == 6 && bandRows.size() == 6 && band == 5 && !history.canRedo()) {
                 if (status.draft->back().band.gainDb == 0) {
                     gain.Text(L"-2,5");
                     commitBoxes();
                 } else if (gain.Text() == L"−2,5 dB") travel(false);
-            } else if (status.draft->size() == 6 && status.draft->back().band.gainDb == 0 && gain.Text() == L"0,0 dB") Exit();
+            } else if (status.draft->size() == 6 && status.draft->back().band.gainDb == 0 && gain.Text() == L"0,0 dB") find<controls::ToggleSwitch>(L"AutoPreGain").IsOn(false);
             touched = 0;
         }
     }

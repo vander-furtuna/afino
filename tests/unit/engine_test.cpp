@@ -148,3 +148,17 @@ TEST_CASE("whatever order the settings arrive in, the last one plays") {
     }
     CHECK(worst < 1e-5);
 }
+
+TEST_CASE("the engine says how much the limiter held in the last call, and not before it") {
+    const auto engine = std::make_unique<Engine>();
+    engine->prepare(48000, 2, Settings{});
+    auto loud = tone(4800, 2);
+    engine->process(loud.data(), loud.data(), 4800);
+    CHECK(engine->recentGain() < 0.51);
+    for (int i = 0; i < 20; ++i) {
+        auto calm = tone(4800, 0.5f);
+        engine->process(calm.data(), calm.data(), 4800);
+    }
+    CHECK(engine->recentGain() == 1);
+    CHECK(engine->lowestGain() < 0.51);
+}

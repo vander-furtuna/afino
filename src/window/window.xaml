@@ -424,6 +424,45 @@
             <TextBlock x:Name="Phrase" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             <TextBlock x:Name="EditedNote" Grid.Column="1" Text="Alterações ainda não salvas" Visibility="Collapsed" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
           </Grid>
+          <Border Margin="0,12,0,0" Padding="16,12" CornerRadius="8" BorderThickness="1"
+                  Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+            <StackPanel Spacing="8">
+              <Grid ColumnSpacing="40">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                  <TextBlock Text="Pré-ganho automático" VerticalAlignment="Center"/>
+                  <ToggleSwitch x:Name="AutoPreGain" MinWidth="0" OnContent="" OffContent="" Margin="0,0,-12,0" VerticalAlignment="Center" AutomationProperties.Name="Pré-ganho automático"/>
+                  <TextBox x:Name="PreGain" Width="96" VerticalAlignment="Center" AutomationProperties.Name="Pré-ganho"/>
+                </StackPanel>
+                <Grid x:Name="Meters" Grid.Column="1" ColumnSpacing="12" VerticalAlignment="Center">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="16"/>
+                    <RowDefinition Height="16"/>
+                    <RowDefinition Height="Auto"/>
+                  </Grid.RowDefinitions>
+                  <TextBlock Text="E" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.AccessibilityView="Raw"/>
+                  <TextBlock Grid.Row="1" Text="D" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.AccessibilityView="Raw"/>
+                  <Border x:Name="MeterRoom" Grid.Column="1" Height="6" CornerRadius="3" Background="{ThemeResource ControlStrongFillColorDisabledBrush}"/>
+                  <Border Grid.Row="1" Grid.Column="1" Height="6" CornerRadius="3" Background="{ThemeResource ControlStrongFillColorDisabledBrush}"/>
+                  <Border x:Name="LeftMeter" Grid.Column="1" Height="6" Width="0" HorizontalAlignment="Left" CornerRadius="3" Background="{ThemeResource AccentFillColorDefaultBrush}"/>
+                  <Border x:Name="RightMeter" Grid.Row="1" Grid.Column="1" Height="6" Width="0" HorizontalAlignment="Left" CornerRadius="3" Background="{ThemeResource AccentFillColorDefaultBrush}"/>
+                  <TextBlock x:Name="MeterText" TextWrapping="Wrap" Grid.Row="2" Grid.Column="1" Margin="0,4,0,0" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </Grid>
+              </Grid>
+              <TextBlock x:Name="PreGainAdvice" Visibility="Collapsed" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/>
+            </StackPanel>
+          </Border>
           <Grid Margin="0,16,0,0" ColumnSpacing="40" RowSpacing="16">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*"/>

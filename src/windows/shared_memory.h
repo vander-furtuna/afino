@@ -14,7 +14,16 @@ struct Shared {
     std::atomic<uint64_t> frames, busyTicks;
     std::atomic<double> inputEnergy, outputEnergy;
     std::atomic<uint64_t> heartbeat;  // when the app last said it is alive
+    // the highest since they were last read; who reads puts them back to zero
+    std::atomic<float> peakLeft, peakRight, held;  // held is how much the limiter took away, from 0 to 1
 };
+static_assert(sizeof(Shared) <= 4096 && std::atomic<float>::is_always_lock_free);
+
+// if the reader took the old one in the meantime, what is being said now is already the highest
+inline void raisePeak(std::atomic<float>& highest, float now) {
+    float before = highest.load(std::memory_order_relaxed);
+    if (now > before && !highest.compare_exchange_strong(before, now, std::memory_order_relaxed)) highest.store(now, std::memory_order_relaxed);
+}
 static_assert(std::atomic<double>::is_always_lock_free && std::atomic<uint64_t>::is_always_lock_free);
 
 // milliseconds since the computer started, without counting sleep
