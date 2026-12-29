@@ -30,6 +30,8 @@ O painel tem 340 px de largura: estado e saída em cima, chave, curva de 88 px, 
 | Nenhuma saída | "Nenhuma saída de som" | "Adicionar" |
 | Comparando | "Som original" | |
 
+**Teclado:** o painel abre sem nada selecionado. O primeiro Tab vai para a chave. Assim, um espaço apertado para pausar a música não desliga o equalizador.
+
 **Comparar:** enquanto o botão está apertado, o motor tira a curva e mantém o volume do preset. Sem isso, o original tocaria até 10,9 dB mais alto, e o mais alto costuma parecer melhor. Com o equalizador desligado, nada muda.
 
 Pelo teclado: Tab troca de controle, setas escolhem o preset, Espaço aciona e Esc fecha.

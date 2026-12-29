@@ -5,6 +5,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace afino {
 
@@ -43,11 +44,17 @@ struct Preferences {
         const auto it = mixes.find(output);
         return it == mixes.end() ? Mix{} : it->second;
     }
+    // whoever picks a sound wants to hear it, so both of these turn the equalizer on
     // a new preset starts with a neutral tone, and the strength stays as the person likes it
     void choose(const std::string& output, const std::string& preset) {
-        presets[output] = preset;
+        on = true;
+        if (std::exchange(presets[output], preset) == preset) return;
         const auto it = mixes.find(output);
         if (it != mixes.end()) it->second = Mix{it->second.strength};
+    }
+    void adjust(const std::string& output, const Mix& mix) {
+        on = true;
+        mixes[output] = mix;
     }
 };
 

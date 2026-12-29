@@ -180,6 +180,8 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
                 controls::ToolTipService::SetToolTip(row, winrt::box_value(wide(preset.name) + L": " + wide(preset.use)));
                 mux::Automation::AutomationProperties::SetName(row, wide(preset.name) + L", " + wide(preset.use));
                 row.Checked([this, name = std::string(preset.name)](auto&&, auto&&) { if (!drawing) { touched = 0; ask({afino::WindowRequest::Kind::Choose, name}); } });
+                // the preset that is already marked does not change, but clicking it also turns the sound on
+                row.Click([this](auto&&, auto&&) { if (!status.on) ask({afino::WindowRequest::Kind::Switch, "", true}); });
                 tiles.Append(row);
                 rows.emplace_back(preset.name, row);
             }

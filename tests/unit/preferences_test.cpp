@@ -61,3 +61,17 @@ TEST_CASE("a new preset clears the tone and keeps the strength") {
     CHECK(p.presets.at("{A}") == "Rock");
     CHECK(sameMix(p.mixOf("{A}"), {60, 0, 0, 0}));
 }
+
+TEST_CASE("picking a sound while the equalizer is off turns it on") {
+    Preferences p;
+    p.on = false;
+    p.choose("{A}", "Rock");
+    CHECK(p.on);
+    p.on = false;
+    p.adjust("{A}", {60, 3, 0, 0});
+    CHECK(p.on);
+    p.on = false;
+    p.choose("{A}", "Rock");  // the same preset again keeps the tone
+    CHECK(p.on);
+    CHECK(sameMix(p.mixOf("{A}"), {60, 3, 0, 0}));
+}

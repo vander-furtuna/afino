@@ -195,7 +195,9 @@ void choose(int preset) {
 // a slider moves many times in a row: the sound follows at once and the file waits for it to stop
 void change(const afino::Mix& mix) {
     if (g_output.guid.empty()) return;
-    g_prefs.mixes[utf8(upper(g_output.guid))] = mix;
+    const bool wasOn = g_prefs.on;
+    g_prefs.adjust(utf8(upper(g_output.guid)), mix);
+    if (!wasOn) return changed();
     sendAll();
     SetTimer(g_main, kSaveTimer, 500, nullptr);
     if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
@@ -317,7 +319,7 @@ constexpr int kWidth = 340, kHeader = 70, kCurve = 88, kTile = 60, kGap = 6, kGr
 enum Part { kNone = -1, kSwitch, kList, kCompareButton, kOther, kParts };
 
 int g_dpi = 96, g_scroll = 0, g_row = -1, g_hoverRow = -1;
-Part g_focus = kSwitch, g_hover = kNone, g_down = kNone;
+Part g_focus = kNone, g_hover = kNone, g_down = kNone;
 bool g_keyboard = false;
 ULONGLONG g_closedAt = 0;
 HFONT g_title, g_body, g_small;
@@ -484,7 +486,7 @@ void draw(HDC dc) {
     g.DrawLine(&edge, 0.0f, px(kFooterTop) + 0.5f, static_cast<float>(px(kWidth)), px(kFooterTop) + 0.5f);
     button(dc, g, kCompareButton, L"Segure para comparar", g_comparing);
     button(dc, g, kOther, otherText(), g_down == kOther && g_hover == kOther);
-    if (g_keyboard) focusRing(g, area(g_focus));
+    if (g_keyboard && g_focus != kNone) focusRing(g, area(g_focus));
     DeleteObject(back);
 }
 
@@ -580,7 +582,10 @@ LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
             const bool repeated = b & (1 << 30);
             g_keyboard = true;
             if (a == VK_ESCAPE) { close(); return 0; }
-            if (a == VK_TAB) g_focus = static_cast<Part>((g_focus + (GetKeyState(VK_SHIFT) < 0 ? kParts - 1 : 1)) % kParts);
+            if (a == VK_TAB) {
+                const bool back = GetKeyState(VK_SHIFT) < 0;
+                g_focus = static_cast<Part>(g_focus == kNone ? (back ? kParts - 1 : 0) : (g_focus + (back ? kParts - 1 : 1)) % kParts);
+            }
             else if (g_focus == kList && g_ready && (a == VK_UP || a == VK_DOWN || a == VK_LEFT || a == VK_RIGHT || a == VK_HOME || a == VK_END)) {
                 const auto& t = tiles();
                 const int now = t.find(presetOf(g_output.guid)), last = static_cast<int>(t.tiles.size()) - 1;
@@ -628,7 +633,7 @@ void open() {
     g_small = makeFont(px(12), FW_NORMAL);
     g_hover = g_down = kNone;
     g_hoverRow = -1;
-    g_focus = kSwitch;
+    g_focus = kNone;  // a space meant for the music player must not turn the equalizer off
     g_keyboard = false;
     g_scroll = 0;
     const int w = px(kWidth), h = px(kHeight), gap = px(12);

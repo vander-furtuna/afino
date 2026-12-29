@@ -16,10 +16,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 ### Changed
 
 - "Segure para comparar" toca o som original no mesmo volume do preset.
+- Escolher um preset ou mover um controle liga o equalizador.
 - O atalho padrão é Ctrl + Alt + F9. O anterior, Ctrl + Alt + E, impedia de digitar ° com AltGr + E.
 
 ### Fixed
 
 - O instalador silencioso terminava com sucesso mesmo quando uma saída recusava o motor.
 - Uma instalação interrompida entre duas gravações no registro deixava um valor na saída de som.
+- Espaço ou Enter logo depois de abrir o painel da bandeja desligava o equalizador, porque a chave já vinha selecionada.
 - O ícone da bandeja ficava fino demais, principalmente em 16 pixels.
