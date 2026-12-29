@@ -44,3 +44,23 @@ TEST_CASE("strength is only offered when the preset has something to scale") {
                || curveDb(heardNow(s).bands, heardNow(s).count, 14000) != curveDb(full.bands, full.count, 14000)) != flat);
     }
 }
+
+TEST_CASE("only a sound that changes something and fits can be saved") {
+    Library l;
+    TrayStatus s{true, true, false, "Fones", "Plano", {}, false};
+    CHECK_FALSE(canSave(s, l.all()));
+    s.mix.bass = 2;
+    CHECK(canSave(s, l.all()));
+    s.ready = false;
+    CHECK_FALSE(canSave(s, l.all()));
+    s.ready = true;
+    REQUIRE(l.save("Cheio", std::vector<Band>(20, Band{Kind::Bell, 1000, 1, 1})));
+    s.preset = "Cheio";
+    CHECK_FALSE(canSave(s, l.all()));
+    s.mix.bass = 0;
+    CHECK(canSave(s, l.all()));
+    CHECK(heardNow(s, l.all()).count == 20);
+    REQUIRE(l.save("Só corte", {{Kind::Notch, 50, 0, 10}}));
+    s.preset = "Só corte";
+    CHECK(strengthText(s, l.all()) == "Sem efeito");
+}

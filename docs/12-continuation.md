@@ -17,7 +17,7 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
 | Casos de uso | `src/application` | Ligar o motor à saída, soltar e desfazer, e a chave da proteção. Saíram de `src/windows/system.h` sem mudar o que fazem |
 | Bandeja | `src/tray` | Pronta para a versão sem janela. Testada no PC de Vander, com início automático, temas, escalas e horas de uso |
 | Instalador | `src/installer/installer.cpp` | Escrito. Instalou e desinstalou nos fones Realtek sem deixar restos. Falta o caso do problema 1 |
-| Janela em WinUI 3 | `src/window` | Começada, em C++. Modo simples: curva, tom, força, comparação e presets, pedindo à bandeja. Não entra no instalador |
+| Janela em WinUI 3 | `src/window` | Começada, em C++. Modo simples: curva, tom, força, comparação e presets, inclusive os da pessoa, pedindo à bandeja. Não entra no instalador |
 
 ## Problemas conhecidos
 
@@ -28,8 +28,7 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
 5. **O atalho tem três opções fixas.** O padrão passou a ser Ctrl + Alt + F9, porque Ctrl + Alt + E toma o AltGr + E do teclado.
 6. **O efeito ainda se chama "Afino (teste)"** no registro, em `src/windows/apo.h`.
 7. **Resolvido:** a versão agora só é escrita em `CMakeLists.txt`.
-8. **Presets da pessoa** ainda não existem.
-9. **Corrigido, falta ouvir:** fechar a bandeja com a música tocando deixava o motor surdo aos presets até o som recomeçar. O motor instalado antes de 29/12/2026 ainda tem o defeito, então atualize-o antes de testar presets.
+8. **Resolvido:** fechar a bandeja com a música tocando deixava o motor surdo aos presets até o som recomeçar. O motor instalado antes de 29/12/2026 ainda tem o defeito, então atualize-o antes de testar presets. Confirmado com música no PC de Vander.
 
 ## Compilar e testar
 
@@ -71,7 +70,7 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 
 **Em seguida**
 
-3. Etapa 4: criar e salvar presets da pessoa, menu lateral e saídas, levar a janela no instalador, e ouvir os presets que faltam.
+3. Etapa 4: menu lateral, com presets, saídas e configurações, levar a janela no instalador, e ouvir os presets que faltam.
 4. Etapa 5: modo avançado, importar e exportar.
 5. Etapa 6: outros computadores, placas de som e jogos.
 

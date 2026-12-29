@@ -95,9 +95,11 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     HWND handle = nullptr, receiver = nullptr, tray = nullptr;
     afino::TrayLink link = afino::TrayLink::Missing;
     afino::TrayStatus status;
-    std::string arrived;
+    afino::Library library;
+    std::vector<afino::Preset> presets = afino::factoryPresets();
+    std::string arrived, arrivedLibrary, listed;
     bool drawing = false;  // the changes on the screen come from the tray, not from the person
-    bool holding = false;
+    bool holding = false, asking = false;
     int ticks = 0;
 
     // without the xaml compiler, the types of the controls come from here
@@ -135,6 +137,9 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         // being pressed covers mouse, touch and the space bar, and ends when the pointer leaves or the button is disabled
         compare.RegisterPropertyChangedCallback(controls::Primitives::ButtonBase::IsPressedProperty(), [this](auto&&, auto&&) { hold(compare.IsPressed()); });
         root.FindName(L"CurveArea").as<mux::FrameworkElement>().SizeChanged([this](auto&&, auto&&) { drawCurve(); });
+        root.FindName(L"SavePreset").as<controls::Button>().Click([this](auto&&, auto&&) { askName(false); });
+        root.FindName(L"RenamePreset").as<controls::Button>().Click([this](auto&&, auto&&) { askName(true); });
+        root.FindName(L"RemovePreset").as<controls::Button>().Click([this](auto&&, auto&&) { askRemove(); });
         window.Activated([this](auto&&, const mux::WindowActivatedEventArgs& e) {
             if (e.WindowActivationState() == mux::WindowActivationState::Deactivated) hold(false);
         });
@@ -166,20 +171,22 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
 
     void listPresets() {
         const auto list = root.FindName(L"Presets").as<controls::StackPanel>().Children();
-        for (const auto& group : afino::presetGroups()) {
+        list.Clear();
+        rows.clear();
+        for (const auto& group : afino::presetGroups(presets)) {
             const auto title = fromTemplate<controls::TextBlock>(root, L"GroupTitle");
             title.Text(wide(group.name));
             list.Append(title);
             const auto tiles = winrt::single_threaded_vector<winrt::Windows::Foundation::IInspectable>();
             for (const size_t i : group.presets) {
-                const auto& preset = afino::factoryPresets()[i];
+                const auto& preset = presets[i];
                 const auto row = fromTemplate<controls::RadioButton>(root, L"PresetTile");
                 const auto parts = row.Content().as<controls::StackPanel>().Children();
                 parts.GetAt(0).as<controls::PathIcon>().Data(previewOf(preset));
                 parts.GetAt(1).as<controls::TextBlock>().Text(wide(preset.name));
                 controls::ToolTipService::SetToolTip(row, winrt::box_value(wide(preset.name) + L": " + wide(preset.use)));
                 mux::Automation::AutomationProperties::SetName(row, wide(preset.name) + L", " + wide(preset.use));
-                row.Checked([this, name = std::string(preset.name)](auto&&, auto&&) { if (!drawing) { touched = 0; ask({afino::WindowRequest::Kind::Choose, name}); } });
+                row.Checked([this, name = preset.name](auto&&, auto&&) { if (!drawing) { touched = 0; ask({afino::WindowRequest::Kind::Choose, name}); } });
                 // the preset that is already marked does not change, but clicking it also turns the sound on
                 row.Click([this](auto&&, auto&&) { if (!status.on) ask({afino::WindowRequest::Kind::Switch, "", true}); });
                 tiles.Append(row);
@@ -189,6 +196,57 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             grid.ItemsSource(tiles);
             list.Append(grid);
         }
+    }
+
+    // ---- the presets of the person
+    // only one at a time: a screen reader can still press the buttons behind it
+    void show(const controls::ContentDialog& dialog) {
+        if (std::exchange(asking, true)) return;
+        dialog.Closed([this](auto&&, auto&&) { asking = false; });
+        dialog.XamlRoot(root.XamlRoot());
+        dialog.ShowAsync();
+    }
+
+    void askName(bool renaming) {
+        const auto dialog = fromTemplate<controls::ContentDialog>(root, L"NameDialog");
+        const auto parts = dialog.Content().as<controls::StackPanel>().Children();
+        const auto box = parts.GetAt(0).as<controls::TextBox>();
+        const auto advice = parts.GetAt(1).as<controls::TextBlock>();
+        const bool own = library.find(status.preset) != nullptr;
+        const std::string now = own ? status.preset : "";
+        dialog.Title(winrt::box_value(renaming ? L"Renomear preset" : L"Salvar como preset"));
+        const auto look = [this, renaming, now, dialog = winrt::make_weak(dialog), box = winrt::make_weak(box), advice] {
+            const auto d = dialog.get();
+            const auto b = box.get();
+            if (!d || !b) return;
+            const auto problem = library.problem(winrt::to_string(b.Text()), renaming ? now : "");
+            d.IsPrimaryButtonEnabled(afino::nameWorks(problem, renaming));
+            d.PrimaryButtonText(renaming ? L"Renomear" : problem == afino::NameProblem::Taken ? L"Substituir" : L"Salvar");
+            const std::string text = afino::nameAdvice(problem, renaming);
+            advice.Text(wide(text.empty() && !renaming ? "Guarda a curva que você está ouvindo, com o tom e a força." : text));
+        };
+        box.Text(wide(now));
+        box.SelectAll();
+        box.TextChanged([look](auto&&, auto&&) { look(); });
+        look();
+        dialog.PrimaryButtonClick([this, renaming, now, box = winrt::make_weak(box)](auto&&, auto&&) {
+            const auto b = box.get();
+            const std::string name = b ? afino::cleanName(winrt::to_string(b.Text())) : "";
+            if (name.empty()) return;
+            touched = 0;
+            if (renaming) ask({afino::WindowRequest::Kind::Rename, now, false, {}, name});
+            else ask({afino::WindowRequest::Kind::Save, name});
+        });
+        show(dialog);
+    }
+
+    void askRemove() {
+        const std::string name = status.preset;
+        const auto dialog = fromTemplate<controls::ContentDialog>(root, L"RemoveDialog");
+        dialog.Title(winrt::box_value(L"Apagar “" + wide(name) + L"”?"));
+        dialog.Content().as<controls::TextBlock>().Text(L"Não dá para desfazer. As saídas que usam este preset passam para o Plano.");
+        dialog.PrimaryButtonClick([this, name](auto&&, auto&&) { touched = 0; ask({afino::WindowRequest::Kind::Remove, name}); });
+        show(dialog);
     }
 
     void listDials() {
@@ -220,6 +278,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         for (const auto& d : dials) status.mix.*d.what = static_cast<float>(d.slider.Value());
         drawDials();
         drawCurve();
+        drawSave();
         ask({afino::WindowRequest::Kind::Change, "", false, status.mix});
     }
 
@@ -253,6 +312,10 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             return true;
         }
         if (message == WM_COPYDATA) {
+            if (const auto presetsText = receivedText(b, kLibraryText)) {
+                arrivedLibrary = *presetsText;  // the status that comes next puts it on the screen
+                return true;
+            }
             const auto text = receivedText(b, kStatusText);
             if (!text) return false;
             arrived = *text;
@@ -269,6 +332,12 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
                 status.mix = mine;
             }
             link = afino::TrayLink::Connected;
+            if (listed != arrivedLibrary) {
+                listed = arrivedLibrary;
+                library = afino::parseLibrary(listed);
+                presets = library.all();
+                listPresets();
+            }
             draw();
             if (g_check) check();
         }
@@ -318,10 +387,11 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         onSwitch.IsEnabled(connected);
         onSwitch.IsOn(connected && status.on);
         root.FindName(L"OutputName").as<controls::TextBlock>().Text(connected && !status.output.empty() ? wide(status.output) : L"Equalizador");
-        for (const auto& d : dials) d.slider.IsEnabled(connected && status.ready && (d.what != &afino::Mix::strength || afino::strengthMatters(status)));
+        for (const auto& d : dials) d.slider.IsEnabled(connected && status.ready && (d.what != &afino::Mix::strength || afino::strengthMatters(status, presets)));
         compare.IsEnabled(connected && status.ready && status.on);
         drawDials();
         drawCurve();
+        drawSave();
         const auto notice = root.FindName(L"Notice").as<controls::InfoBar>();
         const std::string text = afino::windowNotice(link, status);
         notice.Message(wide(text));
@@ -330,12 +400,20 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         drawing = false;
     }
 
+    void drawSave() {
+        const bool connected = link == afino::TrayLink::Connected;
+        root.FindName(L"SavePreset").as<controls::Button>().IsEnabled(connected && afino::canSave(status, presets));
+        const auto own = connected && status.ready && library.find(status.preset) ? mux::Visibility::Visible : mux::Visibility::Collapsed;
+        root.FindName(L"RenamePreset").as<mux::UIElement>().Visibility(own);
+        root.FindName(L"RemovePreset").as<mux::UIElement>().Visibility(own);
+    }
+
     void drawDials() {
         const bool before = std::exchange(drawing, true);
         for (const auto& d : dials) {
             const float v = status.mix.*d.what;
             if (d.slider.Value() != v) d.slider.Value(v);
-            d.value.Text(wide(d.what == &afino::Mix::strength ? afino::strengthText(status) : afino::decibels(v)));
+            d.value.Text(wide(d.what == &afino::Mix::strength ? afino::strengthText(status, presets) : afino::decibels(v)));
         }
         drawing = before;
     }
@@ -344,7 +422,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         constexpr int kPoints = 160;
         constexpr double kRange = 14, kEdge = 6;
         const afino::TrayStatus now = link == afino::TrayLink::Connected ? status : afino::TrayStatus{};
-        const afino::Settings heard = afino::heardNow(now);
+        const afino::Settings heard = afino::heardNow(now, presets);
         root.FindName(L"Phrase").as<controls::TextBlock>().Text(wide(afino::soundPhrase(now, heard)));
         const auto area = root.FindName(L"CurveArea").as<mux::FrameworkElement>();
         const double wideness = area.ActualWidth(), middle = area.ActualHeight() / 2;
@@ -363,11 +441,20 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         root.FindName(L"CurveFill").as<mux::Shapes::Polygon>().Points(fill);
     }
 
-    // picks the last preset and turns the bass up as a person would, and only leaves well once the tray confirms both
+    // picks the last preset, turns the bass up and saves the result as a person would, and only leaves well once the tray confirms it all
     void check() {
-        if (status.preset != rows.back().first) rows.back().second.IsChecked(true);
+        if (library.find("Teste & cia")) {
+            // the presets of the person come right after the flat one
+            if (status.preset == "Teste & cia" && rows[1].first == status.preset && rows[1].second.IsChecked().Value() && dials[0].slider.Value() == 0) Exit();
+        } else if (status.preset != rows.back().first) rows.back().second.IsChecked(true);
         else if (status.mix.bass != 3) dials[0].slider.Value(3);
-        else if (rows.back().second.IsChecked().Value() && dials[0].value.Text() == L"+3,0 dB") Exit();
+        else if (rows.back().second.IsChecked().Value() && dials[0].value.Text() == L"+3,0 dB") {
+            // the dialogs cannot be shown here, but a mistake in their xaml would stop this
+            fromTemplate<controls::ContentDialog>(root, L"NameDialog");
+            fromTemplate<controls::ContentDialog>(root, L"RemoveDialog");
+            touched = 0;
+            ask({afino::WindowRequest::Kind::Save, "Teste & cia"});
+        }
     }
 };
 

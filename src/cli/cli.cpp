@@ -349,7 +349,7 @@ int listen() {
         const afino::Settings s = afino::build(presets[chosen].bands, mix, on);
         if (!remote.send(s)) { puts("\nNão consegui guardar o ajuste."); return 1; }
         const uint64_t before = remote.active()->frames;
-        printf("\r\x1b[K%2d. %s (%s)  força %.0f%%  graves %+.0f  médios %+.0f  agudos %+.0f  volume %.1f dB  %s", chosen + 1, presets[chosen].name, presets[chosen].use, mix.strength, mix.bass, mix.mid,
+        printf("\r\x1b[K%2d. %s (%s)  força %.0f%%  graves %+.0f  médios %+.0f  agudos %+.0f  volume %.1f dB  %s", chosen + 1, presets[chosen].name.c_str(), presets[chosen].use.c_str(), mix.strength, mix.bass, mix.mid,
                mix.treble, s.preDb, on ? "LIGADO" : "DESLIGADO");
         fflush(stdout);
         Sleep(150);

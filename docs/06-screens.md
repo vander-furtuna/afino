@@ -30,7 +30,7 @@ De cima para baixo: nome da saída em uso, troca entre Simples e Avançado, "Seg
 
 A lista desta tela tem 16 presets. O Cinema (curva X) ficou de fora do modo simples no desenho. [Em aberto]
 
-**O que mudou no código, em 29/12/2026:** a pedido de Vander, a lista de presets virou uma grade de botões com a prévia da curva, na janela e no painel da bandeja. Por isso a página rola, e os 26 presets aparecem, inclusive o Cinema. O menu lateral, a troca entre Simples e Avançado e "Salvar como preset" ainda não existem.
+**O que mudou no código, em 29/12/2026:** a pedido de Vander, a lista de presets virou uma grade de botões com a prévia da curva, na janela e no painel da bandeja. Por isso a página rola, e os 26 presets aparecem, inclusive o Cinema. O menu lateral e a troca entre Simples e Avançado ainda não existem.
 
 ## 2. Modo avançado
 

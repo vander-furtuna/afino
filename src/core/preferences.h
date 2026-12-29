@@ -52,6 +52,21 @@ struct Preferences {
         const auto it = mixes.find(output);
         if (it != mixes.end()) it->second = Mix{it->second.strength};
     }
+    // the new preset already carries the tone and the strength
+    void saved(const std::string& output, const std::string& preset) {
+        presets[output] = preset;
+        mixes.erase(output);
+    }
+    void renamed(const std::string& before, const std::string& now) {
+        for (auto& [output, preset] : presets) if (preset == before) preset = now;
+    }
+    void removed(const std::string& preset) {
+        for (auto it = presets.begin(); it != presets.end();) {
+            if (it->second != preset) { ++it; continue; }
+            if (const auto mix = mixes.find(it->first); mix != mixes.end()) mix->second = Mix{mix->second.strength};
+            it = presets.erase(it);
+        }
+    }
     void adjust(const std::string& output, const Mix& mix) {
         on = true;
         mixes[output] = mix;

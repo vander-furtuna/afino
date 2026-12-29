@@ -21,7 +21,7 @@ O pedido de Vander é desinstalar "sem dor de cabeça". Código em `src/installe
 | Entrada em Aplicativos | `HKLM\…\Uninstall\Afino` | Removida |
 | Atalho no menu Iniciar | Pasta comum de programas | Removido |
 | Início com o Windows | `HKCU\…\Run`, valor `Afino` | Removido de quem está com sessão aberta |
-| Preferências | `%APPDATA%\Afino` | A pessoa escolhe: guardar ou apagar |
+| Preferências e presets da pessoa | `%APPDATA%\Afino` | A pessoa escolhe: guardar ou apagar |
 
 ## O registro do estado anterior
 

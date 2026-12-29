@@ -33,7 +33,26 @@ bool g_ready = false, g_repair = false, g_comparing = false, g_present = true, g
 HICON g_icon;
 Theme g_theme;
 
-const std::vector<afino::Preset>& presets() { return afino::factoryPresets(); }
+// the factory presets and then the ones of the person
+std::optional<afino::Library> g_library;       // empty when the file could not be read, and then nothing is written over it
+std::vector<afino::Preset> g_presets = afino::factoryPresets();
+int g_presetsVersion = 0, g_presetsTold = -1;
+bool g_unsaved = false;
+
+const std::vector<afino::Preset>& presets() { return g_presets; }
+void loadLibrary() {
+    if (const auto text = readText(userFolder() + kLibraryFile)) g_library = afino::parseLibrary(*text);
+    if (g_library) g_presets = g_library->all();
+    ++g_presetsVersion;
+}
+bool keep(const afino::Library& fresh) {
+    g_unsaved = !g_library || !writeText(userFolder() + kLibraryFile, afino::formatLibrary(fresh));
+    if (g_unsaved) return false;
+    g_library = fresh;
+    g_presets = fresh.all();
+    ++g_presetsVersion;
+    return true;
+}
 
 int presetOf(const wstring& output) {
     const auto it = g_prefs.presets.find(utf8(upper(output)));
@@ -86,7 +105,11 @@ void sayGoodbye() {
 void tellWindow(bool always = false) {
     if (!g_window) return;
     if (!IsWindow(g_window)) { g_window = nullptr; return; }
-    const std::string text = afino::formatStatus({g_prefs.on, g_ready, g_repair, g_output.guid.empty() ? "" : utf8(g_output.name), presets()[presetOf(g_output.guid)].name, g_prefs.mixOf(utf8(upper(g_output.guid))), g_comparing});
+    const std::string text = afino::formatStatus({g_prefs.on, g_ready, g_repair, g_output.guid.empty() ? "" : utf8(g_output.name), presets()[presetOf(g_output.guid)].name, g_prefs.mixOf(utf8(upper(g_output.guid))), g_comparing, g_unsaved});
+    if (g_presetsTold != g_presetsVersion && sendText(g_window, g_main, kLibraryText, afino::formatLibrary(g_library.value_or(afino::Library{}))) != Sent::NoAnswer) {
+        g_presetsTold = g_presetsVersion;
+        always = true;
+    }
     if (!always && text == g_told) return;
     g_told = sendText(g_window, g_main, kStatusText, text) == Sent::Accepted ? text : "";
 }
@@ -212,18 +235,45 @@ void compare(bool now) {
     tellWindow();
     if (g_panel) InvalidateRect(g_panel, nullptr, FALSE);
 }
+// ---- the presets of the person
+void savePreset(const std::string& wanted) {
+    if (g_output.guid.empty()) return;
+    const std::string output = utf8(upper(g_output.guid)), name = afino::cleanName(wanted);
+    afino::Library fresh = g_library.value_or(afino::Library{});
+    const std::string before = fresh.find(name) ? fresh.find(name)->name : name;
+    if (!fresh.save(name, afino::frozen(presets()[presetOf(g_output.guid)].bands, g_prefs.mixOf(output))) || !keep(fresh)) return;
+    g_prefs.renamed(before, name);
+    g_prefs.saved(output, name);
+    changed();
+}
+void renamePreset(const std::string& now, const std::string& wanted) {
+    afino::Library fresh = g_library.value_or(afino::Library{});
+    if (!fresh.rename(now, wanted) || !keep(fresh)) return;
+    g_prefs.renamed(now, afino::cleanName(wanted));
+    changed();
+}
+void removePreset(const std::string& name) {
+    afino::Library fresh = g_library.value_or(afino::Library{});
+    if (!fresh.remove(name) || !keep(fresh)) return;
+    g_prefs.removed(name);
+    changed();
+}
 bool answer(HWND from, LPARAM message) {
     const auto text = receivedText(message, kRequestText);
     const auto request = text && isReceiver(from) ? afino::parseRequest(*text) : std::nullopt;
     if (!request) return false;
+    if (g_window != from || request->kind == afino::WindowRequest::Kind::Hello) g_presetsTold = -1;
     g_window = from;
     // even a request that changes nothing gets the real state back, so the window never shows a wrong one
     PostMessageW(g_main, kTellMessage, 0, 0);
     if (request->kind == afino::WindowRequest::Kind::Switch && request->on != g_prefs.on) toggle();
     if (request->kind == afino::WindowRequest::Kind::Compare) compare(request->on && g_ready);
     if (request->kind == afino::WindowRequest::Kind::Change && g_ready) change(request->mix);
+    if (request->kind == afino::WindowRequest::Kind::Save && g_ready) savePreset(request->preset);
+    if (request->kind == afino::WindowRequest::Kind::Rename) renamePreset(request->preset, request->newName);
+    if (request->kind == afino::WindowRequest::Kind::Remove) removePreset(request->preset);
     if (request->kind == afino::WindowRequest::Kind::Choose && g_ready)
-        for (size_t i = 0; i < presets().size(); ++i) if (request->preset == presets()[i].name) choose(static_cast<int>(i));
+        for (size_t i = 0; i < presets().size(); ++i) if (request->preset == presets()[i].name) { choose(static_cast<int>(i)); break; }
     return true;
 }
 
@@ -287,9 +337,14 @@ void menu(int x, int y) {
         AppendMenuW(all, MF_SEPARATOR, 0, nullptr);
     }
     AppendMenuW(all, MF_STRING, kToggle, first.c_str());
-    for (const auto& group : afino::presetGroups()) {
+    for (const auto& group : afino::presetGroups(presets())) {
         if (GetMenuItemCount(list)) AppendMenuW(list, MF_SEPARATOR, 0, nullptr);
-        for (const size_t i : group.presets) AppendMenuW(list, MF_STRING, kPresetFirst + i, wide(presets()[i].name).c_str());
+        for (const size_t i : group.presets) {
+            // a & in the name would underline the next letter
+            wstring label = wide(presets()[i].name);
+            for (size_t at = 0; (at = label.find(L'&', at)) != wstring::npos; at += 2) label.insert(at, 1, L'&');
+            AppendMenuW(list, MF_STRING, kPresetFirst + i, label.c_str());
+        }
     }
     CheckMenuRadioItem(list, kPresetFirst, kPresetFirst + static_cast<UINT>(presets().size()) - 1, kPresetFirst + presetOf(g_output.guid), MF_BYCOMMAND);
     AppendMenuW(all, MF_POPUP | (g_ready ? 0 : MF_GRAYED), reinterpret_cast<UINT_PTR>(list), L"&Preset");
@@ -338,10 +393,11 @@ const wchar_t* otherText() { return g_repair ? L"Reparar" : g_ready ? L"Opções
 // three buttons side by side, in the same groups as the big window
 const afino::PresetTiles& tiles() {
     static afino::PresetTiles made;
-    static int dpi = 0;
-    if (dpi != g_dpi) {
+    static int dpi = 0, version = -1;
+    if (dpi != g_dpi || version != g_presetsVersion) {
         dpi = g_dpi;
-        made = afino::layOut(afino::presetGroups(), {3, (px(kWidth - 24) - 2 * px(kGap)) / 3, px(kTile), px(kGap), px(kGroup)});
+        version = g_presetsVersion;
+        made = afino::layOut(afino::presetGroups(presets()), {3, (px(kWidth - 24) - 2 * px(kGap)) / 3, px(kTile), px(kGap), px(kGroup)});
     }
     return made;
 }
@@ -752,6 +808,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int) {
     themeMenus();
     g_theme = readTheme();
     g_prefs = loadPreferences();
+    loadLibrary();
     g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
     WNDCLASSEXW c{};
     c.cbSize = sizeof c;

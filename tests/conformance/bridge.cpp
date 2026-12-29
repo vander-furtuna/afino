@@ -14,7 +14,7 @@ double lowest_gain(void* e) { return static_cast<Engine*>(e)->lowestGain(); }
 int settings_size() { return sizeof(Settings); }
 int sanitize_settings(Settings* s) { return sanitize(*s); }
 int preset_count() { return static_cast<int>(factoryPresets().size()); }
-const char* preset_name(int i) { return factoryPresets()[i].name; }
+const char* preset_name(int i) { return factoryPresets()[i].name.c_str(); }
 void build_preset(int i, float f, float g, float m, float a, Settings* s) { *s = build(factoryPresets()[i].bands, {f, g, m, a}); }
 double peak_db(const Settings* s) { return peakDb(*s); }
 int parse_text(const char* t, Settings* s, int* skipped, float* pre) { auto r = parseText(t); *s = build(r.bands, {}); *skipped = r.skipped; *pre = r.hasPre ? r.preDb : 999; return static_cast<int>(r.bands.size()); }

@@ -14,13 +14,15 @@ struct TrayStatus {
     std::string preset;
     Mix mix;
     bool comparing = false;
+    bool unsaved = false;  // the last change to the presets did not reach the disk
 };
 
 struct WindowRequest {
-    enum class Kind { Hello, Choose, Switch, Change, Compare } kind = Kind::Hello;
-    std::string preset;   // for Choose
+    enum class Kind { Hello, Choose, Switch, Change, Compare, Save, Rename, Remove } kind = Kind::Hello;
+    std::string preset;   // for Choose, Save, Rename and Remove
     bool on = false;      // for Switch and Compare
     Mix mix;              // for Change
+    std::string newName;  // for Rename
 };
 
 namespace detail {
@@ -46,7 +48,7 @@ inline std::string oneLine(std::string s) {
 
 inline std::string formatStatus(const TrayStatus& s) {
     const auto flag = [](bool b) { return b ? "1\n" : "0\n"; };
-    return std::string("on=") + flag(s.on) + "ready=" + flag(s.ready) + "repair=" + flag(s.repair) + "output=" + detail::oneLine(s.output) + "\nmix=" + formatMix(s.mix) + "\ncomparing=" + flag(s.comparing) + "preset=" + detail::oneLine(s.preset) + "\n";
+    return std::string("on=") + flag(s.on) + "ready=" + flag(s.ready) + "repair=" + flag(s.repair) + "output=" + detail::oneLine(s.output) + "\nmix=" + formatMix(s.mix) + "\ncomparing=" + flag(s.comparing) + "unsaved=" + flag(s.unsaved) + "preset=" + detail::oneLine(s.preset) + "\n";
 }
 
 inline std::optional<TrayStatus> parseStatus(std::string text) {
@@ -59,6 +61,7 @@ inline std::optional<TrayStatus> parseStatus(std::string text) {
         else if (name == "output") s.output = value;
         else if (name == "mix") s.mix = parseMix(value).value_or(Mix{});
         else if (name == "comparing") s.comparing = value == "1";
+        else if (name == "unsaved") s.unsaved = value == "1";
         else if (name == "preset") { s.preset = value; complete = true; }
     }
     return complete ? std::optional(s) : std::nullopt;
@@ -70,6 +73,9 @@ inline std::string formatRequest(const WindowRequest& r) {
         case WindowRequest::Kind::Switch: return std::string("switch=") + (r.on ? "1\n" : "0\n");
         case WindowRequest::Kind::Compare: return std::string("compare=") + (r.on ? "1\n" : "0\n");
         case WindowRequest::Kind::Change: return "mix=" + formatMix(r.mix) + "\n";
+        case WindowRequest::Kind::Save: return "save=" + detail::oneLine(r.preset) + "\n";
+        case WindowRequest::Kind::Rename: return "rename=" + detail::oneLine(r.preset) + "\t" + detail::oneLine(r.newName) + "\n";
+        case WindowRequest::Kind::Remove: return "remove=" + detail::oneLine(r.preset) + "\n";
         default: return "hello=1\n";
     }
 }
@@ -79,6 +85,13 @@ inline std::optional<WindowRequest> parseRequest(std::string text) {
     if (!detail::nextLine(text, name, value)) return std::nullopt;
     if (name == "hello") return WindowRequest{};
     if (name == "choose" && !value.empty()) return WindowRequest{WindowRequest::Kind::Choose, value};
+    if (name == "save" && !value.empty()) return WindowRequest{WindowRequest::Kind::Save, value};
+    if (name == "remove" && !value.empty()) return WindowRequest{WindowRequest::Kind::Remove, value};
+    if (name == "rename") {
+        const size_t tab = value.find('\t');  // names never have one
+        if (tab == std::string::npos || tab == 0 || tab + 1 == value.size()) return std::nullopt;
+        return WindowRequest{WindowRequest::Kind::Rename, value.substr(0, tab), false, {}, value.substr(tab + 1)};
+    }
     if ((name == "switch" || name == "compare") && (value == "0" || value == "1"))
         return WindowRequest{name == "switch" ? WindowRequest::Kind::Switch : WindowRequest::Kind::Compare, "", value == "1"};
     if (name == "mix")
@@ -95,6 +108,7 @@ inline std::string windowNotice(TrayLink link, const TrayStatus& s) {
     if (s.output.empty()) return "Nenhuma saída de som foi encontrada.";
     if (s.repair) return "Uma saída de som precisa de reparo. Clique no ícone do Afino perto do relógio.";
     if (!s.ready) return "O Afino não está nesta saída de som. Para adicioná-la, clique no ícone do Afino perto do relógio.";
+    if (s.unsaved) return "Não consegui gravar os seus presets. Confira o espaço livre no disco e tente de novo.";
     return "";
 }
 
