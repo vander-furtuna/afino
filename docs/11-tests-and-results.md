@@ -196,4 +196,4 @@ Por isso o corte continua tocando ao lado das faixas. Com ele, todos os presets 
 | Memória com o modo Faixas aberto | 45 MB só dela e 123 MB no total |
 | Memória depois de 24 voltas pelos três modos | 56 MB e 135 MB, estável, acima da meta de 120 MB |
 
-A janela com o modo Faixas ainda não foi ouvida com música.
+Depois, Vander fez no PC os 7 testes do PR 17, com música, e todos passaram.

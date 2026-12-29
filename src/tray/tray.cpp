@@ -5,6 +5,7 @@
 #include "../application/simple_mode.h"
 #include "../application/window_messages.h"
 #include "../core/presets.h"
+#include "../windows/destructive.h"
 #include "../windows/windows_preferences.h"
 #include "../windows/resources.h"
 #include "../windows/window_link.h"
@@ -433,6 +434,11 @@ void menu(int x, int y) {
     AppendMenuW(config, MF_STRING, kOutputs, L"&Escolher saídas de som...");
     AppendMenuW(config, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(config, MF_STRING, kUninstall, L"&Desinstalar...");
+    // the text stays as windows draws it, so it can be read in every theme
+    const HBITMAP bin = glyphBitmap(kBinGlyph, GetSystemMetrics(SM_CXMENUCHECK), highContrast() ? GetSysColor(COLOR_MENUTEXT) : destructiveColor(g_theme.dark), true);
+    MENUITEMINFOW picture{sizeof picture, MIIM_BITMAP};
+    picture.hbmpItem = bin;
+    if (bin) SetMenuItemInfoW(config, kUninstall, FALSE, &picture);
     AppendMenuW(all, MF_POPUP, reinterpret_cast<UINT_PTR>(config), L"&Configurações");
     AppendMenuW(all, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(all, MF_STRING, kQuit, L"&Sair e voltar ao som original");
@@ -441,6 +447,7 @@ void menu(int x, int y) {
     const UINT id = TrackPopupMenuEx(all, side | TPM_BOTTOMALIGN | TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, x, y, g_main, nullptr);
     PostMessageW(g_main, WM_NULL, 0, 0);
     DestroyMenu(all);
+    if (bin) DeleteObject(bin);
     if (id) command(id);
 }
 
