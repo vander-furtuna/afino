@@ -11,6 +11,7 @@
 #include <audioclient.h>
 #include <propidl.h>
 #include <tlhelp32.h>
+#include <filesystem>
 #include <functional>
 #include <string>
 #include <vector>
@@ -110,8 +111,29 @@ struct Place {
     std::vector<wstring> files;
     std::function<void(const std::string&)> say;
     bool wholeFolder = true;  // false when the program that is removing everything lives in the folder
+    std::vector<wstring> folders{};  // removed with everything inside
 };
 inline Place place;
+
+// the window has its own folder, because it brings many files
+inline constexpr wchar_t kWindowFolder[] = L"janela", kWindowFile[] = L"janela\\afino-janela.exe";
+
+inline wstring ownFolder() {
+    wchar_t p[MAX_PATH];
+    const wstring self(p, GetModuleFileNameW(nullptr, p, MAX_PATH));
+    return self.substr(0, self.find_last_of(L'\\'));
+}
+
+// true when the folder is gone; a program that just closed may hold its files for a moment
+inline bool removeFolder(const wstring& folder, int tries = 50) {
+    std::error_code e;
+    for (int i = 0; i < tries; ++i) {
+        std::filesystem::remove_all(folder, e);
+        if (!e) return true;
+        Sleep(200);
+    }
+    return false;
+}
 
 inline wstring programFiles() {
     wchar_t p[MAX_PATH];
@@ -304,6 +326,7 @@ inline bool cleanUp() {
         }
         gone = gone && out;
     }
+    for (const auto& name : place.folders) gone = removeFolder(place.folder + L"\\" + name) && gone;
     if (gone && place.wholeFolder) gone = RemoveDirectoryW(place.folder.c_str()) || GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND;
     if (!gone) { ok = false; place.say("Ficou para trás: " + utf8(place.folder)); }
     // the record goes last, so a failed removal can be tried again

@@ -44,4 +44,4 @@ Leia o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](CODE_O
 
 ## Licença
 
-[Apache 2.0](LICENSE). Os créditos estão em [NOTICE](NOTICE).
+[Apache 2.0](LICENSE). Os créditos estão em [NOTICE](NOTICE). O instalador também leva partes do Windows App SDK, da Microsoft, com licença própria.

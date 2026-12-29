@@ -22,7 +22,6 @@
 #include <winrt/Microsoft.UI.Xaml.Shapes.h>
 #include <winrt/Microsoft.UI.Xaml.XamlTypeInfo.h>
 #include <microsoft.ui.xaml.window.h>
-#include <MddBootstrap.h>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -31,13 +30,16 @@
 #include <utility>
 #include <vector>
 
+// linking to it makes windows load the runtime that is in this folder before the first class is asked for
+STDAPI WindowsAppRuntime_EnsureIsLoaded();
+
 namespace mux = winrt::Microsoft::UI::Xaml;
 namespace controls = winrt::Microsoft::UI::Xaml::Controls;
 
 namespace {
 
 constexpr int kWidth = 1200, kHeight = 760;
-constexpr int kFailed = 1, kNoRuntime = 77;
+constexpr int kFailed = 1;
 constexpr UINT kShowMessage = WM_APP + 1, kStatusMessage = WM_APP + 2;
 constexpr wchar_t kCheck[] = L"/verificar ";
 constexpr ULONGLONG kSettled = 400;  // ms without touching a slider
@@ -359,8 +361,8 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     }
 
     void openTray() {
-        wchar_t path[MAX_PATH];
-        const wstring self(path, GetModuleFileNameW(nullptr, path, MAX_PATH)), folder = self.substr(0, self.find_last_of(L'\\'));
+        // the tray is one folder above
+        const wstring own = ownFolder(), folder = own.substr(0, own.find_last_of(L'\\'));
         ShellExecuteW(handle, nullptr, (folder + L"\\afino.exe").c_str(), L"/bandeja", folder.c_str(), SW_SHOWNORMAL);
     }
 
@@ -476,11 +478,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR line, int) {
         return 0;
     }
     winrt::init_apartment(winrt::apartment_type::single_threaded);
-    PACKAGE_VERSION least{};
-    least.Version = AFINO_RUNTIME_VERSION;
-    const auto missing = g_check ? MddBootstrapInitializeOptions_None : MddBootstrapInitializeOptions_OnNoMatch_ShowUI;
-    if (FAILED(MddBootstrapInitialize2(AFINO_RUNTIME_MAJOR_MINOR, L"", least, missing))) return kNoRuntime;
+    if (FAILED(WindowsAppRuntime_EnsureIsLoaded())) return kFailed;
     mux::Application::Start([](auto&&) { winrt::make<App>(); });
-    MddBootstrapShutdown();
     return g_exit;
 }

@@ -16,7 +16,7 @@ namespace {
 
 constexpr UINT kIconMessage = WM_APP + 1, kRefreshMessage = WM_APP + 2, kShowMessage = WM_APP + 3, kTellMessage = WM_APP + 4;
 constexpr UINT_PTR kBeatTimer = 1, kRefreshTimer = 2, kSaveTimer = 3;
-enum : UINT { kToggle = 1, kRepair, kStartUp, kOutputs, kUninstall, kQuit, kShortcutFirst = 20, kPresetFirst = 100 };
+enum : UINT { kToggle = 1, kRepair, kStartUp, kOutputs, kUninstall, kQuit, kWindow, kShortcutFirst = 20, kPresetFirst = 100 };
 
 struct Door { Link link; bool sent = false; };
 
@@ -304,8 +304,18 @@ void applyShortcut() {
 
 // anything that changes windows is done by the other program, which asks for permission
 void maintenance(const wchar_t* what) {
-    const wstring self = ownPath(), tool = self.substr(0, self.find_last_of(L'\\')) + L"\\manutencao.exe";
-    ShellExecuteW(g_main, nullptr, tool.c_str(), what, nullptr, SW_SHOWNORMAL);
+    ShellExecuteW(g_main, nullptr, (ownFolder() + L"\\manutencao.exe").c_str(), what, nullptr, SW_SHOWNORMAL);
+}
+
+// if it is already open, the second copy brings the first one to the front
+void openWindow() {
+    const wstring folder = ownFolder(), program = folder + L"\\" + kWindowFile;
+    SHELLEXECUTEINFOW s{sizeof s};
+    s.fMask = SEE_MASK_FLAG_NO_UI;
+    s.lpFile = program.c_str();
+    s.lpDirectory = folder.c_str();
+    s.nShow = SW_SHOWNORMAL;
+    if (!ShellExecuteExW(&s)) MessageBoxW(nullptr, L"Não consegui abrir a janela do Afino. Abra o instalador e escolha \"Atualizar ou reparar\".", L"Afino", MB_ICONWARNING | MB_SETFOREGROUND);
 }
 
 void command(UINT id) {
@@ -323,6 +333,7 @@ void command(UINT id) {
         case kOutputs: return maintenance(L"/saidas");
         case kUninstall: return maintenance(L"/desinstalar");
         case kStartUp: return startWithWindows(!startsWithWindows());
+        case kWindow: return openWindow();
         case kQuit: DestroyWindow(g_main); return;
     }
 }
@@ -349,6 +360,7 @@ void menu(int x, int y) {
     CheckMenuRadioItem(list, kPresetFirst, kPresetFirst + static_cast<UINT>(presets().size()) - 1, kPresetFirst + presetOf(g_output.guid), MF_BYCOMMAND);
     AppendMenuW(all, MF_POPUP | (g_ready ? 0 : MF_GRAYED), reinterpret_cast<UINT_PTR>(list), L"&Preset");
     AppendMenuW(all, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(all, MF_STRING, kWindow, L"Abrir &janela");
     AppendMenuW(config, MF_STRING | (startsWithWindows() ? MF_CHECKED : 0), kStartUp, L"&Iniciar com o Windows");
     for (int i = 0; i < static_cast<int>(Shortcut::Count); ++i) AppendMenuW(keys, MF_STRING, kShortcutFirst + i, shortcutInfo(static_cast<Shortcut>(i)).text);
     CheckMenuRadioItem(keys, kShortcutFirst, kShortcutFirst + static_cast<UINT>(Shortcut::Count) - 1, kShortcutFirst + static_cast<UINT>(g_prefs.shortcut), MF_BYCOMMAND);
@@ -371,7 +383,7 @@ void menu(int x, int y) {
 namespace panel {
 
 constexpr int kWidth = 340, kHeader = 70, kCurve = 88, kTile = 60, kGap = 6, kGroup = 24, kListTop = kHeader + kCurve + 10, kListHeight = 234, kFooterTop = kListTop + kListHeight + 8, kHeight = kFooterTop + 49;
-enum Part { kNone = -1, kSwitch, kList, kCompareButton, kOther, kParts };
+enum Part { kNone = -1, kSwitch, kList, kCompareButton, kOther, kOpen, kParts };
 
 int g_dpi = 96, g_scroll = 0, g_row = -1, g_hoverRow = -1;
 Part g_focus = kNone, g_hover = kNone, g_down = kNone;
@@ -384,8 +396,9 @@ RECT area(Part p) {
     switch (p) {
         case kSwitch: return {px(kWidth - 60), px(27), px(kWidth - 20), px(47)};
         case kList: return {px(8), px(kListTop), px(kWidth - 8), px(kListTop + kListHeight)};
-        case kCompareButton: return {px(12), px(kFooterTop + 9), px(172), px(kFooterTop + 41)};
-        case kOther: return {px(kWidth - 132), px(kFooterTop + 9), px(kWidth - 12), px(kFooterTop + 41)};
+        case kCompareButton: return {px(12), px(kFooterTop + 9), px(160), px(kFooterTop + 41)};
+        case kOther: return {px(168), px(kFooterTop + 9), px(246), px(kFooterTop + 41)};
+        case kOpen: return {px(254), px(kFooterTop + 9), px(kWidth - 12), px(kFooterTop + 41)};
         default: return {};
     }
 }
@@ -542,6 +555,7 @@ void draw(HDC dc) {
     g.DrawLine(&edge, 0.0f, px(kFooterTop) + 0.5f, static_cast<float>(px(kWidth)), px(kFooterTop) + 0.5f);
     button(dc, g, kCompareButton, L"Segure para comparar", g_comparing);
     button(dc, g, kOther, otherText(), g_down == kOther && g_hover == kOther);
+    button(dc, g, kOpen, L"Abrir", g_down == kOpen && g_hover == kOpen);
     if (g_keyboard && g_focus != kNone) focusRing(g, area(g_focus));
     DeleteObject(back);
 }
@@ -580,6 +594,7 @@ void other() {
 void press(Part p) {
     if (p == kSwitch && g_ready) toggle();
     else if (p == kOther) other();
+    else if (p == kOpen) { close(); openWindow(); }
 }
 
 LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {

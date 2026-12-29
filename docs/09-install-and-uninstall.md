@@ -14,6 +14,7 @@ O pedido de Vander é desinstalar "sem dor de cabeça". Código em `src/installe
 | O que | Onde | Como sai |
 | --- | --- | --- |
 | `motor.dll`, `afino.exe`, `manutencao.exe` | `C:\Program Files\Afino` | Arquivos e pasta apagados |
+| Janela e as partes do Windows App SDK | `C:\Program Files\Afino\janela` | Pasta apagada inteira |
 | Registro do efeito | `HKLM\SOFTWARE\Classes` | Chaves removidas |
 | Ligação a cada saída | `FxProperties` da saída | Volta ao valor guardado antes |
 | `DisableProtectedAudioDG` | `HKLM\…\CurrentVersion\Audio` | Volta ao valor anterior, se nenhum outro efeito depender dela |
@@ -41,7 +42,7 @@ Em `HKLM\SOFTWARE\Afino`:
 
 ## O programa de instalação
 
-Um executável só, feito com caixas de diálogo do Windows. Ele carrega a DLL e a bandeja dentro e fica na pasta como `manutencao.exe`.
+Um executável só, feito com caixas de diálogo do Windows. Ele carrega a DLL, a bandeja e a janela dentro e fica na pasta como `manutencao.exe`.
 
 | Chamada | O que faz |
 | --- | --- |
@@ -56,7 +57,9 @@ Um executável só, feito com caixas de diálogo do Windows. Ele carrega a DLL e
 
 **Equalizer APO:** se ele está no computador, o instalador avisa antes de instalar e na escolha de saídas. O aviso não impede nada, e vale para o computador, sem conferir em quais saídas ele está ativo.
 
-A ordem da instalação: fecha a bandeja, para o som, guarda o estado, grava os arquivos, registra o efeito, tenta as etapas em cada saída conferindo o uso, cria a entrada em Aplicativos e abre a bandeja sem administrador. Se nenhuma saída aceitar na primeira instalação, desfaz tudo.
+**Partes da Microsoft:** a janela usa arquivos do Windows App SDK, que têm licença própria. O instalador avisa na primeira instalação, e a licença fica em `janela\licenca-microsoft.txt`. O motivo de levá-los junto está em [adr/0008](adr/0008-window-carries-its-runtime.md).
+
+A ordem da instalação: fecha a janela e a bandeja, grava a janela, para o som, guarda o estado, grava os arquivos, registra o efeito, tenta as etapas em cada saída conferindo o uso, cria a entrada em Aplicativos e abre a bandeja sem administrador. Se nenhuma saída aceitar na primeira instalação, desfaz tudo.
 
 **Desvio da modelagem** [Decidido]: o documento previa o Inno Setup. O instalador próprio fica, pelos motivos em [adr/0005](adr/0005-own-installer.md).
 

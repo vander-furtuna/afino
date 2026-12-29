@@ -57,29 +57,36 @@ target_link_libraries(tray PRIVATE afino_windows gdi32 gdiplus dwmapi wtsapi32)
 target_link_options(tray PRIVATE /MANIFEST:NO)
 set_target_properties(tray PROPERTIES OUTPUT_NAME afino)
 
-# not in the installer yet: the windows app runtime still needs a way in
+# lives in its own folder, with the files of the windows app sdk beside it
 if(AFINO_BUILD_WINDOW)
   include(cmake/WindowsAppSdk.cmake)
   configure_file(src/window/window.manifest.in ${CMAKE_BINARY_DIR}/generated/window.manifest @ONLY)
   add_executable(window WIN32 src/window/window.cpp src/window/window.rc)
   target_link_libraries(window PRIVATE afino_windows windows_app_sdk)
   target_link_options(window PRIVATE /MANIFEST:NO)
-  set_target_properties(window PROPERTIES OUTPUT_NAME afino-janela)
+  set_target_properties(window PROPERTIES OUTPUT_NAME afino-janela RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/janela)
   set_source_files_properties(src/window/window.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/window/window.xaml)
-  add_custom_command(TARGET window POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different ${AFINO_BOOTSTRAP} $<TARGET_FILE_DIR:window>)
+  add_custom_command(TARGET window POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory ${AFINO_WINDOW_PARTS} $<TARGET_FILE_DIR:window>)
 endif()
 
-# the installer carries the engine and the tray inside
+# the installer carries the engine, the tray and the window inside
 function(afino_add_installer name file)
   add_executable(${name} WIN32 src/installer/installer.cpp src/installer/installer.rc)
-  target_link_libraries(${name} PRIVATE afino_windows comctl32)
+  target_link_libraries(${name} PRIVATE afino_windows comctl32 setupapi)
   target_link_options(${name} PRIVATE /MANIFEST:NO)
   target_include_directories(${name} PRIVATE ${CMAKE_BINARY_DIR}/bin)
   set_target_properties(${name} PROPERTIES OUTPUT_NAME "${file}")
   add_dependencies(${name} engine tray)
+  if(AFINO_BUILD_WINDOW)
+    target_compile_definitions(${name} PRIVATE AFINO_WITH_WINDOW)
+    add_dependencies(${name} window window_parts)
+  endif()
 endfunction()
-set_source_files_properties(src/installer/installer.rc PROPERTIES
-  OBJECT_DEPENDS "${CMAKE_BINARY_DIR}/bin/motor.dll;${CMAKE_BINARY_DIR}/bin/afino.exe")
+set(carried ${CMAKE_BINARY_DIR}/bin/motor.dll ${CMAKE_BINARY_DIR}/bin/afino.exe)
+if(AFINO_BUILD_WINDOW)
+  list(APPEND carried ${CMAKE_BINARY_DIR}/bin/janela/afino-janela.exe ${AFINO_WINDOW_CABINET})
+endif()
+set_source_files_properties(src/installer/installer.rc PROPERTIES OBJECT_DEPENDS "${carried}")
 afino_add_installer(installer "Instalar Afino")
 # pretends the audio service but really changes the registry: only for a virtual machine
 afino_add_installer(installer_simulated simulado)

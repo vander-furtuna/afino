@@ -24,7 +24,6 @@ O C# compilado para código nativo não foi medido.
 ## Consequências
 
 - O compilador de XAML da Microsoft depende do MSBuild e não é usado. Por isso não há `x:Bind`, e um erro no XAML só aparece ao abrir a tela. Um teste monta a tela de verdade, sem mostrá-la.
-- Esse teste é pulado onde não há o Windows App Runtime 2.5 ou mais novo.
-- A janela precisa desse componente no computador. Levá-lo junto ou instalá-lo à parte continua em aberto.
+- A janela precisa do Windows App SDK. A decisão [0008](0008-window-carries-its-runtime.md) diz como ele chega ao computador.
 - Fazer telas em C++ dá mais trabalho, e menos gente sabe WinUI em C++.
 - A variante `asan` não compila a janela. O que dá para testar fora da tela fica em `application`.

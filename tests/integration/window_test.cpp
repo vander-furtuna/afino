@@ -2,13 +2,13 @@
 #include "../../src/core/library.h"
 #include "../../src/windows/window_link.h"
 #include <catch2/catch_test_macros.hpp>
+#include <psapi.h>
 
 namespace {
 
 // the tests may run side by side, so each process has its own
 const wstring kPretendTray = L"AfinoBandejaDeTeste" + std::to_wstring(GetCurrentProcessId());
 constexpr UINT kTell = WM_APP + 1;
-constexpr DWORD kNoRuntime = 77;
 
 struct Pretend {
     afino::TrayStatus status{true, true, false, "Fones de teste", "Rock"};
@@ -16,7 +16,24 @@ struct Pretend {
     HWND window = nullptr;
     afino::Library library;
     bool speaks = true;
+    int ownFiles = 0, installedFiles = 0;  // where the window loaded the windows app sdk from
 } g_tray;
+
+void lookAtFiles(HWND window) {
+    DWORD pid = 0, size = 0;
+    GetWindowThreadProcessId(window, &pid);
+    const HANDLE process = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid);
+    HMODULE all[1024];
+    if (!process || !EnumProcessModules(process, all, sizeof all, &size)) size = 0;
+    const wstring own = upper(std::filesystem::path(TEXT(AFINO_WINDOW)).make_preferred().parent_path().wstring());
+    for (DWORD i = 0; i < size / sizeof(HMODULE); ++i) {
+        wchar_t path[MAX_PATH];
+        const wstring file = upper(wstring(path, GetModuleFileNameExW(process, all[i], path, MAX_PATH)));
+        if (file.starts_with(own)) ++g_tray.ownFiles;
+        if (file.find(L"\\WINDOWSAPPS\\") != wstring::npos) ++g_tray.installedFiles;
+    }
+    if (process) CloseHandle(process);
+}
 
 LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
     if (m == WM_COPYDATA && g_tray.speaks) {
@@ -25,6 +42,7 @@ LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
         if (!request || !isReceiver(reinterpret_cast<HWND>(a))) return FALSE;
         g_tray.window = reinterpret_cast<HWND>(a);
         g_tray.asked.push_back(*request);
+        if (request->kind == afino::WindowRequest::Kind::Save) lookAtFiles(g_tray.window);
         if (request->kind == afino::WindowRequest::Kind::Choose) g_tray.status.preset = request->preset;
         if (request->kind == afino::WindowRequest::Kind::Change) g_tray.status.mix = request->mix;
         if (request->kind == afino::WindowRequest::Kind::Save) {
@@ -70,7 +88,6 @@ DWORD runWindow() {
 TEST_CASE("the window asks the tray for the preset and the tone and shows what it answers") {
     g_tray = {};
     const DWORD code = runWindow();
-    if (code == kNoRuntime) SKIP("this computer has no Windows App Runtime");
     CHECK(code == 0);
     REQUIRE(g_tray.asked.size() == 4);
     CHECK(g_tray.asked[0].kind == afino::WindowRequest::Kind::Hello);
@@ -80,13 +97,15 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     CHECK(afino::sameMix(g_tray.asked[2].mix, {100, 3, 0, 0}));
     CHECK(g_tray.asked[3].kind == afino::WindowRequest::Kind::Save);
     CHECK(g_tray.asked[3].preset == "Teste & cia");
+    // everything comes from its own folder, so it opens on a computer without the windows app runtime
+    CHECK(g_tray.ownFiles > 10);
+    CHECK(g_tray.installedFiles == 0);
 }
 
 TEST_CASE("a tray of an older version does not confuse the window") {
     g_tray = {};
     g_tray.speaks = false;
     const DWORD code = runWindow();
-    if (code == kNoRuntime) SKIP("this computer has no Windows App Runtime");
     CHECK(code == 1);
     CHECK(g_tray.asked.empty());
 }

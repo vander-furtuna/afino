@@ -36,10 +36,11 @@ set_tests_properties("integration: motor.dll plays every preset" PROPERTIES LABE
 
 # opens the real window without showing it, against a pretend tray, so the sound of the computer never changes
 if(AFINO_BUILD_WINDOW)
-  add_executable(window_tests integration/window_test.cpp)
-  target_link_libraries(window_tests PRIVATE afino_windows Catch2::Catch2WithMain)
-  target_compile_definitions(window_tests PRIVATE AFINO_WINDOW="$<TARGET_FILE:window>")
-  add_dependencies(window_tests window)
+  add_executable(window_tests integration/window_files_test.cpp integration/window_test.cpp)
+  target_link_libraries(window_tests PRIVATE afino_windows setupapi Catch2::Catch2WithMain)
+  target_compile_definitions(window_tests PRIVATE AFINO_WINDOW="$<TARGET_FILE:window>"
+    AFINO_WINDOW_PARTS="${AFINO_WINDOW_PARTS}" AFINO_WINDOW_CABINET="${AFINO_WINDOW_CABINET}")
+  add_dependencies(window_tests window window_parts)
   catch_discover_tests(window_tests TEST_PREFIX "integration: " DISCOVERY_MODE PRE_TEST PROPERTIES LABELS integration TIMEOUT 60)
 endif()
 

@@ -31,4 +31,4 @@ The full guide is in [CONTRIBUTING.md](CONTRIBUTING.md), in Portuguese. Report s
 
 ## License
 
-[Apache 2.0](LICENSE). Credits are in [NOTICE](NOTICE).
+[Apache 2.0](LICENSE). Credits are in [NOTICE](NOTICE). The installer also carries parts of the Windows App SDK, by Microsoft, under their own license.
