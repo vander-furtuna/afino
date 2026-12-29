@@ -23,11 +23,11 @@ struct TrayStatus {
 };
 
 struct WindowRequest {
-    enum class Kind { Hello, Choose, Switch, Change, Compare, Save, Rename, Remove, StartUp, Keys, ChooseAt, SwitchAt, Edit } kind = Kind::Hello;
-    std::string preset;   // for Choose, ChooseAt, Save, Rename, Remove and Edit
+    enum class Kind { Hello, Choose, Switch, Change, Compare, Save, Rename, Remove, StartUp, Keys, ChooseAt, SwitchAt, Edit, Duplicate } kind = Kind::Hello;
+    std::string preset;   // for Choose, ChooseAt, Save, Rename, Remove, Edit and Duplicate
     bool on = false;      // for Switch, SwitchAt, Compare and StartUp
     Mix mix;              // for Change and Edit
-    std::string newName;  // for Rename
+    std::string newName;  // for Rename and Duplicate
     Shortcut shortcut = Shortcut::None;  // for Keys
     std::string output;   // for ChooseAt and SwitchAt
     std::optional<Draft> draft;  // for Edit; none goes back to the filters of the preset
@@ -95,6 +95,7 @@ inline std::string formatRequest(const WindowRequest& r) {
         case WindowRequest::Kind::Change: return "mix=" + formatMix(r.mix) + "\n";
         case WindowRequest::Kind::Save: return "save=" + detail::oneLine(r.preset) + "\n";
         case WindowRequest::Kind::Rename: return "rename=" + detail::oneLine(r.preset) + "\t" + detail::oneLine(r.newName) + "\n";
+        case WindowRequest::Kind::Duplicate: return "duplicate=" + detail::oneLine(r.preset) + "\t" + detail::oneLine(r.newName) + "\n";
         case WindowRequest::Kind::Remove: return "remove=" + detail::oneLine(r.preset) + "\n";
         case WindowRequest::Kind::StartUp: return std::string("startup=") + (r.on ? "1\n" : "0\n");
         case WindowRequest::Kind::Keys: return "keys=" + std::to_string(static_cast<int>(r.shortcut)) + "\n";
@@ -112,10 +113,10 @@ inline std::optional<WindowRequest> parseRequest(std::string text) {
     if (name == "choose" && !value.empty()) return WindowRequest{WindowRequest::Kind::Choose, value};
     if (name == "save" && !value.empty()) return WindowRequest{WindowRequest::Kind::Save, value};
     if (name == "remove" && !value.empty()) return WindowRequest{WindowRequest::Kind::Remove, value};
-    if (name == "rename") {
+    if (name == "rename" || name == "duplicate") {
         const size_t tab = value.find('\t');  // names never have one
         if (tab == std::string::npos || tab == 0 || tab + 1 == value.size()) return std::nullopt;
-        return WindowRequest{WindowRequest::Kind::Rename, value.substr(0, tab), false, {}, value.substr(tab + 1)};
+        return WindowRequest{name == "rename" ? WindowRequest::Kind::Rename : WindowRequest::Kind::Duplicate, value.substr(0, tab), false, {}, value.substr(tab + 1)};
     }
     if ((name == "switch" || name == "compare" || name == "startup") && (value == "0" || value == "1"))
         return WindowRequest{name == "switch" ? WindowRequest::Kind::Switch : name == "compare" ? WindowRequest::Kind::Compare : WindowRequest::Kind::StartUp, "", value == "1"};

@@ -1,4 +1,5 @@
 #include "../../src/application/preset_groups.h"
+#include "../../src/application/simple_mode.h"
 #include "../../src/core/library.h"
 #include "../../src/core/preferences.h"
 #include <catch2/catch_test_macros.hpp>
@@ -112,4 +113,32 @@ TEST_CASE("the presets of the person have their own group, only when there are s
     REQUIRE(groups.size() == 5);
     CHECK(std::string(groups[1].name) == "Meus presets");
     CHECK(groups[1].presets == std::vector<size_t>{factoryPresets().size()});
+}
+
+TEST_CASE("a copy has the same filters and never replaces another preset") {
+    Library l;
+    CHECK(l.copyName("Rock") == "Rock (cópia)");
+    REQUIRE(l.duplicate("Rock", l.copyName("Rock")));
+    REQUIRE(l.own.size() == 1);
+    CHECK(sameBands(l.own[0].bands, presetNamed("Rock", factoryPresets())->bands));
+    CHECK(l.copyName("Rock") == "Rock (cópia 2)");
+    CHECK(l.copyName("Rock (cópia)") == "Rock (cópia 2)");
+    CHECK_FALSE(l.duplicate("Jazz", "rock (cópia)"));
+    CHECK_FALSE(l.duplicate("Jazz", "Rock"));
+    CHECK_FALSE(l.duplicate("não existe", "Outro"));
+    CHECK_FALSE(l.duplicate("Plano", "Outro"));  // there is nothing to copy
+    CHECK(l.duplicate("Rock (cópia)", "Outro"));
+}
+
+TEST_CASE("the name of a copy fits even when the original is long and accented") {
+    Library l;
+    std::string name;
+    for (size_t i = 0; i < kLongestName; ++i) name += "ã";
+    REQUIRE(l.save(name, kOne));
+    const std::string copy = l.copyName(name);
+    CHECK(l.problem(copy) == NameProblem::None);
+    CHECK(copy.ends_with("ã (cópia)"));
+    REQUIRE(l.duplicate(name, copy));
+    CHECK(l.problem(l.copyName(name)) == NameProblem::None);
+    CHECK(l.copyName(name) != copy);
 }

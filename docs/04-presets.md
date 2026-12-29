@@ -4,7 +4,7 @@ São 26: o Plano, 9 ajustes rápidos, 8 tradicionais e 8 profissionais. [Impleme
 
 **Vander ouviu todos os presets com música** e deu a escuta por concluída em 29/12/2026. Os números também foram calculados e conferidos.
 
-Presets de fábrica não mudam. Ao duplicar, a cópia é da pessoa. [Proposta]
+Presets de fábrica não mudam. Ao duplicar, a cópia é da pessoa. [Implementado]
 
 ## Plano
 

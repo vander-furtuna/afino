@@ -111,6 +111,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     struct PresetRow { std::string name, origin; controls::ListView list; int place; controls::TextBlock note; };
     std::vector<PresetRow> presetRows;
     std::string picked;  // the preset that the details are about
+    std::string awaited;  // a copy that was asked for, to show as soon as it arrives
     struct DeviceRow { std::string id; controls::TextBlock state; controls::ComboBox preset; controls::ToggleSwitch on; };
     std::vector<afino::Device> devices;
     std::vector<DeviceRow> deviceRows;
@@ -244,7 +245,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         const auto compare = find<controls::Button>(L"Compare");
         // being pressed covers mouse, touch and the space bar, and ends when the pointer leaves or the button is disabled
         compare.RegisterPropertyChangedCallback(controls::Primitives::ButtonBase::IsPressedProperty(), [this](const mux::DependencyObject& o, auto&&) { hold(o.as<controls::Button>().IsPressed()); });
-        find<controls::Button>(L"SavePreset").Click([this](auto&&, auto&&) { commitBoxes(); askName(false, library.find(status.preset) ? status.preset : ""); });
+        find<controls::Button>(L"SavePreset").Click([this](auto&&, auto&&) { commitBoxes(); askName(Naming::Save, library.find(status.preset) ? status.preset : ""); });
         const auto choices = find<controls::SelectorBar>(L"Mode");
         const uint32_t own = static_cast<uint32_t>(mine);
         choices.SelectionChanged([this, own](const controls::SelectorBar& bar, auto&&) {
@@ -277,7 +278,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         listDials();
         setUpTop(Screen::Equalizer);
         find<mux::FrameworkElement>(L"CurveArea").SizeChanged([this](auto&&, auto&&) { if (screen == Screen::Equalizer) drawCurve(); });
-        find<controls::Button>(L"RenamePreset").Click([this](auto&&, auto&&) { askName(true, status.preset); });
+        find<controls::Button>(L"RenamePreset").Click([this](auto&&, auto&&) { askName(Naming::Rename, status.preset); });
         find<controls::Button>(L"RemovePreset").Click([this](auto&&, auto&&) { askRemove(status.preset); });
     }
 
@@ -724,8 +725,10 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     // ---- the presets page
     void setUpLibrary() {
         find<controls::SelectorBar>(L"Filter").SelectionChanged([this](auto&&, auto&&) { if (screen == Screen::Presets) { listLibrary(); draw(); } });
+        find<controls::Button>(L"NewPreset").Click([this](auto&&, auto&&) { startPreset(); });
+        find<controls::Button>(L"DuplicatePicked").Click([this](auto&&, auto&&) { askName(Naming::Duplicate, picked); });
         find<controls::Button>(L"UsePicked").Click([this](auto&&, auto&&) { usePicked(); });
-        find<controls::Button>(L"RenamePicked").Click([this](auto&&, auto&&) { askName(true, picked); });
+        find<controls::Button>(L"RenamePicked").Click([this](auto&&, auto&&) { askName(Naming::Rename, picked); });
         find<controls::Button>(L"RemovePicked").Click([this](auto&&, auto&&) { askRemove(picked); });
         find<mux::FrameworkElement>(L"PickedArea").SizeChanged([this](auto&&, auto&&) { if (screen == Screen::Presets) drawPicked(); });
         // without room for both, the details go above the list
@@ -753,14 +756,19 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
     void listLibrary() {
         libraryShown = listed;
         const auto into = find<controls::StackPanel>(L"Library").Children();
-        into.Clear();
-        presetRows.clear();
         const auto filter = find<controls::SelectorBar>(L"Filter");
         const auto chosen = filter.SelectedItem();
         uint32_t which = 0;
         if (chosen) filter.Items().IndexOf(chosen, which);
         const afino::PresetKind kinds[] = {afino::PresetKind::Flat, afino::PresetKind::Own, afino::PresetKind::Quick, afino::PresetKind::Traditional, afino::PresetKind::Professional};
         const auto known = [&](const std::string& name) { return std::any_of(presets.begin(), presets.end(), [&](const auto& p) { return p.name == name; }); };
+        const bool copied = known(awaited);
+        if (copied) {
+            picked = std::exchange(awaited, "");
+            if (which && kinds[which] != afino::PresetKind::Own) filter.SelectedItem(filter.Items().GetAt(which = 1));
+        }
+        into.Clear();
+        presetRows.clear();
         if (!known(picked)) picked = known(status.preset) ? status.preset : presets[0].name;
         for (const auto& group : afino::presetGroups(presets)) {
             if (which && presets[group.presets[0]].kind != kinds[which]) continue;
@@ -780,6 +788,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
                 item.MinHeight(48);
                 item.HorizontalContentAlignment(mux::HorizontalAlignment::Stretch);
                 item.Content(line);
+                if (copied && preset.name == picked) item.Loaded([](const winrt::Windows::Foundation::IInspectable& made, auto&&) { made.as<controls::ListViewItem>().Focus(mux::FocusState::Programmatic); });
                 list.Items().Append(item);
                 presetRows.push_back({preset.name, afino::presetDetails(preset).origin, list, static_cast<int>(list.Items().Size()) - 1, note});
             }
@@ -797,7 +806,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             const controls::TextBlock none;
             none.Margin({12, 12, 0, 0});
             none.TextWrapping(mux::TextWrapping::Wrap);
-            none.Text(L"Você ainda não salvou nenhum preset. Ajuste o som no Equalizador e clique em “Salvar como preset”.");
+            none.Text(L"Você ainda não tem nenhum preset. Clique em “Novo preset” ou duplique um dos presets do Afino.");
             into.Append(none);
         }
     }
@@ -832,7 +841,13 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         find<mux::UIElement>(L"OwnTools").Visibility(own ? mux::Visibility::Visible : mux::Visibility::Collapsed);
         find<controls::Button>(L"RenamePicked").IsEnabled(link == afino::TrayLink::Connected);
         find<controls::Button>(L"RemovePicked").IsEnabled(link == afino::TrayLink::Connected);
-        find<mux::UIElement>(L"FactoryHint").Visibility(own ? mux::Visibility::Collapsed : mux::Visibility::Visible);
+        const bool flat = preset->bands.empty();
+        find<controls::Button>(L"NewPreset").IsEnabled(ready);
+        find<controls::Button>(L"DuplicatePicked").IsEnabled(link == afino::TrayLink::Connected);
+        find<mux::UIElement>(L"DuplicatePicked").Visibility(flat ? mux::Visibility::Collapsed : mux::Visibility::Visible);
+        const auto hint = find<controls::TextBlock>(L"FactoryHint");
+        hint.Visibility(own ? mux::Visibility::Collapsed : mux::Visibility::Visible);
+        hint.Text(flat ? L"Para montar um som do zero, clique em “Novo preset”." : L"Os presets do Afino não mudam. Duplique para ter um que você possa mudar.");
         plot(afino::build(preset->bands, {}), L"PickedArea", L"PickedLine", L"PickedFill");
     }
 
@@ -840,6 +855,14 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         touched = 0;
         if (picked == status.preset) ask({afino::WindowRequest::Kind::Switch, "", true});
         else ask({afino::WindowRequest::Kind::Choose, picked});
+    }
+
+    // it starts from the original sound, in the mode with ten sliders, and gets its name when it is saved
+    void startPreset() {
+        touched = 0;
+        ask({afino::WindowRequest::Kind::Choose, presets[0].name});
+        mode = Screen::Bands;
+        menu.SelectedItem(root.FindName(L"EqualizerItem"));
     }
 
     struct Card { controls::Border frame; controls::TextBlock help; };
@@ -1022,28 +1045,31 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         dialog.ShowAsync();
     }
 
-    void askName(bool renaming, const std::string& now) {
+    enum class Naming { Save, Rename, Duplicate };
+    void askName(Naming why, const std::string& now) {
+        const bool renaming = why == Naming::Rename, copying = why == Naming::Duplicate;
         const auto dialog = fromTemplate<controls::ContentDialog>(root, L"NameDialog");
         const auto parts = dialog.Content().as<controls::StackPanel>().Children();
         const auto box = parts.GetAt(0).as<controls::TextBox>();
         const auto advice = parts.GetAt(1).as<controls::TextBlock>();
-        dialog.Title(winrt::box_value(renaming ? L"Renomear preset" : L"Salvar como preset"));
-        const auto look = [this, renaming, now, dialog = winrt::make_weak(dialog), box = winrt::make_weak(box), advice] {
+        dialog.Title(winrt::box_value(renaming ? L"Renomear preset" : copying ? L"Duplicar “" + wide(now) + L"”" : L"Salvar como preset"));
+        const auto look = [this, renaming, copying, now, dialog = winrt::make_weak(dialog), box = winrt::make_weak(box), advice] {
             const auto d = dialog.get();
             const auto b = box.get();
             if (!d || !b) return;
             const auto problem = library.problem(winrt::to_string(b.Text()), renaming ? now : "");
-            d.IsPrimaryButtonEnabled(afino::nameWorks(problem, renaming));
-            d.PrimaryButtonText(renaming ? L"Renomear" : problem == afino::NameProblem::Taken ? L"Substituir" : L"Salvar");
-            const std::string text = afino::nameAdvice(problem, renaming);
+            d.IsPrimaryButtonEnabled(afino::nameWorks(problem, renaming || copying));
+            d.PrimaryButtonText(renaming ? L"Renomear" : copying ? L"Duplicar" : problem == afino::NameProblem::Taken ? L"Substituir" : L"Salvar");
+            const std::string text = afino::nameAdvice(problem, renaming || copying);
+            if (copying && text.empty()) return advice.Text(now == status.preset && status.draft ? L"Copia o preset como está salvo, sem as alterações de agora." : L"Cria um preset seu com o mesmo ajuste. O som não muda.");
             const bool left = status.draft && afino::playing(*status.draft).size() < status.draft->size();
             advice.Text(wide(text.empty() && !renaming ? "Guarda a curva que você está ouvindo, com o tom e a força." + std::string(left ? " Os filtros desmarcados ficam de fora." : "") : text));
         };
-        box.Text(wide(now));
+        box.Text(wide(copying ? library.copyName(now) : now));
         box.SelectAll();
         box.TextChanged([look](auto&&, auto&&) { look(); });
         look();
-        dialog.PrimaryButtonClick([this, renaming, now, box = winrt::make_weak(box)](auto&&, auto&&) {
+        dialog.PrimaryButtonClick([this, renaming, copying, now, box = winrt::make_weak(box)](auto&&, auto&&) {
             const auto b = box.get();
             const std::string name = b ? afino::cleanName(winrt::to_string(b.Text())) : "";
             if (name.empty()) return;
@@ -1051,6 +1077,10 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             if (renaming) {
                 if (picked == now) picked = name;
                 ask({afino::WindowRequest::Kind::Rename, now, false, {}, name});
+            }
+            else if (copying) {
+                awaited = name;
+                ask({afino::WindowRequest::Kind::Duplicate, now, false, {}, name});
             }
             else ask({afino::WindowRequest::Kind::Save, name});
         });
@@ -1350,16 +1380,16 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             for (const auto& row : presetRows) if (row.name == "Jazz") row.list.SelectedIndex(row.place);
             if (picked == "Jazz") usePicked();
         } else if (screen == Screen::Presets) {
-            if (status.preset != "Jazz" || find<controls::Button>(L"UsePicked").IsEnabled()) return;
-            go(L"EqualizerItem");
-            const auto choices = find<controls::SelectorBar>(L"Mode");
-            choices.SelectedItem(choices.Items().GetAt(1));
-            touched = 0;
-            draw();
+            if (picked == "Jazz (cópia)") return startPreset();
+            if (status.preset != "Jazz" || find<controls::Button>(L"UsePicked").IsEnabled() || !awaited.empty()) return;
+            awaited = library.copyName("Jazz");
+            ask({afino::WindowRequest::Kind::Duplicate, "Jazz", false, {}, awaited});
         }
         if (screen == Screen::Bands) {
             // one slider moves, everything goes back, and then the next mode
-            if (status.draft) {
+            if (status.preset != "Jazz") {
+                if (status.preset == "Plano") ask({afino::WindowRequest::Kind::Choose, "Jazz"});
+            } else if (status.draft) {
                 if (status.draft->size() == afino::kTen && tenSliders[5].value.Text() == L"+3,0") travel(false);
             } else if (!history.canRedo()) tenSliders[5].slider.Value(3);
             else if (tenSliders[5].slider.Value() < 0) {

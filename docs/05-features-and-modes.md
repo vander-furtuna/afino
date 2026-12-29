@@ -20,7 +20,7 @@ Trocar de modo não muda o som nem perde ajuste. O som só muda quando a pessoa 
 | Proteção | Pré-ganho automático, manual e limitador de picos | Volume percebido igualado | Automático e limitador no motor. Falta o manual na tela |
 | Dispositivos | Um ajuste por saída, aplicado ao conectar | Microfone, regras por programa | Preset por saída na bandeja, em andamento |
 | Comparação | Segurar para ouvir sem efeito | Comparar dois presets, A e B | Na bandeja, em andamento |
-| Presets | Criar, duplicar, renomear, importar e exportar | Busca de correção por modelo de fone | Tela própria na janela, com salvar, renomear e apagar. Importação de texto só na linha de comando |
+| Presets | Criar, duplicar, renomear, importar e exportar | Busca de correção por modelo de fone | Tela própria na janela, com criar, duplicar, salvar, renomear e apagar. Importação de texto só na linha de comando |
 | Acesso | Teclado, leitor de tela, contraste alto, português | Inglês e outros idiomas | Na bandeja: teclado e contraste. O painel ainda não fala com leitor de tela |
 
 ## Comportamentos modelados
@@ -62,7 +62,10 @@ Trocar de modo não muda o som nem perde ajuste. O som só muda quando a pessoa 
 **Presets**
 
 - Filtros: Todos, Meus, Tradicionais e Profissionais.
-- O painel ao lado mostra curva, explicação, número de filtros, pré-ganho e as ações "Usar em…", "Duplicar" e "Exportar".
+- O painel ao lado mostra curva, explicação, número de filtros, pré-ganho e as ações "Usar em…", "Duplicar" e "Exportar". Falta fazer "Exportar".
+- "Novo preset" põe a saída em uso no Plano e abre o modo Faixas. O nome só é pedido ao salvar. Desfazer traz de volta o ajuste anterior.
+- "Duplicar" cria um preset da pessoa sem mudar o que está tocando. Copia o preset como está salvo, sem as alterações do momento. O nome sugerido é "Rock (cópia)", depois "Rock (cópia 2)".
+- O Plano não tem "Duplicar", porque não tem filtros para copiar.
 
 **Dispositivos**
 

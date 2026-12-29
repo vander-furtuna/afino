@@ -484,7 +484,15 @@
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
           <StackPanel Grid.ColumnSpan="2" Spacing="8">
-            <TextBlock Text="Presets" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
+            <Grid>
+              <TextBlock Text="Presets" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
+              <Button x:Name="NewPreset" HorizontalAlignment="Right" AutomationProperties.Name="Novo preset">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <FontIcon Glyph="&#xE710;" FontSize="14"/>
+                  <TextBlock Text="Novo preset"/>
+                </StackPanel>
+              </Button>
+            </Grid>
             <SelectorBar x:Name="Filter" Margin="-12,0,0,0">
               <SelectorBarItem Text="Todos" IsSelected="True"/>
               <SelectorBarItem Text="Meus"/>
@@ -509,6 +517,12 @@
             <Button x:Name="UsePicked" Margin="0,8,0,0" HorizontalAlignment="Stretch" Style="{ThemeResource AccentButtonStyle}">
               <TextBlock x:Name="UsePickedText" TextTrimming="CharacterEllipsis"/>
             </Button>
+            <Button x:Name="DuplicatePicked" HorizontalAlignment="Stretch" AutomationProperties.Name="Duplicar">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE8C8;" FontSize="14"/>
+                <TextBlock Text="Duplicar"/>
+              </StackPanel>
+            </Button>
             <Grid x:Name="OwnTools" ColumnSpacing="8">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -517,8 +531,7 @@
               <Button x:Name="RenamePicked" Content="Renomear" HorizontalAlignment="Stretch"/>
               <Button x:Name="RemovePicked" Grid.Column="1" Style="{StaticResource DestructiveButton}" Content="Apagar" HorizontalAlignment="Stretch"/>
             </Grid>
-            <TextBlock x:Name="FactoryHint" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Text="Os presets do Afino não mudam. Para criar o seu, use um deles, ajuste o tom no Equalizador e salve."/>
+            <TextBlock x:Name="FactoryHint" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
           </StackPanel>
         </Grid>
       </ScrollViewer>
