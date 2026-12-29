@@ -45,7 +45,7 @@ A ordem do trabalho também foi pedida: primeiro modelar bem, depois ir para o c
 
 | Situação | Meta | Medido até agora |
 | --- | --- | --- |
-| Bandeja, com a janela fechada | Até 10 MB | 2,4 MB parada e 2,5 MB depois de usar o painel |
+| Bandeja, com a janela fechada | Até 10 MB | Até 2,5 MB com uso do painel, e 1,7 MB depois de quase 3 horas |
 | Janela aberta | Até 120 MB | A janela ainda não existe |
 | Memória extra no `audiodg.exe` | Até 5 MB | 3 MB com o protótipo. No motor completo, ficou estável por 10 minutos, sem comparação com e sem |
 | Processador, tocando música | Até 1% de um núcleo | 0,038% só no motor, no preset Plano |

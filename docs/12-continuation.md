@@ -15,7 +15,7 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
 | Motor | `src/engine/engine.cpp` e `src/core` | Pronto. Versão 4, com sinal de vida. Ouvida no Windows |
 | Ferramenta de teste | `src/cli/cli.cpp` | Pronta. O executável se chama `afino-teste.exe`, porque `afino.exe` é a bandeja |
 | Casos de uso | `src/application` | Ligar o motor à saída, soltar e desfazer, e a chave da proteção. Saíram de `src/windows/system.h` sem mudar o que fazem |
-| Bandeja | `src/tray` | Escrita. Rodou no PC de Vander, com painel, menu, atalho e comparação. Falta testar o início com o Windows |
+| Bandeja | `src/tray` | Pronta para a versão sem janela. Testada no PC de Vander, com início automático, temas, escalas e horas de uso |
 | Instalador | `src/installer/installer.cpp` | Escrito. Instalou e desinstalou nos fones Realtek sem deixar restos. Falta o caso do problema 1 |
 | Janela em WinUI 3 | Não existe | Só modelada |
 
@@ -65,16 +65,14 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 
 **Fechar a etapa 3**
 
-1. Ouvir "Segure para comparar" com o volume igualado, e testar o atalho Ctrl + Alt + F9.
-2. Confirmar o problema 1 acima, e ver uma recusa real no modo silencioso.
-3. Testar o que falta da bandeja: iniciar com o Windows, tema claro, outra cor de destaque, escala da tela em 125% e 150%, e memória depois de horas.
-4. Repetir numa saída sem efeitos do fabricante, como a da NVIDIA.
+1. Confirmar o problema 1 acima, e ver uma recusa real no modo silencioso.
+2. Repetir numa saída sem efeitos do fabricante, como a da NVIDIA.
 
 **Em seguida**
 
-5. Etapa 4: escolher a linguagem da janela, montar o projeto WinUI 3, fazer o modo simples e os presets, e ouvir os 17.
-6. Etapa 5: modo avançado, importar e exportar.
-7. Etapa 6: outros computadores, placas de som e jogos.
+3. Etapa 4: escolher a linguagem da janela, montar o projeto WinUI 3, fazer o modo simples e os presets, e ouvir os 17.
+4. Etapa 5: modo avançado, importar e exportar.
+5. Etapa 6: outros computadores, placas de som e jogos.
 
 ## Convenções
 

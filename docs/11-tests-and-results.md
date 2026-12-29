@@ -53,6 +53,20 @@ Nos fones Realtek, com os pull requests 3 e 4 juntos.
 
 O número comparável com o Gerenciador de Tarefas é o de 2,4 MB. **Não entrou neste teste:** a memória depois de horas, e uma recusa real no modo silencioso.
 
+### Comparação, atalho e uso por horas, no mesmo dia
+
+Nos fones Realtek, com o pull request 6. O que depende de ouvir e olhar é relato de Vander: "tudo funcionando perfeitamente".
+
+| Teste | Resultado |
+| --- | --- |
+| "Segure para comparar" no preset Volume baixo | Sem salto de volume nem estalo |
+| Ctrl + Alt + F9, e ° com AltGr + E | Os dois funcionam |
+| Iniciar com o Windows, depois de reiniciar o PC | A bandeja abriu sozinha, com `/bandeja` |
+| Tema claro, outra cor de destaque e escala da tela em 125% e 150% | Passaram |
+| Memória depois de 2 h 42 min | 1,7 MB só dela, e 20,3 MB no total |
+| Processador da bandeja nesse tempo | 1,1 s |
+| Falhas do Afino ou do serviço de som no registro de eventos | Nenhuma |
+
 ## Fora do Windows
 
 | Teste | O que confere | Resultado |
@@ -87,12 +101,12 @@ O Wine imita o Windows no Linux e não carrega efeitos de áudio. Serve para ver
 ## O que falta testar
 
 1. Ouvir os presets que ficaram de fora do roteiro: a comparação pedida foi de 4 dos 17.
-2. Bandeja: iniciar com o Windows, temas, escala da tela e memória depois de horas. Instalador: outras saídas.
+2. Bandeja: alto contraste. Instalador: outras saídas.
 3. Atraso e curva por gravação: tocar uma varredura e gravar a saída, com e sem o motor.
 4. Memória e processador com um preset com filtros, por 10 minutos.
 5. Fone Bluetooth, incluindo entrar em chamada.
 6. Atualização do driver, com aviso e reparo.
-7. Reinício, suspensão, troca de usuário e desligamento.
+7. Suspensão, troca de usuário e desligamento.
 8. Outros computadores, placas de som e jogos.
 
 ## Como comparar antes e depois
