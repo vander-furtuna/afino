@@ -5,7 +5,7 @@
 
 using namespace afino;
 
-TEST_CASE("the 17 presets have unique names and none goes over 0 dB") {
+TEST_CASE("the 26 presets have unique names and none goes over 0 dB") {
     std::set<std::string> names;
     for (const auto& p : factoryPresets()) {
         INFO(p.name);
@@ -14,7 +14,21 @@ TEST_CASE("the 17 presets have unique names and none goes over 0 dB") {
         CHECK(s.count == p.bands.size());
         for (const double rate : {44100.0, 48000.0, 96000.0}) CHECK(s.preDb + peakDb(s, rate) <= 0.001);
     }
-    CHECK(names.size() == 17);
+    CHECK(names.size() == 26);
+}
+
+TEST_CASE("the drawn curve is the curve that plays") {
+    const std::vector<Band> bass = {{Kind::LowShelf, 120, 5, 0.71f}};
+    CHECK(curveDb(bass.data(), bass.size(), 20) == Catch::Approx(5).margin(0.1));
+    CHECK(curveDb(bass.data(), bass.size(), 10000) == Catch::Approx(0).margin(0.05));
+    CHECK(curveDb(nullptr, 0, 1000) == 0);
+    for (const auto& p : factoryPresets()) {
+        const Settings s = build(p.bands, {});
+        double top = 0;
+        for (int i = 0; i <= 300; ++i) top = std::fmax(top, curveDb(p.bands.data(), p.bands.size(), 20 * std::pow(1000.0, i / 300.0)));
+        INFO(p.name);
+        CHECK(top + s.preDb == Catch::Approx(0).margin(0.2));
+    }
 }
 
 TEST_CASE("strength scales the preset and leaves the tone alone") {

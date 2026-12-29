@@ -45,8 +45,9 @@ for fs in (16000,44100,48000,96000,192000):
                 w=max(w,np.abs(y-r).max()/max(1e-3,np.abs(r).max()))
 ck('six filters match the independent calculation',w<1e-5,f'largest difference {w:.1e}')
 # presets: published pre-gain and curve
-doc=dict(zip(['Plano','Clássica','Dance','Folk','Heavy metal','Hip hop','Jazz','Pop','Rock','Grave de referência','Grave contido','Grave reforçado','Sala de referência','Sala hi-fi 1974','Cinema (curva X)','Volume baixo','Voz clara'],
- (0,-5.4,-6,-3,-9.5,-5.4,-5.1,-5.4,-5.4,-6,-4,-10,-6.6,0,0,-10.9,-3)))
+doc=dict(zip(['Plano','Clássica','Dance','Folk','Heavy metal','Hip hop','Jazz','Pop','Rock','Grave de referência','Grave contido','Grave reforçado','Sala de referência','Sala hi-fi 1974','Cinema (curva X)','Volume baixo','Voz clara',
+ 'Mais graves','Menos graves','Mais agudos','Menos agudos','Vocais','Quente','Alto-falantes pequenos','Eletrônica','Acústica'],
+ (0,-5.4,-6,-3,-9.5,-5.4,-5.1,-5.4,-5.4,-6,-4,-10,-6.6,0,0,-10.9,-3,-5,0,-5,0,-4,-3,-3.8,-6,-3)))
 f=np.geomspace(20,20000,300);wp=wc=0;top=-99
 for i in range(L.preset_count()):
     s=S();L.build_preset(i,100,0,0,0,C.byref(s));n=L.preset_name(i).decode();wp=max(wp,abs(s.pre-doc.pop(n)))
@@ -56,7 +57,7 @@ for i in range(L.preset_count()):
         for b in s.b[:s.n]:
             if b.hz<.49*fs: c=ref(b.k,b.hz,b.g,b.q,fs);H*=(c[0]+c[1]*z+c[2]*z*z)/(1+c[4]*z+c[5]*z*z)
         want=20*np.log10(abs(H));wc=max(wc,np.abs(got-want)[want>-40].max());top=max(top,got.max())
-ck('17 presets, pre-gain matches the documentation',not doc and wp<.15,f'largest difference {wp:.3f} dB')
+ck('every preset, pre-gain matches the documentation',not doc and wp<.15,f'largest difference {wp:.3f} dB')
 ck('preset curves within 0.5 dB',wc<.5,f'largest error {wc:.4f} dB');ck('no preset goes over 0 dB',top<.05,f'top {top:.3f} dB')
 s=S();L.build_preset(9,50,3,-2,4,C.byref(s));ck('strength and tone',s.n==4 and s.b[0].g==3 and [b.g for b in s.b[1:4]]==[3,-2,4] and abs(s.pre+L.peak_db(C.byref(s)))<.1)
 # transparency, block sizes, bad samples
@@ -71,7 +72,7 @@ z=np.zeros((4800,2),np.float32);z[1000]=.5;ck('zero samples of delay',np.abs(run
 z=x*3.9;y,q=run(z,st([]),48000);ck('limiter holds at 0 dB',np.abs(y).max()<=1.0000001 and q[1]<.3,f'peak {np.abs(y).max():.4f}')
 y,_=run(z,st([(PK,1000,3,1)],lim=0),48000);ck('limiter off lets peaks through',np.abs(y).max()>3)
 t=np.arange(96000)/48000;z=np.repeat((np.sin(2*np.pi*60*t)*.99)[:,None],2,1).astype(np.float32);w=0
-for i in range(17): s=S();L.build_preset(i,100,0,0,0,C.byref(s));w=max(w,np.abs(run(z,s,48000)[0]).max())
+for i in range(L.preset_count()): s=S();L.build_preset(i,100,0,0,0,C.byref(s));w=max(w,np.abs(run(z,s,48000)[0]).max())
 ck('loudest low tone stays under 0 dB',w<=1.0000001,f'peak {w:.4f}')
 # changes without clicks: loudest moment above 8 kHz
 HF=butter(8,8000,'hp',fs=48000,output='sos')
@@ -79,7 +80,7 @@ def splash(y): return 20*np.log10(np.abs(sosfilt(HF,y[:,0].astype(float))[2000:]
 w=-999
 for hz in (50,200,1000):
     z=np.repeat((np.sin(2*np.pi*hz*t)*.5)[:,None],2,1).astype(np.float32);P=[]
-    for i in range(17): s=S();L.build_preset(i,100,0,0,0,C.byref(s));P.append(s)
+    for i in range(L.preset_count()): s=S();L.build_preset(i,100,0,0,0,C.byref(s));P.append(s)
     off=S.from_buffer_copy(bytes(P[11]));off.on=0
     seq={5+3*i:P[(i*5)%17] for i in range(50)};seq.update({160:off,170:P[11],175:off,180:P[3]})
     w=max(w,splash(run(z,P[0],48000,480,seq)[0]))

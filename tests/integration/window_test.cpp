@@ -1,0 +1,79 @@
+#include "../../src/application/window_messages.h"
+#include "../../src/windows/window_link.h"
+#include <catch2/catch_test_macros.hpp>
+
+namespace {
+
+// the tests may run side by side, so each process has its own
+const wstring kPretendTray = L"AfinoBandejaDeTeste" + std::to_wstring(GetCurrentProcessId());
+constexpr UINT kTell = WM_APP + 1;
+constexpr DWORD kNoRuntime = 77;
+
+struct Pretend {
+    afino::TrayStatus status{true, true, false, "Fones de teste", "Rock"};
+    std::vector<afino::WindowRequest> asked;
+    HWND window = nullptr;
+    bool speaks = true;
+} g_tray;
+
+LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
+    if (m == WM_COPYDATA && g_tray.speaks) {
+        const auto text = receivedText(b, kRequestText);
+        const auto request = text ? afino::parseRequest(*text) : std::nullopt;
+        if (!request || !isReceiver(reinterpret_cast<HWND>(a))) return FALSE;
+        g_tray.window = reinterpret_cast<HWND>(a);
+        g_tray.asked.push_back(*request);
+        if (request->kind == afino::WindowRequest::Kind::Choose) g_tray.status.preset = request->preset;
+        PostMessageW(w, kTell, 0, 0);
+        return TRUE;
+    }
+    if (m == kTell) return sendText(g_tray.window, w, kStatusText, afino::formatStatus(g_tray.status)) == Sent::Accepted;
+    return DefWindowProcW(w, m, a, b);
+}
+
+// runs the window until it leaves by itself and gives its exit code
+DWORD runWindow() {
+    WNDCLASSW c{};
+    c.hInstance = GetModuleHandleW(nullptr);
+    c.lpszClassName = kPretendTray.c_str();
+    c.lpfnWndProc = procedure;
+    RegisterClassW(&c);
+    const HWND tray = CreateWindowExW(0, kPretendTray.c_str(), nullptr, WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, c.hInstance, nullptr);
+    REQUIRE(tray);
+    wstring line = L"window /verificar " + kPretendTray;
+    STARTUPINFOW start{sizeof start};
+    PROCESS_INFORMATION p{};
+    REQUIRE(CreateProcessW(TEXT(AFINO_WINDOW), line.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &start, &p));
+    const ULONGLONG limit = GetTickCount64() + 40000;
+    DWORD code = STILL_ACTIVE;
+    while (GetTickCount64() < limit && MsgWaitForMultipleObjects(1, &p.hProcess, FALSE, 1000, QS_ALLINPUT) != WAIT_OBJECT_0)
+        for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE);) DispatchMessageW(&m);
+    GetExitCodeProcess(p.hProcess, &code);
+    if (code == STILL_ACTIVE) TerminateProcess(p.hProcess, 1);
+    CloseHandle(p.hThread);
+    CloseHandle(p.hProcess);
+    DestroyWindow(tray);
+    return code;
+}
+
+}  // namespace
+
+TEST_CASE("the window asks the tray for the preset and shows what it answers") {
+    g_tray = {};
+    const DWORD code = runWindow();
+    if (code == kNoRuntime) SKIP("this computer has no Windows App Runtime");
+    CHECK(code == 0);
+    REQUIRE(g_tray.asked.size() == 2);
+    CHECK(g_tray.asked[0].kind == afino::WindowRequest::Kind::Hello);
+    CHECK(g_tray.asked[1].kind == afino::WindowRequest::Kind::Choose);
+    CHECK(g_tray.asked[1].preset == "Voz clara");
+}
+
+TEST_CASE("a tray of an older version does not confuse the window") {
+    g_tray = {};
+    g_tray.speaks = false;
+    const DWORD code = runWindow();
+    if (code == kNoRuntime) SKIP("this computer has no Windows App Runtime");
+    CHECK(code == 1);
+    CHECK(g_tray.asked.empty());
+}

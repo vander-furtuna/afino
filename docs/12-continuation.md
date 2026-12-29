@@ -17,7 +17,7 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
 | Casos de uso | `src/application` | Ligar o motor à saída, soltar e desfazer, e a chave da proteção. Saíram de `src/windows/system.h` sem mudar o que fazem |
 | Bandeja | `src/tray` | Pronta para a versão sem janela. Testada no PC de Vander, com início automático, temas, escalas e horas de uso |
 | Instalador | `src/installer/installer.cpp` | Escrito. Instalou e desinstalou nos fones Realtek sem deixar restos. Falta o caso do problema 1 |
-| Janela em WinUI 3 | `src/window` | Começada, em C++. Mostra os presets, não muda o som e não entra no instalador |
+| Janela em WinUI 3 | `src/window` | Começada, em C++. Escolhe o preset e liga ou desliga, pedindo à bandeja. Não entra no instalador |
 
 ## Problemas conhecidos
 
@@ -70,7 +70,7 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 
 **Em seguida**
 
-3. Etapa 4: decidir quem guarda o ajuste, a janela ou a bandeja, fazer o modo simples e os presets, e ouvir os 17.
+3. Etapa 4: fazer o modo simples, e ouvir os 26 presets.
 4. Etapa 5: modo avançado, importar e exportar.
 5. Etapa 6: outros computadores, placas de som e jogos.
 

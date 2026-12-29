@@ -4,18 +4,20 @@
     <DataTemplate x:Key="GroupTitle">
       <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,12,0,4" AutomationProperties.HeadingLevel="Level2"/>
     </DataTemplate>
-    <DataTemplate x:Key="PresetRow">
-      <Grid Height="48" Padding="16,0" ColumnSpacing="16" CornerRadius="4"
-            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-        <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}"
-                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-      </Grid>
+    <DataTemplate x:Key="PresetGrid">
+      <ItemsRepeater TabFocusNavigation="Once" XYFocusKeyboardNavigation="Enabled">
+        <ItemsRepeater.Layout>
+          <UniformGridLayout MinItemWidth="160" MinItemHeight="76" MinRowSpacing="8" MinColumnSpacing="8" ItemsStretch="Fill"/>
+        </ItemsRepeater.Layout>
+      </ItemsRepeater>
+    </DataTemplate>
+    <DataTemplate x:Key="PresetTile">
+      <RadioButton GroupName="Presets" Style="{ThemeResource DefaultToggleButtonStyle}" Height="76" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+        <StackPanel Spacing="6">
+          <PathIcon Width="96" Height="28" HorizontalAlignment="Center"/>
+          <TextBlock HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </RadioButton>
     </DataTemplate>
   </Grid.Resources>
   <Grid.RowDefinitions>
@@ -24,10 +26,25 @@
   </Grid.RowDefinitions>
   <TitleBar x:Name="TitleArea" Title="Afino"/>
   <ScrollViewer Grid.Row="1">
-    <StackPanel x:Name="Page" Padding="40,28" Spacing="4">
-      <TextBlock Text="Presets" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
-      <InfoBar IsOpen="True" IsClosable="False" Margin="0,12,0,0"
-               Message="Esta tela ainda só mostra os presets. Para trocar o som, use o ícone do Afino perto do relógio."/>
+    <StackPanel Padding="40,28">
+      <Grid ColumnSpacing="16">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="Presets" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
+          <TextBlock x:Name="OutputName" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <ToggleSwitch x:Name="OnSwitch" Grid.Column="1" MinWidth="0" VerticalAlignment="Center" IsEnabled="False"
+                      OnContent="Ligado" OffContent="Desligado" AutomationProperties.Name="Equalizador"/>
+      </Grid>
+      <InfoBar x:Name="Notice" IsClosable="False" Severity="Warning" Margin="0,12,0,0">
+        <InfoBar.ActionButton>
+          <Button x:Name="OpenTray" Content="Abrir o Afino"/>
+        </InfoBar.ActionButton>
+      </InfoBar>
+      <StackPanel x:Name="Presets"/>
     </StackPanel>
   </ScrollViewer>
 </Grid>

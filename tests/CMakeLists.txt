@@ -17,7 +17,8 @@ add_executable(unit_tests
   unit/preferences_test.cpp
   unit/preset_groups_test.cpp
   unit/presets_test.cpp
-  unit/settings_test.cpp)
+  unit/settings_test.cpp
+  unit/window_messages_test.cpp)
 target_link_libraries(unit_tests PRIVATE afino_application Catch2::Catch2WithMain)
 catch_discover_tests(unit_tests TEST_PREFIX "unit: " DISCOVERY_MODE PRE_TEST PROPERTIES LABELS unit)
 
@@ -27,13 +28,16 @@ target_link_libraries(integration_tests PRIVATE afino_windows Catch2::Catch2With
 catch_discover_tests(integration_tests TEST_PREFIX "integration: " DISCOVERY_MODE PRE_TEST PROPERTIES LABELS integration)
 
 # loads the real engine file inside a test program, without installing anything
-add_test(NAME "integration: motor.dll plays the 17 presets" COMMAND cli testar)
-set_tests_properties("integration: motor.dll plays the 17 presets" PROPERTIES LABELS integration)
+add_test(NAME "integration: motor.dll plays every preset" COMMAND cli testar)
+set_tests_properties("integration: motor.dll plays every preset" PROPERTIES LABELS integration)
 
-# builds the real screen without showing it; a computer without the windows app runtime skips it
+# opens the real window without showing it, against a pretend tray, so the sound of the computer never changes
 if(AFINO_BUILD_WINDOW)
-  add_test(NAME "integration: the window builds its screen" COMMAND window /verificar)
-  set_tests_properties("integration: the window builds its screen" PROPERTIES LABELS integration SKIP_RETURN_CODE 77 TIMEOUT 60)
+  add_executable(window_tests integration/window_test.cpp)
+  target_link_libraries(window_tests PRIVATE afino_windows Catch2::Catch2WithMain)
+  target_compile_definitions(window_tests PRIVATE AFINO_WINDOW="$<TARGET_FILE:window>")
+  add_dependencies(window_tests window)
+  catch_discover_tests(window_tests TEST_PREFIX "integration: " DISCOVERY_MODE PRE_TEST PROPERTIES LABELS integration TIMEOUT 60)
 endif()
 
 # compares the sound with an independent calculation in scipy

@@ -1,6 +1,6 @@
 # Presets
 
-São 17: o Plano, 8 tradicionais e 8 profissionais. [Implementado] em `src/core/presets.h`. A escolha das curvas é [Proposta]; ter presets tradicionais e profissionais é pedido de Vander.
+São 26: o Plano, 9 ajustes rápidos, 8 tradicionais e 8 profissionais. [Implementado] em `src/core/presets.h`. A escolha das curvas é [Proposta]; ter presets tradicionais e profissionais é pedido de Vander.
 
 **Ninguém ouviu os presets com música ainda.** Os números foram calculados e conferidos, e a escuta faz parte da etapa 4.
 
@@ -24,6 +24,22 @@ Cinco sinos com Q 0,7. Os ganhos vêm dos presets do Android, com licença Apach
 | Jazz | +4 | +2 | −2 | +2 | +5 | −5,1 dB |
 | Pop | −1 | +2 | +5 | +1 | −2 | −5,4 dB |
 | Rock | +5 | +3 | −1 | +3 | +5 | −5,4 dB |
+
+## Ajustes rápidos
+
+Resolvem um pedido simples, como mais grave ou voz mais clara. Vander pediu inspiração nos presets do [limusic](https://github.com/SimoHypers/limusic). Dele vieram só a ideia dos temas e a prévia no botão: a licença GPL 3.0 não permite copiar os valores para um projeto Apache 2.0, então os filtros abaixo são nossos.
+
+| Preset | Para que serve | Filtros | Pré-ganho |
+| --- | --- | --- | --- |
+| Mais graves | Reforça a batida | LS 120 Hz, +5 dB, Q 0,71 | −5,0 dB |
+| Menos graves | Tira o som abafado | LS 120 Hz, −5 dB, Q 0,71 | 0 dB |
+| Mais agudos | Mais brilho | HS 6 kHz, +5 dB, Q 0,71 | −5,0 dB |
+| Menos agudos | Menos chiado | HS 6 kHz, −5 dB, Q 0,71 | 0 dB |
+| Vocais | Voz à frente da música | LS 150 Hz, −3 dB, Q 0,71; PK 2,5 kHz, +4 dB, Q 0,7 | −4,0 dB |
+| Quente | Encorpado e macio | LS 200 Hz, +3 dB, Q 0,6; HS 4 kHz, −3 dB, Q 0,6 | −3,0 dB |
+| Alto-falantes pequenos | Notebooks e caixas pequenas | HP 90 Hz, Q 0,71; PK 180 Hz, +4 dB, Q 0,9; HS 5 kHz, +2 dB, Q 0,71 | −3,8 dB |
+| Eletrônica | Batida forte e brilho | LS 90 Hz, +6 dB, Q 0,71; PK 500 Hz, −2 dB, Q 0,8; HS 8 kHz, +4 dB, Q 0,71 | −6,0 dB |
+| Acústica | Violão, voz e piano | PK 200 Hz, +2 dB, Q 0,7; PK 2,5 kHz, +1,5 dB, Q 0,8; HS 9 kHz, +3 dB, Q 0,71 | −3,0 dB |
 
 ## Profissionais
 

@@ -222,7 +222,7 @@ int test() {
         rt->Release(); config->Release(); apo->Release();
     }
     const bool ok = worst < 0.1 && alive;
-    printf("%s: 17 presets, %d medidas, maior erro de %.3f dB (limite 0,1).\nQuando o app fecha, o som original volta: %s.\nNada foi instalado.\n", ok ? "PASSOU" : "FALHOU", runs, worst, alive ? "sim" : "não");
+    printf("%s: %zu presets, %d medidas, maior erro de %.3f dB (limite 0,1).\nQuando o app fecha, o som original volta: %s.\nNada foi instalado.\n", ok ? "PASSOU" : "FALHOU", afino::factoryPresets().size(), runs, worst, alive ? "sim" : "não");
     return ok ? 0 : 1;
 }
 
