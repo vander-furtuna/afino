@@ -33,9 +33,10 @@ ligado=1
 atalho=0
 {GUID DA SAÍDA}=Rock
 {GUID DA SAÍDA}.AJUSTE=35;0;-20;100
+{GUID DA SAÍDA}.DESLIGADA=1
 ```
 
-`atalho`: 0 é Ctrl + Alt + E, 1 é Ctrl + Alt + F9, o padrão, e 2 é nenhum. O preset vai pelo nome; nome desconhecido vira Plano. `.AJUSTE` traz graves, médios e agudos em décimos de dB e a força em porcentagem, e só aparece quando algo foi mudado. Este formato é provisório.
+`atalho`: 0 é Ctrl + Alt + E, 1 é Ctrl + Alt + F9, o padrão, e 2 é nenhum. O preset vai pelo nome; nome desconhecido vira Plano. `.AJUSTE` traz graves, médios e agudos em décimos de dB e a força em porcentagem, e só aparece quando algo foi mudado. `.DESLIGADA` só aparece nas saídas com a própria chave desligada. Este formato é provisório.
 
 ## Presets da pessoa [Implementado]
 

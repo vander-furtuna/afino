@@ -233,11 +233,12 @@ struct AudioServices {
 #endif
 
 // ---- outputs
-struct Output { wstring name, guid; bool isDefault = false; };
+struct Output { wstring name, guid; bool isDefault = false; bool connected = true; UINT form = 0; };
 
 inline const GUID kEnumeratorClass = {0xBCDE0395, 0xE52F, 0x467C, {0x8E, 0x3D, 0xC4, 0x57, 0x92, 0x91, 0x69, 0x2E}};
 inline const GUID kEnumeratorIid = {0xA95664D2, 0x9614, 0x4F35, {0xA7, 0x46, 0xDE, 0x8D, 0xB6, 0x36, 0x17, 0xE6}};
 inline const PROPERTYKEY kFriendlyName = {{0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 14};
+inline const PROPERTYKEY kFormFactor = {{0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 0};
 
 inline wstring guidOf(IMMDevice* d) {
     LPWSTR id = nullptr;
@@ -248,7 +249,8 @@ inline wstring guidOf(IMMDevice* d) {
     return p == wstring::npos ? L"" : s.substr(p);
 }
 
-inline std::vector<Output> outputs() {
+// only the connected ones, unless asked for the others too
+inline std::vector<Output> outputs(DWORD states = DEVICE_STATE_ACTIVE) {
     std::vector<Output> list;
     IMMDeviceEnumerator* e = nullptr;
     if (FAILED(CoCreateInstance(kEnumeratorClass, nullptr, CLSCTX_ALL, kEnumeratorIid, reinterpret_cast<void**>(&e)))) return list;
@@ -256,7 +258,7 @@ inline std::vector<Output> outputs() {
     IMMDevice* d = nullptr;
     if (SUCCEEDED(e->GetDefaultAudioEndpoint(eRender, eMultimedia, &d))) { def = guidOf(d); d->Release(); }
     IMMDeviceCollection* c = nullptr;
-    if (SUCCEEDED(e->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &c))) {
+    if (SUCCEEDED(e->EnumAudioEndpoints(eRender, states, &c))) {
         UINT n = 0;
         c->GetCount(&n);
         for (UINT i = 0; i < n; ++i) {
@@ -264,11 +266,15 @@ inline std::vector<Output> outputs() {
             Output o;
             o.guid = guidOf(d);
             o.isDefault = sameText(o.guid, def);
+            DWORD state = 0;
+            o.connected = SUCCEEDED(d->GetState(&state)) && state == DEVICE_STATE_ACTIVE;
             IPropertyStore* ps = nullptr;
             if (SUCCEEDED(d->OpenPropertyStore(STGM_READ, &ps))) {
                 PROPVARIANT v;
                 PropVariantInit(&v);
                 if (SUCCEEDED(ps->GetValue(kFriendlyName, &v)) && v.vt == VT_LPWSTR) o.name = v.pwszVal;
+                PropVariantClear(&v);
+                if (SUCCEEDED(ps->GetValue(kFormFactor, &v)) && v.vt == VT_UI4) o.form = v.ulVal;
                 PropVariantClear(&v);
                 ps->Release();
             }

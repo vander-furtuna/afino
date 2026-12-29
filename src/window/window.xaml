@@ -90,6 +90,9 @@
       <NavigationViewItem x:Name="EqualizerItem" Content="Equalizador" IsSelected="True">
         <NavigationViewItem.Icon><FontIcon Glyph="&#xE9E9;"/></NavigationViewItem.Icon>
       </NavigationViewItem>
+      <NavigationViewItem x:Name="DevicesItem" Content="Dispositivos">
+        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F6;"/></NavigationViewItem.Icon>
+      </NavigationViewItem>
     </NavigationView.MenuItems>
     <NavigationView.FooterMenuItems>
       <NavigationViewItem x:Name="SettingsItem" Content="Configurações">
@@ -97,7 +100,16 @@
       </NavigationViewItem>
     </NavigationView.FooterMenuItems>
     <Grid>
-      <ScrollViewer x:Name="EqualizerPage">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <InfoBar x:Name="Notice" IsClosable="False" Severity="Warning" Margin="40,20,40,0">
+        <InfoBar.ActionButton>
+          <Button x:Name="NoticeButton"/>
+        </InfoBar.ActionButton>
+      </InfoBar>
+      <ScrollViewer x:Name="EqualizerPage" Grid.Row="1">
         <StackPanel Padding="40,28">
           <Grid ColumnSpacing="16">
             <Grid.ColumnDefinitions>
@@ -112,11 +124,6 @@
             </StackPanel>
             <Button x:Name="Compare" Grid.Column="1" VerticalAlignment="Center" Content="Segure para comparar" IsEnabled="False"/>
           </Grid>
-          <InfoBar x:Name="Notice" IsClosable="False" Severity="Warning" Margin="0,12,0,0">
-            <InfoBar.ActionButton>
-              <Button x:Name="NoticeButton"/>
-            </InfoBar.ActionButton>
-          </InfoBar>
           <Border Height="200" Margin="0,20,0,8" CornerRadius="8" BorderThickness="1"
                   Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
             <Grid x:Name="CurveArea">
@@ -143,7 +150,26 @@
           <StackPanel x:Name="Presets"/>
         </StackPanel>
       </ScrollViewer>
-      <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed">
+      <ScrollViewer x:Name="DevicesPage" Grid.Row="1" Visibility="Collapsed">
+        <StackPanel Padding="40,28">
+          <Grid ColumnSpacing="16" Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="Dispositivos" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
+              <TextBlock Text="Ao conectar uma saída, o ajuste dela entra sozinho." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <Button x:Name="PickOutputs" Grid.Column="1" VerticalAlignment="Center" Content="Escolher saídas"/>
+          </Grid>
+          <TextBlock x:Name="NoDevices" Text="O Afino não está em nenhuma saída de som." TextWrapping="Wrap"/>
+          <StackPanel x:Name="Devices" Spacing="4"/>
+          <TextBlock Margin="0,16,0,0" Text="Programas que usam ASIO ou o modo exclusivo tocam sem o equalizador." TextWrapping="Wrap"
+                     Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        </StackPanel>
+      </ScrollViewer>
+      <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed">
         <StackPanel Padding="40,28" Spacing="4">
           <TextBlock Text="Configurações" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
           <StackPanel x:Name="Settings" Spacing="4"/>

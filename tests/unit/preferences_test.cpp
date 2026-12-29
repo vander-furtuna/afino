@@ -75,3 +75,45 @@ TEST_CASE("picking a sound while the equalizer is off turns it on") {
     CHECK(p.on);
     CHECK(sameMix(p.mixOf("{A}"), {60, 3, 0, 0}));
 }
+
+TEST_CASE("the switch of each output survives and only silences that one") {
+    Preferences p;
+    p.presets["{A}"] = "Rock";
+    p.switchAt("{A}", false);
+    const Preferences back = parsePreferences(formatPreferences(p));
+    CHECK_FALSE(back.plays("{A}"));
+    CHECK(back.plays("{B}"));
+    CHECK(back.on);
+    CHECK(back.presets == p.presets);
+    p.switchAt("{A}", true);
+    CHECK(p.plays("{A}"));
+    CHECK(parsePreferences("{a}.DESLIGADA=0").plays("{A}"));
+}
+
+TEST_CASE("turning the equalizer on is always heard in the output in use") {
+    Preferences p;
+    p.switchAt("{A}", false);
+    p.switchAt("{B}", false);
+    p.toggle("{A}");
+    CHECK(p.plays("{A}"));
+    CHECK_FALSE(p.plays("{B}"));
+    p.toggle("{A}");
+    CHECK_FALSE(p.on);
+    CHECK_FALSE(p.plays("{A}"));
+    p.switchAt("{A}", false);
+    p.choose("{A}", "Rock");
+    CHECK(p.plays("{A}"));
+}
+
+TEST_CASE("a preset for another output does not turn everything on") {
+    Preferences p;
+    p.on = false;
+    p.mixes["{A}"] = {60, 3, 2, 1};
+    p.switchAt("{A}", false);
+    p.chooseAt("{A}", "Rock");
+    CHECK_FALSE(p.on);
+    CHECK(p.presets.at("{A}") == "Rock");
+    CHECK(sameMix(p.mixOf("{A}"), {60, 0, 0, 0}));
+    p.on = true;
+    CHECK(p.plays("{A}"));
+}

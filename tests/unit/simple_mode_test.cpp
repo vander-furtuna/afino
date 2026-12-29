@@ -22,6 +22,8 @@ TEST_CASE("the curve on the screen is what plays") {
     CHECK(soundPhrase(s, heardNow(s)) == "Ouvindo sem efeito");
     s.on = false;
     CHECK(heardNow(s).count == 0);
+    CHECK(soundPhrase(s, heardNow(s)) == "Som original, só nesta saída");
+    s.everywhere = false;
     CHECK(soundPhrase(s, heardNow(s)) == "Som original");
 }
 

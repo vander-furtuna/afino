@@ -25,6 +25,7 @@ O painel tem 340 px de largura: estado e saída em cima, chave, curva de 88 px, 
 | Estado | Título | Botão do meio |
 | --- | --- | --- |
 | Ligado ou desligado | "Ligado" ou "Desligado" | "Opções", que abre o menu |
+| Desligado só na saída em uso | "Desligado nesta saída" | |
 | Saída sem o motor | "Fora desta saída de som" | "Adicionar" |
 | Driver tirou o motor | "Uma saída precisa de reparo" | "Reparar" |
 | Nenhuma saída | "Nenhuma saída de som" | "Adicionar" |

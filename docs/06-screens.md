@@ -30,7 +30,7 @@ De cima para baixo: nome da saída em uso, troca entre Simples e Avançado, "Seg
 
 A lista desta tela tem 16 presets. O Cinema (curva X) ficou de fora do modo simples no desenho. [Em aberto]
 
-**O que mudou no código, em 29/12/2026:** a pedido de Vander, a lista de presets virou uma grade de botões com a prévia da curva, na janela e no painel da bandeja. Por isso a página rola, e os 26 presets aparecem, inclusive o Cinema. O menu lateral já existe, com Equalizador e Configurações. Faltam Presets, Dispositivos e a troca entre Simples e Avançado.
+**O que mudou no código, em 29/12/2026:** a pedido de Vander, a lista de presets virou uma grade de botões com a prévia da curva, na janela e no painel da bandeja. Por isso a página rola, e os 26 presets aparecem, inclusive o Cinema. O menu lateral já existe, com Equalizador, Dispositivos e Configurações. Faltam Presets e a troca entre Simples e Avançado.
 
 ## 2. Modo avançado
 
@@ -65,6 +65,14 @@ Cada linha tem 48 px, com uma miniatura da curva de 72 × 28, o nome e a origem.
 
 No rodapé: "Programas que usam ASIO ou o modo exclusivo tocam sem o equalizador."
 
+**O que difere no código:**
+
+- "Escolher saídas" fica no topo da tela e abre o programa de manutenção, que põe e tira o motor.
+- O aviso no topo é o mesmo em todas as telas.
+- A saída em uso vem primeiro, e as desconectadas, por último. Só aparecem as que têm o motor.
+- Escolher um preset liga a chave daquela saída, mas não a chave geral, porque a saída pode não estar tocando.
+- A chave do menu fala da saída em uso. Se só ela estiver desligada, o menu mostra "Só nesta saída", e ligar no menu, no painel ou no atalho liga as duas chaves.
+
 ## 5. Configurações
 
 ![Configurações, claro](images/settings-light.png)
@@ -89,7 +97,6 @@ O desenho mostra "Iniciar com o Windows" ligado só como exemplo.
 | Botão que grava outro atalho | Lista com as três opções da bandeja | Mais simples por enquanto |
 | "Ao fechar a janela" | Não existe | Só haveria uma opção: o equalizador sempre segue pela bandeja |
 | "Proteção contra distorção" | Não existe | Falta decidir o aviso de quando o som pode distorcer. É a pergunta 19 de [13-open-questions.md](13-open-questions.md) |
-| | "Saídas de som", com "Escolher" | Abre o programa de manutenção, até existir a tela de dispositivos |
 | | "Sobre", com versão, licença e créditos | Os créditos precisam aparecer no app |
 
 Reparar, escolher saídas e desinstalar são do programa de manutenção, que pede a permissão de administrador e fecha a janela quando precisa.

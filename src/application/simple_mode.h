@@ -40,6 +40,7 @@ inline Settings heardNow(const TrayStatus& s, const std::vector<Preset>& all = f
 }
 
 inline std::string soundPhrase(const TrayStatus& s, const Settings& heard) {
+    if (s.ready && !s.on && s.everywhere) return "Som original, só nesta saída";
     if (!s.on || !s.ready) return "Som original";
     if (s.comparing) return "Ouvindo sem efeito";
     if (std::lround(heard.preDb * 10) == 0) return "Sem mudança no volume";

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -39,15 +40,38 @@ struct Preferences {
     Shortcut shortcut = Shortcut::CtrlAltF9;  // windows reads AltGr as Ctrl + Alt, and AltGr + E types a sign on brazilian keyboards
     std::map<std::string, std::string> presets;  // output, in upper case -> preset
     std::map<std::string, Mix> mixes;            // the same, for tone and strength
+    std::set<std::string> silent;                // outputs with their own switch off
 
     Mix mixOf(const std::string& output) const {
         const auto it = mixes.find(output);
         return it == mixes.end() ? Mix{} : it->second;
     }
-    // whoever picks a sound wants to hear it, so both of these turn the equalizer on
-    // a new preset starts with a neutral tone, and the strength stays as the person likes it
-    void choose(const std::string& output, const std::string& preset) {
+    bool plays(const std::string& output) const { return on && !silent.count(output); }
+    void turnOn(const std::string& output) {
         on = true;
+        silent.erase(output);
+    }
+    // the main switch speaks about the output in use, so turning it on always brings the sound back
+    void toggle(const std::string& output) {
+        if (plays(output)) on = false;
+        else turnOn(output);
+    }
+    void switchAt(const std::string& output, bool now) {
+        if (now) silent.erase(output);
+        else silent.insert(output);
+    }
+    // whoever picks a sound wants to hear it, so both of these turn the equalizer on
+    void choose(const std::string& output, const std::string& preset) {
+        turnOn(output);
+        pick(output, preset);
+    }
+    // for an output that may be away: the main switch stays as it is
+    void chooseAt(const std::string& output, const std::string& preset) {
+        silent.erase(output);
+        pick(output, preset);
+    }
+    // a new preset starts with a neutral tone, and the strength stays as the person likes it
+    void pick(const std::string& output, const std::string& preset) {
         if (std::exchange(presets[output], preset) == preset) return;
         const auto it = mixes.find(output);
         if (it != mixes.end()) it->second = Mix{it->second.strength};
@@ -68,12 +92,12 @@ struct Preferences {
         }
     }
     void adjust(const std::string& output, const Mix& mix) {
-        on = true;
+        turnOn(output);
         mixes[output] = mix;
     }
 };
 
-inline constexpr char kMixSuffix[] = ".AJUSTE";
+inline constexpr char kMixSuffix[] = ".AJUSTE", kSilentSuffix[] = ".DESLIGADA";
 
 // a line that makes no sense is left out and the rest still counts
 inline Preferences parsePreferences(const std::string& text) {
@@ -96,6 +120,8 @@ inline Preferences parsePreferences(const std::string& text) {
             const size_t close = name.find('}');
             if (close != std::string::npos && name.substr(close + 1) == kMixSuffix) {
                 if (const auto mix = parseMix(value)) p.mixes[name.substr(0, close + 1)] = *mix;
+            } else if (close != std::string::npos && name.substr(close + 1) == kSilentSuffix) {
+                if (value == "1") p.silent.insert(name.substr(0, close + 1));
             } else p.presets[name] = value;
         }
     }
@@ -106,6 +132,7 @@ inline std::string formatPreferences(const Preferences& p) {
     std::string text = std::string("ligado=") + (p.on ? "1" : "0") + "\natalho=" + std::to_string(static_cast<int>(p.shortcut)) + "\n";
     for (const auto& [output, preset] : p.presets) text += output + "=" + preset + "\n";
     for (const auto& [output, mix] : p.mixes) if (!sameMix(mix, {})) text += output + kMixSuffix + "=" + formatMix(mix) + "\n";
+    for (const auto& output : p.silent) text += output + kSilentSuffix + "=1\n";
     return text;
 }
 

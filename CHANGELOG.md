@@ -13,7 +13,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 - Presets da pessoa: salvar o ajuste atual, renomear e apagar pela janela. Eles aparecem também na bandeja.
 - Prévia da curva no botão de cada preset, na janela e no painel da bandeja.
 - A janela vai no instalador, com as partes do Windows App SDK que usa, e abre pelo botão "Abrir" do painel ou pelo menu da bandeja.
-- Menu lateral na janela, com a chave geral e a tela de configurações: início com o Windows, atalho, saídas de som, reparo, desinstalação e créditos.
+- Menu lateral na janela, com a chave geral e a tela de configurações: início com o Windows, atalho, reparo, desinstalação e créditos.
+- Tela de dispositivos: um preset e uma chave para cada saída de som, inclusive as desconectadas.
 - O aviso da janela resolve o problema com um botão: abrir o Afino, reparar ou adicionar a saída.
 - Compilação com CMake, testes automáticos e guias de colaboração.
 
@@ -28,6 +29,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 - O instalador silencioso terminava com sucesso mesmo quando uma saída recusava o motor.
 - Uma instalação interrompida entre duas gravações no registro deixava um valor na saída de som.
 - A janela aberta por um Terminal de administrador não mostrava a saída de som.
+- Com o computador muito ocupado, a janela podia ficar até um minuto mostrando um estado antigo.
 - O motor parava de aceitar presets depois de fechar e abrir a bandeja com a música tocando.
 - Espaço ou Enter logo depois de abrir o painel da bandeja desligava o equalizador, porque a chave já vinha selecionada.
 - O motor não entrava em saídas cujo driver aponta para efeitos que o Windows não encontra, como um fone Bluetooth JBL. O instalador agora anota o motor fora da lista desses efeitos, sem mexer nela.

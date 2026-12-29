@@ -10,6 +10,7 @@ include(${catch2_SOURCE_DIR}/extras/Catch.cmake)
 add_executable(unit_tests
   unit/audio_protection_test.cpp
   unit/boundaries_test.cpp
+  unit/devices_test.cpp
   unit/engine_outputs_test.cpp
   unit/engine_test.cpp
   unit/install_result_test.cpp
