@@ -1,4 +1,5 @@
 #include "../../src/application/window_messages.h"
+#include "../../src/core/library.h"
 #include "../../src/windows/window_link.h"
 #include <catch2/catch_test_macros.hpp>
 
@@ -13,6 +14,7 @@ struct Pretend {
     afino::TrayStatus status{true, true, false, "Fones de teste", "Rock"};
     std::vector<afino::WindowRequest> asked;
     HWND window = nullptr;
+    afino::Library library;
     bool speaks = true;
 } g_tray;
 
@@ -25,10 +27,16 @@ LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
         g_tray.asked.push_back(*request);
         if (request->kind == afino::WindowRequest::Kind::Choose) g_tray.status.preset = request->preset;
         if (request->kind == afino::WindowRequest::Kind::Change) g_tray.status.mix = request->mix;
+        if (request->kind == afino::WindowRequest::Kind::Save) {
+            for (const auto& p : afino::factoryPresets())
+                if (p.name == g_tray.status.preset) g_tray.library.save(request->preset, afino::frozen(p.bands, g_tray.status.mix));
+            g_tray.status.preset = request->preset;
+            g_tray.status.mix = {};
+        }
         PostMessageW(w, kTell, 0, 0);
         return TRUE;
     }
-    if (m == kTell) return sendText(g_tray.window, w, kStatusText, afino::formatStatus(g_tray.status)) == Sent::Accepted;
+    if (m == kTell) return sendText(g_tray.window, w, kLibraryText, afino::formatLibrary(g_tray.library)) == Sent::Accepted && sendText(g_tray.window, w, kStatusText, afino::formatStatus(g_tray.status)) == Sent::Accepted;
     return DefWindowProcW(w, m, a, b);
 }
 
@@ -64,12 +72,14 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     const DWORD code = runWindow();
     if (code == kNoRuntime) SKIP("this computer has no Windows App Runtime");
     CHECK(code == 0);
-    REQUIRE(g_tray.asked.size() == 3);
+    REQUIRE(g_tray.asked.size() == 4);
     CHECK(g_tray.asked[0].kind == afino::WindowRequest::Kind::Hello);
     CHECK(g_tray.asked[1].kind == afino::WindowRequest::Kind::Choose);
     CHECK(g_tray.asked[1].preset == "Voz clara");
     CHECK(g_tray.asked[2].kind == afino::WindowRequest::Kind::Change);
     CHECK(afino::sameMix(g_tray.asked[2].mix, {100, 3, 0, 0}));
+    CHECK(g_tray.asked[3].kind == afino::WindowRequest::Kind::Save);
+    CHECK(g_tray.asked[3].preset == "Teste & cia");
 }
 
 TEST_CASE("a tray of an older version does not confuse the window") {

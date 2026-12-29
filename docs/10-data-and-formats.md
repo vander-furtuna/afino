@@ -1,6 +1,6 @@
 # Dados e formatos
 
-## Preset em JSON [Proposta, ainda sem código]
+## Preset em JSON [Proposta, para exportar]
 
 Um arquivo legível por preset, fácil de copiar e compartilhar:
 
@@ -35,7 +35,22 @@ atalho=0
 {GUID DA SAÍDA}.AJUSTE=35;0;-20;100
 ```
 
-`atalho`: 0 é Ctrl + Alt + E, 1 é Ctrl + Alt + F9, o padrão, e 2 é nenhum. O preset vai pelo nome; nome desconhecido vira Plano. `.AJUSTE` traz graves, médios e agudos em décimos de dB e a força em porcentagem, e só aparece quando algo foi mudado. Este formato é provisório: ele não guarda presets da pessoa.
+`atalho`: 0 é Ctrl + Alt + E, 1 é Ctrl + Alt + F9, o padrão, e 2 é nenhum. O preset vai pelo nome; nome desconhecido vira Plano. `.AJUSTE` traz graves, médios e agudos em décimos de dB e a força em porcentagem, e só aparece quando algo foi mudado. Este formato é provisório.
+
+## Presets da pessoa [Implementado]
+
+`%APPDATA%\Afino\meus-presets.txt`, em UTF-8, gravado só pela bandeja. Cada preset começa com o nome entre colchetes, e os filtros usam o mesmo texto do Equalizer APO e do AutoEq:
+
+```text
+[Fone da sala]
+Filter 1: ON PK Fc 60 Hz Gain 2.5 dB Q 0.7
+Filter 2: ON LSC Fc 120 Hz Gain 4 dB Q 0.71
+```
+
+- Até 50 presets, com nomes de até 40 letras e 20 filtros cada um. Maiúsculas não diferenciam nomes.
+- O pré-ganho não é gravado, porque é sempre calculado.
+- Um preset sem sentido é deixado de fora, e os outros continuam valendo. Se o arquivo existir e não puder ser lido, a bandeja não grava por cima.
+- O texto foi escolhido no lugar do JSON proposto acima porque o programa já o lê, e dá para copiar os filtros para outros equalizadores.
 
 ## Importar texto [Implementado na linha de comando]
 

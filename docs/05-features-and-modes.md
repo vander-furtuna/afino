@@ -19,7 +19,7 @@ Trocar de modo não muda o som nem perde ajuste.
 | Proteção | Pré-ganho automático, manual e limitador de picos | Volume percebido igualado | Automático e limitador no motor. Falta o manual na tela |
 | Dispositivos | Um ajuste por saída, aplicado ao conectar | Microfone, regras por programa | Preset por saída na bandeja, em andamento |
 | Comparação | Segurar para ouvir sem efeito | Comparar dois presets, A e B | Na bandeja, em andamento |
-| Presets | Criar, duplicar, renomear, importar e exportar | Busca de correção por modelo de fone | Só a importação de texto existe, na linha de comando |
+| Presets | Criar, duplicar, renomear, importar e exportar | Busca de correção por modelo de fone | Salvar, renomear e apagar na janela. Importação de texto só na linha de comando |
 | Acesso | Teclado, leitor de tela, contraste alto, português | Inglês e outros idiomas | Na bandeja: teclado e contraste. O painel ainda não fala com leitor de tela |
 
 ## Comportamentos modelados
@@ -31,7 +31,9 @@ Trocar de modo não muda o som nem perde ajuste.
 - A curva responde na hora. A escala vertical vai de −14 a +14 dB, sem números.
 - Escolher um preset ou mover um controle liga o equalizador, na janela e na bandeja. Quem escolhe um som quer ouvi-lo.
 - A frase sob a curva muda com o estado: "Volume reduzido em 6,0 dB para não distorcer", "Ouvindo sem efeito" enquanto compara e "Som original" quando desligado.
-- "Salvar como preset" cria um preset da pessoa com o ajuste atual.
+- "Salvar como preset" cria um preset da pessoa com a curva atual, já com o tom e a força. Depois de salvar, o tom volta a zero e a força a 100%, e o som não muda.
+- Salvar com o nome de um preset seu troca o ajuste dele. Os nomes dos presets do Afino não podem ser usados.
+- "Renomear" e "Apagar" aparecem quando o preset em uso é da pessoa. Ao apagar, as saídas que o usavam passam para o Plano.
 
 **Modo avançado**
 

@@ -60,8 +60,10 @@ struct Person {
         const wstring folder = userFolder(token);
         bool ok = !folder.empty();
         if (ok) {
-            DeleteFileW((folder + kPreferencesFile + L".novo").c_str());
-            ok = DeleteFileW((folder + kPreferencesFile).c_str()) || notThere(GetLastError());
+            for (const wchar_t* file : {kPreferencesFile, kLibraryFile}) {
+                DeleteFileW((folder + file + L".novo").c_str());
+                ok = (DeleteFileW((folder + file).c_str()) || notThere(GetLastError())) && ok;
+            }
             RemoveDirectoryW(folder.c_str());
         }
         RevertToSelf();
@@ -277,7 +279,7 @@ Result uninstall(bool forgetPerson) {
     // while something is left, windows keeps listing the app, so it can be tried again
     r.ok = cleanUp() && removeFromWindows();
     if (!services.start()) place.say("O serviço de som não voltou sozinho. Reinicie o computador.");
-    if (r.ok && forgetPerson && !Person().forgetPreferences()) place.say("Suas preferências ficaram na pasta AppData\\Roaming\\Afino.");
+    if (r.ok && forgetPerson && !Person().forgetPreferences()) place.say("Suas preferências e seus presets ficaram na pasta AppData\\Roaming\\Afino.");
     if (r.ok) eraseSelf();
     return r;
 }
@@ -479,7 +481,7 @@ int askUninstall() {
         c.pButtons = buttons;
         c.cButtons = 1;
         c.nDefaultButton = IDOK;
-        c.pszVerificationText = L"Apagar também minhas preferências";
+        c.pszVerificationText = L"Apagar também minhas preferências e meus presets";
         int button = 0;
         if (FAILED(TaskDialogIndirect(&c, &button, nullptr, &forgetPerson)) || button != IDOK) return 2;
     }
