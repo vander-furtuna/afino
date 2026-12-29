@@ -54,6 +54,7 @@ LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
             g_tray.status.mix = {};
         }
         if (request->kind == afino::WindowRequest::Kind::Duplicate) g_tray.library.duplicate(request->preset, request->newName);
+        if (request->kind == afino::WindowRequest::Kind::Import) g_tray.library.add(request->preset, afino::playing(*request->draft));
         if (request->kind == afino::WindowRequest::Kind::StartUp) g_tray.status.startUp = request->on;
         if (request->kind == afino::WindowRequest::Kind::Keys) g_tray.status.shortcut = request->shortcut;
         for (auto& d : g_tray.devices) {
@@ -108,7 +109,7 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     g_tray = {};
     const DWORD code = runWindow();
     CHECK(code == 0);
-    REQUIRE(g_tray.asked.size() == 17);
+    REQUIRE(g_tray.asked.size() == 18);
     CHECK(g_tray.asked[0].kind == afino::WindowRequest::Kind::Hello);
     CHECK(g_tray.asked[1].kind == afino::WindowRequest::Kind::Choose);
     CHECK(g_tray.asked[1].preset == "Voz clara");
@@ -132,23 +133,26 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     // a copy, which does not change what plays, and then a new preset, which starts from the flat one
     CHECK(g_tray.asked[9].kind == afino::WindowRequest::Kind::Duplicate);
     CHECK(g_tray.library.find("Jazz (cópia)"));
-    CHECK(g_tray.asked[10].kind == afino::WindowRequest::Kind::Choose);
-    CHECK(g_tray.asked[10].preset == "Plano");
-    CHECK(g_tray.asked[11].preset == "Jazz");
+    CHECK(g_tray.asked[10].kind == afino::WindowRequest::Kind::Import);
+    REQUIRE(g_tray.library.find("Importado"));
+    CHECK(g_tray.library.find("Importado")->bands[0].gainDb == -2.5f);
+    CHECK(g_tray.asked[11].kind == afino::WindowRequest::Kind::Choose);
+    CHECK(g_tray.asked[11].preset == "Plano");
+    CHECK(g_tray.asked[12].preset == "Jazz");
     // the ten bands: one of them moves, and undoing it brings the preset back as it was
-    CHECK(g_tray.asked[12].kind == afino::WindowRequest::Kind::Edit);
-    REQUIRE(g_tray.asked[12].draft);
-    REQUIRE(g_tray.asked[12].draft->size() == 10);
-    CHECK((*g_tray.asked[12].draft)[5].band.gainDb == 3);
     CHECK(g_tray.asked[13].kind == afino::WindowRequest::Kind::Edit);
-    CHECK_FALSE(g_tray.asked[13].draft);
+    REQUIRE(g_tray.asked[13].draft);
+    REQUIRE(g_tray.asked[13].draft->size() == 10);
+    CHECK((*g_tray.asked[13].draft)[5].band.gainDb == 3);
+    CHECK(g_tray.asked[14].kind == afino::WindowRequest::Kind::Edit);
+    CHECK_FALSE(g_tray.asked[14].draft);
     // the advanced mode: a new filter, a typed gain and its undo
-    for (const int i : {14, 15, 16}) {
+    for (const int i : {15, 16, 17}) {
         CHECK(g_tray.asked[i].kind == afino::WindowRequest::Kind::Edit);
         CHECK(g_tray.asked[i].preset == "Jazz");
         REQUIRE(g_tray.asked[i].draft);
         REQUIRE(g_tray.asked[i].draft->size() == 6);
-        CHECK(g_tray.asked[i].draft->back().band.gainDb == (i == 15 ? -2.5f : 0));
+        CHECK(g_tray.asked[i].draft->back().band.gainDb == (i == 16 ? -2.5f : 0));
     }
     // everything comes from its own folder, so it opens on a computer without the windows app runtime
     CHECK(g_tray.ownFiles > 10);

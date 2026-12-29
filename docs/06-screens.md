@@ -86,7 +86,7 @@ Cada linha tem 48 px, com uma miniatura da curva de 72 × 28, o nome e a origem.
 - O preset em uso mostra "Em uso" no lugar da origem.
 - O painel acompanha a rolagem. Numa janela estreita, ele vai para cima da lista.
 - "Renomear" e "Apagar" aparecem nos presets da pessoa, mesmo que não estejam em uso.
-- "Importar" e "Exportar" são o próximo passo. "Duplicar" ocupa a linha inteira até lá.
+- "Importar" e "Exportar" abrem a janela de arquivos do próprio Windows.
 - "Novo preset" não usa a cor de destaque, que fica só no botão "Usar".
 
 ## 4. Dispositivos

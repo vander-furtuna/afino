@@ -64,7 +64,7 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 
 ## Próximos passos
 
-1. Etapa 5: importar e exportar presets, pré-ganho manual e medidores.
+1. Etapa 5: pré-ganho manual e medidores.
 2. Etapa 6: outros computadores, placas de som e jogos.
 
 ## Convenções
