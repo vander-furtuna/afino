@@ -53,7 +53,7 @@ target_link_options(cli PRIVATE /ENTRY:wmainCRTStartup)
 set_target_properties(cli PROPERTIES OUTPUT_NAME afino-teste)
 
 add_executable(tray WIN32 src/tray/tray.cpp src/tray/tray.rc)
-target_link_libraries(tray PRIVATE afino_windows gdi32 gdiplus dwmapi wtsapi32)
+target_link_libraries(tray PRIVATE afino_windows gdi32 gdiplus dwmapi wtsapi32 comctl32 uxtheme)
 target_link_options(tray PRIVATE /MANIFEST:NO)
 set_target_properties(tray PROPERTIES OUTPUT_NAME afino)
 

@@ -20,7 +20,7 @@ O início usa a chave `Run` do usuário, sem administrador e sem tarefa agendada
 | --- | --- |
 | ![Desenho](images/tray-light.png) | ![Painel no Wine](images/tray-panel-on-wine.png) |
 
-O painel tem 340 px de largura: estado e saída em cima, chave, curva de 88 px, grade de presets com três botões por linha e a prévia da curva, nos mesmos grupos da janela, inclusive "Meus presets", e rodapé com três botões: "Segure para comparar", o que muda com o estado e "Abrir", que abre a janela.
+O painel tem 340 px de largura: estado e saída em cima, chave, curva de 88 px, grade de presets com três botões por linha e a prévia da curva, nos mesmos grupos da janela, inclusive "Meus presets", e rodapé com três botões: "Segure para comparar", o que muda com o estado e um ícone de quadrado com seta, que abre a janela e mostra "Abrir janela" ao parar o mouse nele.
 
 | Estado | Título | Botão do meio |
 | --- | --- | --- |
