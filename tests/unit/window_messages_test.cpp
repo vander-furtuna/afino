@@ -89,10 +89,17 @@ TEST_CASE("requests about the presets of the person cross between the programs")
     CHECK(copy->kind == Ask::Duplicate);
     CHECK(copy->preset == "Rock");
     CHECK(copy->newName == "Rock (cópia)");
+    WindowRequest file{Ask::Import, "Fone"};
+    file.draft = Draft{{{Kind::Notch, 50, 0, 10}}, {{Kind::Bell, 3200, -2.5f, 2}}};
+    const auto brought = parseRequest(formatRequest(file));
+    REQUIRE(brought);
+    CHECK(brought->kind == Ask::Import);
+    CHECK(brought->preset == "Fone");
+    CHECK(sameDraft(brought->draft, file.draft));
     const auto remove = parseRequest(formatRequest({Ask::Remove, "Meu"}));
     REQUIRE(remove);
     CHECK(remove->kind == Ask::Remove);
-    for (const char* text : {"save=", "remove=", "rename=", "rename=a", "rename=a\t", "rename=\tb", "duplicate=a", "duplicate=\tb"}) CHECK_FALSE(parseRequest(text));
+    for (const char* text : {"save=", "remove=", "rename=", "rename=a", "rename=a\t", "rename=\tb", "duplicate=a", "import=a", "import=a\t", "import=a\tlixo", "duplicate=\tb"}) CHECK_FALSE(parseRequest(text));
     TrayStatus s{true, true, false, "Fones", "Rock"};
     CHECK(windowNotice(TrayLink::Connected, s).empty());
     s.unsaved = true;

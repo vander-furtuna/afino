@@ -21,7 +21,7 @@ inline PresetDetails presetDetails(const Preset& p) {
     };
     switch (p.kind) {
         case PresetKind::Flat: return {"Sem ajuste", "O som original, sem nenhum filtro."};
-        case PresetKind::Own: return {"Seu", "Um preset que você salvou."};
+        case PresetKind::Own: return {"Seu", "Um preset que você criou ou importou."};
         case PresetKind::Traditional: return {"Projeto Android", "Um dos presets tradicionais de equalizador. Os ganhos vêm do Android Open Source Project, e a largura dos filtros é nossa."};
         default: break;
     }

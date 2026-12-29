@@ -109,6 +109,20 @@ struct Library {
             if (problem(start + end) != NameProblem::Taken) return start + end;
         }
     }
+    // what a file suggests, or the closest name that is free
+    std::string freeName(const std::string& wanted) const {
+        std::string name = cleanName(wanted);
+        if (name.empty()) name = "Preset importado";
+        while (problem(name) == NameProblem::TooLong) {
+            while ((name.back() & 0xC0) == 0x80) name.pop_back();
+            name.pop_back();
+        }
+        name = cleanName(name);
+        const NameProblem p = problem(name);
+        return p == NameProblem::Taken || p == NameProblem::Factory ? copyName(name) : name;
+    }
+    // from a file; it never takes the place of another preset either
+    bool add(const std::string& wanted, const std::vector<Band>& bands) { return problem(wanted) == NameProblem::None && save(wanted, bands); }
     bool rename(const std::string& now, const std::string& wanted) {
         if (!find(now) || problem(wanted, now) != NameProblem::None) return false;
         for (auto& one : own) if (sameName(one.name, now)) one.name = cleanName(wanted);

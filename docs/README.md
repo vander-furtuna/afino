@@ -50,5 +50,5 @@ Pastas de apoio:
 | 2. Motor completo | Pronto e na `main`. Ouvido no Windows, com troca de presets |
 | 3. Bandeja e instalador | Pronto. Instalou, funcionou e saiu sem restos no PC de Vander |
 | 4. Janela, modo simples e presets | Pronto. Vander ouviu todos os presets |
-| 5. Modo avançado | **Em andamento.** A edição dos filtros e as 10 faixas funcionam. Faltam importar, exportar, pré-ganho manual e medidores |
+| 5. Modo avançado | **Em andamento.** A edição dos filtros e as 10 faixas funcionam. Importar e exportar também. Faltam pré-ganho manual e medidores |
 | 6. Versão de teste em outros computadores | Não começou |

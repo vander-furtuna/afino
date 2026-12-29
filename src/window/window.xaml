@@ -144,6 +144,11 @@
         </StackPanel>
       </ContentDialog>
     </DataTemplate>
+    <DataTemplate x:Key="TellDialog">
+      <ContentDialog Style="{ThemeResource DefaultContentDialogStyle}" CloseButtonText="Fechar" DefaultButton="Close">
+        <TextBlock TextWrapping="Wrap"/>
+      </ContentDialog>
+    </DataTemplate>
     <DataTemplate x:Key="RemoveDialog">
       <ContentDialog Style="{ThemeResource DefaultContentDialogStyle}" PrimaryButtonText="Apagar" PrimaryButtonStyle="{StaticResource DestructiveConfirm}" CloseButtonText="Cancelar" DefaultButton="Close">
         <TextBlock TextWrapping="Wrap"/>
@@ -486,12 +491,20 @@
           <StackPanel Grid.ColumnSpan="2" Spacing="8">
             <Grid>
               <TextBlock Text="Presets" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
-              <Button x:Name="NewPreset" HorizontalAlignment="Right" AutomationProperties.Name="Novo preset">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <FontIcon Glyph="&#xE710;" FontSize="14"/>
-                  <TextBlock Text="Novo preset"/>
-                </StackPanel>
-              </Button>
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <Button x:Name="ImportPreset" AutomationProperties.Name="Importar">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE896;" FontSize="14"/>
+                    <TextBlock Text="Importar"/>
+                  </StackPanel>
+                </Button>
+                <Button x:Name="NewPreset" AutomationProperties.Name="Novo preset">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE710;" FontSize="14"/>
+                    <TextBlock Text="Novo preset"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
             </Grid>
             <SelectorBar x:Name="Filter" Margin="-12,0,0,0">
               <SelectorBarItem Text="Todos" IsSelected="True"/>
@@ -517,12 +530,24 @@
             <Button x:Name="UsePicked" Margin="0,8,0,0" HorizontalAlignment="Stretch" Style="{ThemeResource AccentButtonStyle}">
               <TextBlock x:Name="UsePickedText" TextTrimming="CharacterEllipsis"/>
             </Button>
-            <Button x:Name="DuplicatePicked" HorizontalAlignment="Stretch" AutomationProperties.Name="Duplicar">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon Glyph="&#xE8C8;" FontSize="14"/>
-                <TextBlock Text="Duplicar"/>
-              </StackPanel>
-            </Button>
+            <Grid x:Name="CopyTools" ColumnSpacing="8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Button x:Name="DuplicatePicked" HorizontalAlignment="Stretch" AutomationProperties.Name="Duplicar">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <FontIcon Glyph="&#xE8C8;" FontSize="14"/>
+                  <TextBlock Text="Duplicar"/>
+                </StackPanel>
+              </Button>
+              <Button x:Name="ExportPicked" Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.Name="Exportar">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <FontIcon Glyph="&#xE898;" FontSize="14"/>
+                  <TextBlock Text="Exportar"/>
+                </StackPanel>
+              </Button>
+            </Grid>
             <Grid x:Name="OwnTools" ColumnSpacing="8">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>

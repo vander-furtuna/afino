@@ -310,6 +310,11 @@ void duplicatePreset(const std::string& from, const std::string& wanted) {
     if (!fresh.duplicate(from, wanted) || !keep(fresh)) return;
     changed();
 }
+void importPreset(const std::string& name, const afino::Draft& bands) {
+    afino::Library fresh = g_library.value_or(afino::Library{});
+    if (!fresh.add(name, afino::playing(bands)) || !keep(fresh)) return;
+    changed();
+}
 void removePreset(const std::string& name) {
     afino::Library fresh = g_library.value_or(afino::Library{});
     if (!fresh.remove(name) || !keep(fresh)) return;
@@ -337,6 +342,7 @@ bool answer(HWND from, LPARAM message) {
     if (request->kind == afino::WindowRequest::Kind::Save && g_ready) savePreset(request->preset);
     if (request->kind == afino::WindowRequest::Kind::Rename) renamePreset(request->preset, request->newName);
     if (request->kind == afino::WindowRequest::Kind::Duplicate) duplicatePreset(request->preset, request->newName);
+    if (request->kind == afino::WindowRequest::Kind::Import) importPreset(request->preset, *request->draft);
     if (request->kind == afino::WindowRequest::Kind::Remove) removePreset(request->preset);
     if (request->kind == afino::WindowRequest::Kind::StartUp && request->on != startsWithWindows()) startWithWindows(request->on);
     if (request->kind == afino::WindowRequest::Kind::Keys) pickShortcut(request->shortcut);
