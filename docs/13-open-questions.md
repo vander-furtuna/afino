@@ -16,11 +16,11 @@ As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho,
 
 **9. Quem guarda o ajuste?** [Decidido] A bandeja. A janela pede as mudanças a ela e a abre se estiver fechada. Veja a decisão [0007](adr/0007-tray-owns-the-settings.md).
 
-**10. O preset Cinema (curva X) aparece no modo simples?** No desenho, não. Ele serve para conferir mixagem, e não para ouvir melhor.
+**10. O preset Cinema (curva X) aparece no modo simples?** Hoje aparece, na grade com todos os presets. O desenho original o deixava de fora.
 
 **11. A força do preset deve alcançar filtros sem ganho?** Hoje, em 0%, o passa-altas do Voz clara continua. As opções são deixar, desligar o filtro em 0% ou mover a frequência aos poucos.
 
-**12. O que a força e o tom guardam?** Falta definir se, ao trocar de preset, o tom volta a zero sempre, como no desenho, ou se cada saída lembra o tom de cada preset.
+**12. O que a força e o tom guardam?** Cada saída guarda os seus. Ao trocar de preset, o tom volta a zero, como no desenho. Continua em aberto se cada saída deveria lembrar o tom de cada preset.
 
 **13. Primeira abertura.** Não foi desenhada. Falta decidir se há uma tela de boas-vindas, se ela pergunta o tipo de fone e se oferece iniciar com o Windows.
 

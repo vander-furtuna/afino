@@ -98,3 +98,53 @@ TEST_CASE("comparing with the equalizer off leaves the sound untouched") {
     engine->process(in.data(), out.data(), 4800);
     CHECK(in == out);
 }
+
+namespace {
+// after some time playing, the engine must sound like one that started with the last settings it received
+double distanceFrom(Engine& engine, const Settings& last) {
+    const auto expected = std::make_unique<Engine>();
+    expected->prepare(48000, 2, last);
+    const auto in = tone(480, 0.1f);
+    std::vector<float> a(in.size()), b(in.size());
+    for (int i = 0; i < 100; ++i) {
+        engine.process(in.data(), a.data(), 480);
+        expected->process(in.data(), b.data(), 480);
+    }
+    double worst = 0;
+    for (size_t i = 0; i < a.size(); ++i) worst = std::fmax(worst, std::fabs(a[i] - b[i]));
+    return worst;
+}
+}  // namespace
+
+TEST_CASE("turning off with another curve does not leave the engine deaf") {
+    // what the tray sends when it closes, and then when it opens again
+    const Settings preset = build(factoryPresets()[16].bands, {});
+    Settings goodbye;
+    goodbye.on = 0;
+    const auto engine = std::make_unique<Engine>();
+    engine->prepare(48000, 2, preset);
+    engine->change(goodbye);
+    CHECK(distanceFrom(*engine, goodbye) == 0);
+    CHECK_FALSE(engine->changing());
+    engine->change(preset);
+    CHECK(distanceFrom(*engine, preset) < 1e-5);
+}
+
+TEST_CASE("whatever order the settings arrive in, the last one plays") {
+    std::srand(7);
+    const auto engine = std::make_unique<Engine>();
+    engine->prepare(48000, 2, Settings{});
+    const auto in = tone(480, 0.1f);
+    std::vector<float> out(in.size());
+    double worst = 0;
+    for (int round = 0; round < 100; ++round) {
+        Settings last;
+        for (int i = 0; i < 4; ++i) {
+            last = build(factoryPresets()[std::rand() % factoryPresets().size()].bands, {}, std::rand() % 2 != 0);
+            engine->change(last);
+            for (int wait = std::rand() % 7; wait > 0; --wait) engine->process(in.data(), out.data(), 480);
+        }
+        worst = std::fmax(worst, distanceFrom(*engine, last));
+    }
+    CHECK(worst < 1e-5);
+}

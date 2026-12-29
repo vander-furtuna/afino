@@ -16,14 +16,16 @@ add_executable(unit_tests
   unit/other_equalizer_test.cpp
   unit/preferences_test.cpp
   unit/preset_groups_test.cpp
+  unit/preset_tiles_test.cpp
   unit/presets_test.cpp
   unit/settings_test.cpp
+  unit/simple_mode_test.cpp
   unit/window_messages_test.cpp)
 target_link_libraries(unit_tests PRIVATE afino_application Catch2::Catch2WithMain)
 catch_discover_tests(unit_tests TEST_PREFIX "unit: " DISCOVERY_MODE PRE_TEST PROPERTIES LABELS unit)
 
 # touches windows, but only a corner of the person's own registry that it makes and removes
-add_executable(integration_tests integration/tray_icon_test.cpp integration/windows_registry_test.cpp)
+add_executable(integration_tests integration/tray_icon_test.cpp integration/window_link_test.cpp integration/windows_registry_test.cpp)
 target_link_libraries(integration_tests PRIVATE afino_windows Catch2::Catch2WithMain gdi32 gdiplus user32)
 catch_discover_tests(integration_tests TEST_PREFIX "integration: " DISCOVERY_MODE PRE_TEST PROPERTIES LABELS integration)
 

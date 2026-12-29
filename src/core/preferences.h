@@ -1,9 +1,35 @@
 // what the person chose, and the text it is kept in
 #pragma once
+#include "presets.h"
+#include <algorithm>
 #include <map>
+#include <optional>
 #include <string>
+#include <utility>
 
 namespace afino {
+
+// tone in tenths of dB and strength in percent, so no decimal sign depends on the language of windows
+inline std::string formatMix(const Mix& m) {
+    const auto tenths = [](float v) { return std::to_string(std::lround(v * 10)); };
+    return tenths(m.bass) + ";" + tenths(m.mid) + ";" + tenths(m.treble) + ";" + std::to_string(std::lround(m.strength));
+}
+
+// what goes over the limits of the screen is brought back to them
+inline std::optional<Mix> parseMix(const std::string& text) {
+    long v[4] = {};
+    const char* at = text.c_str();
+    for (int i = 0; i < 4; ++i) {
+        char* stop = nullptr;
+        v[i] = std::strtol(at, &stop, 10);
+        if (stop == at || *stop != (i < 3 ? ';' : 0)) return std::nullopt;
+        at = stop + 1;
+    }
+    const auto tone = [](long n) { return static_cast<float>(std::clamp(n, -120L, 120L)) / 10; };
+    return Mix{static_cast<float>(std::clamp(v[3], 0L, 100L)), tone(v[0]), tone(v[1]), tone(v[2])};
+}
+
+inline bool sameMix(const Mix& a, const Mix& b) { return formatMix(a) == formatMix(b); }
 
 // the numbers are saved in the file of each person, so the order stays
 enum class Shortcut { CtrlAltE, CtrlAltF9, None, Count };
@@ -12,7 +38,27 @@ struct Preferences {
     bool on = true;
     Shortcut shortcut = Shortcut::CtrlAltF9;  // windows reads AltGr as Ctrl + Alt, and AltGr + E types a sign on brazilian keyboards
     std::map<std::string, std::string> presets;  // output, in upper case -> preset
+    std::map<std::string, Mix> mixes;            // the same, for tone and strength
+
+    Mix mixOf(const std::string& output) const {
+        const auto it = mixes.find(output);
+        return it == mixes.end() ? Mix{} : it->second;
+    }
+    // whoever picks a sound wants to hear it, so both of these turn the equalizer on
+    // a new preset starts with a neutral tone, and the strength stays as the person likes it
+    void choose(const std::string& output, const std::string& preset) {
+        on = true;
+        if (std::exchange(presets[output], preset) == preset) return;
+        const auto it = mixes.find(output);
+        if (it != mixes.end()) it->second = Mix{it->second.strength};
+    }
+    void adjust(const std::string& output, const Mix& mix) {
+        on = true;
+        mixes[output] = mix;
+    }
 };
+
+inline constexpr char kMixSuffix[] = ".AJUSTE";
 
 // a line that makes no sense is left out and the rest still counts
 inline Preferences parsePreferences(const std::string& text) {
@@ -32,7 +78,10 @@ inline Preferences parsePreferences(const std::string& text) {
             if (value.size() == 1 && value[0] >= '0' && value[0] < '0' + static_cast<int>(Shortcut::Count)) p.shortcut = static_cast<Shortcut>(value[0] - '0');
         } else if (name[0] == '{') {
             for (char& c : name) if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 32);
-            p.presets[name] = value;
+            const size_t close = name.find('}');
+            if (close != std::string::npos && name.substr(close + 1) == kMixSuffix) {
+                if (const auto mix = parseMix(value)) p.mixes[name.substr(0, close + 1)] = *mix;
+            } else p.presets[name] = value;
         }
     }
     return p;
@@ -41,6 +90,7 @@ inline Preferences parsePreferences(const std::string& text) {
 inline std::string formatPreferences(const Preferences& p) {
     std::string text = std::string("ligado=") + (p.on ? "1" : "0") + "\natalho=" + std::to_string(static_cast<int>(p.shortcut)) + "\n";
     for (const auto& [output, preset] : p.presets) text += output + "=" + preset + "\n";
+    for (const auto& [output, mix] : p.mixes) if (!sameMix(mix, {})) text += output + kMixSuffix + "=" + formatMix(mix) + "\n";
     return text;
 }
 

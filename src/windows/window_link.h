@@ -17,6 +17,10 @@ inline Sent sendText(HWND to, HWND from, ULONG_PTR kind, const std::string& text
     return answer ? Sent::Accepted : Sent::Refused;
 }
 
+// windows blocks messages from a normal program to one running as administrator, and either side may be that one
+// only this message is let in, and the text is checked on arrival as any other
+inline bool hearEveryone(HWND w) { return ChangeWindowMessageFilterEx(w, WM_COPYDATA, MSGFLT_ALLOW, nullptr); }
+
 inline std::optional<std::string> receivedText(LPARAM message, ULONG_PTR kind) {
     const auto* data = reinterpret_cast<const COPYDATASTRUCT*>(message);
     if (!data || data->dwData != kind || !data->lpData || data->cbData > kLongestText) return std::nullopt;

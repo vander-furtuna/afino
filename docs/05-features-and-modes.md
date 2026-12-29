@@ -27,7 +27,9 @@ Trocar de modo não muda o som nem perde ajuste.
 **Modo simples**
 
 - Escolher um preset zera graves, médios e agudos. A força fica como estava.
+- No Plano, a força fica desativada e mostra "Sem preset", porque não há ganho para multiplicar.
 - A curva responde na hora. A escala vertical vai de −14 a +14 dB, sem números.
+- Escolher um preset ou mover um controle liga o equalizador, na janela e na bandeja. Quem escolhe um som quer ouvi-lo.
 - A frase sob a curva muda com o estado: "Volume reduzido em 6,0 dB para não distorcer", "Ouvindo sem efeito" enquanto compara e "Som original" quando desligado.
 - "Salvar como preset" cria um preset da pessoa com o ajuste atual.
 

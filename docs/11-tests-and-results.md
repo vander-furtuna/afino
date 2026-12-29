@@ -101,13 +101,17 @@ O Wine imita o Windows no Linux e não carrega efeitos de áudio. Serve para ver
 ## O que falta testar
 
 1. Ouvir os presets que ficaram de fora do roteiro: a comparação pedida foi de 4, e hoje são 26.
-2. Bandeja: alto contraste. Instalador: outras saídas.
+2. Bandeja: alto contraste, e a grade de presets em outras escalas da tela. Janela: tema claro, Narrador e outras escalas. Instalador: outras saídas.
 3. Atraso e curva por gravação: tocar uma varredura e gravar a saída, com e sem o motor.
 4. Memória e processador com um preset com filtros, por 10 minutos.
 5. Fone Bluetooth, incluindo entrar em chamada.
 6. Atualização do driver, com aviso e reparo.
 7. Suspensão, troca de usuário e desligamento.
 8. Outros computadores, placas de som e jogos.
+
+## Defeito encontrado ao ouvir, em 29/12/2026
+
+Trocar de preset não mudava o som. A memória do motor mostrava o ajuste certo e ligado, mas a energia da saída era igual à da entrada. Desligar leva 20 ms e trocar de curva leva 50 ms. Ao fechar, a bandeja pedia as duas coisas juntas, e a troca nunca terminava. Um teste repete esse caso, e outro manda ajustes em ordem aleatória e confere se o último toca.
 
 ## Como comparar antes e depois
 

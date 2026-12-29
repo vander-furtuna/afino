@@ -202,7 +202,13 @@ private:
             for (uint32_t n = i * channels_; n < (i + 1) * channels_; ++n)
                 output[n] = static_cast<float>(amount_ == 1 ? wet_[n] : dry_[n] + (wet_[n] - dry_[n]) * amount_);
         }
-        if (amount_ == 0) reset();
+        if (amount_ != 0) return;
+        // off takes less time than a change of curve: end the change here, or it would wait forever and refuse the next ones
+        if (changing_) {
+            active_ ^= 1;
+            changing_ = false;
+        }
+        reset();
     }
 
     void startChange() {

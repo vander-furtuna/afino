@@ -20,7 +20,7 @@ O início usa a chave `Run` do usuário, sem administrador e sem tarefa agendada
 | --- | --- |
 | ![Desenho](images/tray-light.png) | ![Painel no Wine](images/tray-panel-on-wine.png) |
 
-O painel tem 340 px de largura: estado e saída em cima, chave, curva de 88 px, lista de presets com linhas de 36 px e rodapé com dois botões.
+O painel tem 340 px de largura: estado e saída em cima, chave, curva de 88 px, grade de presets com três botões por linha e a prévia da curva, nos mesmos grupos da janela, e rodapé com dois botões.
 
 | Estado | Título | Botão da direita |
 | --- | --- | --- |
@@ -29,6 +29,8 @@ O painel tem 340 px de largura: estado e saída em cima, chave, curva de 88 px, 
 | Driver tirou o motor | "Uma saída precisa de reparo" | "Reparar" |
 | Nenhuma saída | "Nenhuma saída de som" | "Adicionar" |
 | Comparando | "Som original" | |
+
+**Teclado:** o painel abre sem nada selecionado. O primeiro Tab vai para a chave. Assim, um espaço apertado para pausar a música não desliga o equalizador.
 
 **Comparar:** enquanto o botão está apertado, o motor tira a curva e mantém o volume do preset. Sem isso, o original tocaria até 10,9 dB mais alto, e o mais alto costuma parecer melhor. Com o equalizador desligado, nada muda.
 
