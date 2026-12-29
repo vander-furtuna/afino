@@ -51,7 +51,7 @@ As fórmulas são do Audio EQ Cookbook, publicado pelo W3C. Com `w = 2π·f/taxa
 
 ## Troca de ajuste sem estalo
 
-Os dois ajustes tocam ao mesmo tempo: o novo roda 20 ms sem ser ouvido e entra em 30 ms, num total de 50 ms. Ligar e desligar leva 20 ms. Se chegarem vários ajustes durante uma troca, só o último vale.
+Os dois ajustes tocam ao mesmo tempo: o novo roda 20 ms sem ser ouvido e entra em 30 ms, num total de 50 ms. Ligar e desligar leva 20 ms. Se chegarem vários ajustes durante uma troca, só o último vale. Se o motor for desligado no meio de uma troca, ela termina assim que o som original volta.
 
 ## Como o Windows carrega o motor
 

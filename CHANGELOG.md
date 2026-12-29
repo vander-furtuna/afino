@@ -23,5 +23,6 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 
 - O instalador silencioso terminava com sucesso mesmo quando uma saída recusava o motor.
 - Uma instalação interrompida entre duas gravações no registro deixava um valor na saída de som.
+- O motor parava de aceitar presets depois de fechar e abrir a bandeja com a música tocando.
 - Espaço ou Enter logo depois de abrir o painel da bandeja desligava o equalizador, porque a chave já vinha selecionada.
 - O ícone da bandeja ficava fino demais, principalmente em 16 pixels.

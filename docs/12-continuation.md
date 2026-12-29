@@ -28,7 +28,8 @@ Este arquivo é o ponto de partida do Claude Code local. Estado em 28/12/2026.
 5. **O atalho tem três opções fixas.** O padrão passou a ser Ctrl + Alt + F9, porque Ctrl + Alt + E toma o AltGr + E do teclado.
 6. **O efeito ainda se chama "Afino (teste)"** no registro, em `src/windows/apo.h`.
 7. **Resolvido:** a versão agora só é escrita em `CMakeLists.txt`.
-8. **Força, tom e presets da pessoa** não chegam à bandeja.
+8. **Presets da pessoa** ainda não existem.
+9. **Corrigido, falta ouvir:** fechar a bandeja com a música tocando deixava o motor surdo aos presets até o som recomeçar. O motor instalado antes de 29/12/2026 ainda tem o defeito, então atualize-o antes de testar presets.
 
 ## Compilar e testar
 
