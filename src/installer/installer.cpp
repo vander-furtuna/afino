@@ -1,6 +1,7 @@
 // installs, repairs and removes everything; the same program stays in the app folder as manutencao.exe
 #include "../application/install_result.h"
 #include "../windows/cabinet.h"
+#include "../windows/destructive.h"
 #include "../windows/windows_preferences.h"
 #include "../windows/resources.h"
 #include <commctrl.h>
@@ -328,6 +329,11 @@ Result uninstall(bool forgetPerson) {
 
 // ---- windows
 HRESULT CALLBACK toFront(HWND w, UINT m, WPARAM, LPARAM, LONG_PTR) {
+    static HICON bin = nullptr;  // the dialogs share it until the program ends
+    if (m == TDN_CREATED || m == TDN_DIALOG_CONSTRUCTED) {
+        if (!bin) bin = glyphIcon(kBinGlyph, GetSystemMetricsForDpi(SM_CXSMICON, GetDpiForWindow(w)), destructiveColor(false));
+        if (bin) markDestructive(w, bin, L"Desinstalar");
+    }
     if (m == TDN_CREATED) SetForegroundWindow(w);
     return S_OK;
 }
@@ -519,12 +525,12 @@ int askOutputs() {
 int askUninstall() {
     BOOL forgetPerson = FALSE;
     if (!g_silent) {
-        const TASKDIALOG_BUTTON buttons[] = {{IDOK, L"Desinstalar"}};
+        const TASKDIALOG_BUTTON buttons[] = {{IDOK, L"  Desinstalar "}};  // the spaces are the room between the icon and the text
         TASKDIALOGCONFIG c = base(L"Desinstalar o Afino?", L"O som volta ao original e o Afino sai do Windows. O som para por alguns segundos.");
         c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
         c.pButtons = buttons;
         c.cButtons = 1;
-        c.nDefaultButton = IDOK;
+        c.nDefaultButton = IDCANCEL;  // nobody uninstalls by pressing enter without reading
         c.pszVerificationText = L"Apagar também minhas preferências e meus presets";
         int button = 0;
         if (FAILED(TaskDialogIndirect(&c, &button, nullptr, &forgetPerson)) || button != IDOK) return 2;

@@ -20,6 +20,21 @@ Os textos, cores e medidas exatos estão em `screen-sources/`. As imagens usam a
 
 A chave "Ligado" e o atalho ficam no topo do menu lateral, em todas as telas.
 
+## Ações destrutivas [Implementado]
+
+A pedido de Vander, tudo o que apaga, descarta ou remove segue o padrão do Windows: vermelho, com um ícone.
+
+| Ícone | Ações |
+| --- | --- |
+| Lixeira | Apagar preset, apagar filtro e desinstalar |
+| X | Descartar alterações |
+
+- "Zerar faixas" fica de fora: só leva os controles ao zero e não apaga nada salvo.
+- Nos botões da janela, a cor é a crítica do Windows, que é mais clara no tema escuro. Em alto contraste, valem as cores da pessoa.
+- Na confirmação, o botão "Apagar" é todo vermelho, e Enter escolhe "Cancelar". No instalador, Enter também cancela a desinstalação.
+- No menu da bandeja e nos diálogos do instalador, só a lixeira é vermelha. O texto é desenhado pelo próprio Windows.
+- Ação nova desse tipo na janela usa o estilo `DestructiveButton`, com o ícone em `Tag`.
+
 ## 1. Modo simples
 
 ![Modo simples, claro](images/simple-light.png)

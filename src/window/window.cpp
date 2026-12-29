@@ -949,6 +949,8 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             setUpTool(button, what);
             return button;
         };
+        const auto uninstall = tool(L"Desinstalar", L"Desinstalar o Afino", L"/desinstalar");
+        uninstall.Style(root.Resources().Lookup(winrt::box_value(L"DestructiveButton")).as<mux::Style>());
 
         group(L"Uso");
         startUp = makeSwitch(L"Iniciar com o Windows");
@@ -966,7 +968,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
 
         group(L"Motor de áudio");
         card(L"\uE90F", L"Reparar", L"Regrava os arquivos e recoloca o motor onde ele faltar. Esta janela fecha, e o som para por alguns segundos.", tool(L"Reparar", L"Reparar o motor de áudio", L"/reparar"));
-        card(L"\uE74D", L"Desinstalar", L"Remove o Afino e devolve o som original. Você escolhe se guarda os presets.", tool(L"Desinstalar", L"Desinstalar o Afino", L"/desinstalar"));
+        card(L"\uE74D", L"Desinstalar", L"Remove o Afino e devolve o som original. Você escolhe se guarda os presets.", uninstall);
 
         group(L"Sobre");
         card(L"\uE946", L"Afino " + wide(AFINO_VERSION_TEXT), L"Código aberto, com a licença Apache 2.0. Os presets tradicionais usam ganhos do Android Open Source Project. A janela usa partes do Windows App SDK, da Microsoft.", nullptr);

@@ -1,6 +1,108 @@
 <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Grid.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <!-- the full red of windows in both themes: the critical color of the dark one is too light to fill a button -->
+          <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="ConfirmBackBrush" Color="#C42B1C"/>
+            <SolidColorBrush x:Key="ConfirmTextBrush" Color="White"/>
+          </ResourceDictionary>
+          <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="ConfirmBackBrush" Color="#C42B1C"/>
+            <SolidColorBrush x:Key="ConfirmTextBrush" Color="White"/>
+          </ResourceDictionary>
+          <ResourceDictionary x:Key="HighContrast">
+            <SolidColorBrush x:Key="ConfirmBackBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+            <SolidColorBrush x:Key="ConfirmTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+          </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    <!-- what takes something away: the critical color of windows, and an icon that comes in the tag -->
+    <Style x:Key="DestructiveButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}"/>
+        <Setter Property="Tag" Value="&#xE74D;"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Grid x:Name="Back" Background="{TemplateBinding Background}" BackgroundSizing="{TemplateBinding BackgroundSizing}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                <VisualStateManager.VisualStateGroups>
+                  <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal"/>
+                    <VisualState x:Name="PointerOver">
+                      <VisualState.Setters>
+                        <Setter Target="Back.Background" Value="{ThemeResource ButtonBackgroundPointerOver}"/>
+                      </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                      <VisualState.Setters>
+                        <Setter Target="Back.Background" Value="{ThemeResource ButtonBackgroundPressed}"/>
+                        <Setter Target="Back.Opacity" Value="0.8"/>
+                      </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                      <VisualState.Setters>
+                        <Setter Target="Back.Background" Value="{ThemeResource ButtonBackgroundDisabled}"/>
+                        <Setter Target="Back.BorderBrush" Value="{ThemeResource ButtonBorderBrushDisabled}"/>
+                        <Setter Target="Icon.Foreground" Value="{ThemeResource ButtonForegroundDisabled}"/>
+                        <Setter Target="Words.Foreground" Value="{ThemeResource ButtonForegroundDisabled}"/>
+                      </VisualState.Setters>
+                    </VisualState>
+                  </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                  <FontIcon x:Name="Icon" FontSize="14" Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{TemplateBinding Foreground}" AutomationProperties.AccessibilityView="Raw"/>
+                  <ContentPresenter x:Name="Words" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" AutomationProperties.AccessibilityView="Raw"/>
+                </StackPanel>
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="DestructiveConfirm" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Background" Value="{ThemeResource ConfirmBackBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource ConfirmTextBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Tag" Value="&#xE74D;"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Grid x:Name="Back" Background="{TemplateBinding Background}" BackgroundSizing="{TemplateBinding BackgroundSizing}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                <VisualStateManager.VisualStateGroups>
+                  <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal"/>
+                    <VisualState x:Name="PointerOver">
+                      <VisualState.Setters>
+                        <Setter Target="Back.Background" Value="{ThemeResource ConfirmBackBrush}"/>
+                        <Setter Target="Back.Opacity" Value="0.9"/>
+                      </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                      <VisualState.Setters>
+                        <Setter Target="Back.Background" Value="{ThemeResource ConfirmBackBrush}"/>
+                        <Setter Target="Back.Opacity" Value="0.8"/>
+                      </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                      <VisualState.Setters>
+                        <Setter Target="Back.Background" Value="{ThemeResource AccentButtonBackgroundDisabled}"/>
+                        <Setter Target="Back.BorderBrush" Value="{ThemeResource AccentButtonBorderBrushDisabled}"/>
+                        <Setter Target="Icon.Foreground" Value="{ThemeResource AccentButtonForegroundDisabled}"/>
+                        <Setter Target="Words.Foreground" Value="{ThemeResource AccentButtonForegroundDisabled}"/>
+                      </VisualState.Setters>
+                    </VisualState>
+                  </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                  <FontIcon x:Name="Icon" FontSize="14" Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{TemplateBinding Foreground}" AutomationProperties.AccessibilityView="Raw"/>
+                  <ContentPresenter x:Name="Words" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" AutomationProperties.AccessibilityView="Raw"/>
+                </StackPanel>
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+    </Style>
     <DataTemplate x:Key="GroupTitle">
       <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,12,0,4" AutomationProperties.HeadingLevel="Level2"/>
     </DataTemplate>
@@ -43,7 +145,7 @@
       </ContentDialog>
     </DataTemplate>
     <DataTemplate x:Key="RemoveDialog">
-      <ContentDialog Style="{ThemeResource DefaultContentDialogStyle}" PrimaryButtonText="Apagar" CloseButtonText="Cancelar" DefaultButton="Close">
+      <ContentDialog Style="{ThemeResource DefaultContentDialogStyle}" PrimaryButtonText="Apagar" PrimaryButtonStyle="{StaticResource DestructiveConfirm}" CloseButtonText="Cancelar" DefaultButton="Close">
         <TextBlock TextWrapping="Wrap"/>
       </ContentDialog>
     </DataTemplate>
@@ -165,7 +267,7 @@
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
             <Button x:Name="SavePreset" Content="Salvar como preset" IsEnabled="False"/>
             <Button x:Name="RenamePreset" Content="Renomear" Visibility="Collapsed"/>
-            <Button x:Name="RemovePreset" Content="Apagar" Visibility="Collapsed"/>
+            <Button x:Name="RemovePreset" Style="{StaticResource DestructiveButton}" Content="Apagar" Visibility="Collapsed"/>
             <TextBlock x:Name="EditedNote" Text="Filtros alterados, ainda não salvos" VerticalAlignment="Center" Visibility="Collapsed" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
           </StackPanel>
           <StackPanel x:Name="Presets"/>
@@ -220,7 +322,7 @@
               </Button>
             </StackPanel>
             <StackPanel x:Name="EditTools" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-              <Button x:Name="DropDraft" Content="Descartar" Visibility="Collapsed"/>
+              <Button x:Name="DropDraft" Style="{StaticResource DestructiveButton}" Tag="&#xE711;" Content="Descartar alterações" Visibility="Collapsed"/>
               <Button x:Name="ZeroBands" Content="Zerar faixas" IsEnabled="False"/>
               <Button x:Name="SavePreset" Content="Salvar" IsEnabled="False"/>
             </StackPanel>
@@ -294,7 +396,7 @@
               </Button>
             </StackPanel>
             <StackPanel x:Name="EditTools" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-              <Button x:Name="DropDraft" Content="Descartar" Visibility="Collapsed"/>
+              <Button x:Name="DropDraft" Style="{StaticResource DestructiveButton}" Tag="&#xE711;" Content="Descartar alterações" Visibility="Collapsed"/>
               <Button x:Name="SavePreset" Content="Salvar" IsEnabled="False"/>
               <Button x:Name="AddBand" Content="Adicionar filtro" Style="{ThemeResource AccentButtonStyle}" IsEnabled="False"/>
             </StackPanel>
@@ -361,7 +463,7 @@
                 <TextBox x:Name="BandGain" Grid.Column="1" Header="Ganho"/>
                 <TextBox x:Name="BandQuality" Grid.Column="2" Header="Q"/>
               </Grid>
-              <Button x:Name="RemoveBand" Content="Apagar filtro"/>
+              <Button x:Name="RemoveBand" Style="{StaticResource DestructiveButton}" Content="Apagar filtro"/>
               <TextBlock TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                          Text="Arraste os pontos da curva, ou digite os valores. As setas para cima e para baixo também mudam o número. Sobre a curva, Ctrl e a roda do mouse mudam o Q, que é a largura do filtro."/>
             </StackPanel>
@@ -413,7 +515,7 @@
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
               <Button x:Name="RenamePicked" Content="Renomear" HorizontalAlignment="Stretch"/>
-              <Button x:Name="RemovePicked" Grid.Column="1" Content="Apagar" HorizontalAlignment="Stretch"/>
+              <Button x:Name="RemovePicked" Grid.Column="1" Style="{StaticResource DestructiveButton}" Content="Apagar" HorizontalAlignment="Stretch"/>
             </Grid>
             <TextBlock x:Name="FactoryHint" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        Text="Os presets do Afino não mudam. Para criar o seu, use um deles, ajuste o tom no Equalizador e salve."/>
@@ -450,6 +552,7 @@
         </StackPanel>
       </ScrollViewer>
     </DataTemplate>
+    </ResourceDictionary>
   </Grid.Resources>
   <Grid.RowDefinitions>
     <RowDefinition Height="Auto"/>
