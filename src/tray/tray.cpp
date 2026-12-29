@@ -11,6 +11,7 @@
 #include "../windows/window_link.h"
 #include <dwmapi.h>
 #include <shellapi.h>
+#include <uxtheme.h>
 #include <windowsx.h>
 #include <wtsapi32.h>
 #include <memory>
@@ -474,16 +475,17 @@ int g_dpi = 96, g_scroll = 0, g_row = -1, g_hoverRow = -1;
 Part g_focus = kNone, g_hover = kNone, g_down = kNone;
 bool g_keyboard = false;
 ULONGLONG g_closedAt = 0;
-HFONT g_title, g_body, g_small;
+HFONT g_title, g_body, g_small, g_icons;
+constexpr wchar_t kOpenGlyph[] = L"\uE8A7", kOpenHint[] = L"Abrir janela";  // a square with an arrow going out
 
 int px(int v) { return MulDiv(v, g_dpi, 96); }
 RECT area(Part p) {
     switch (p) {
         case kSwitch: return {px(kWidth - 60), px(27), px(kWidth - 20), px(47)};
         case kList: return {px(8), px(kListTop), px(kWidth - 8), px(kListTop + kListHeight)};
-        case kCompareButton: return {px(12), px(kFooterTop + 9), px(160), px(kFooterTop + 41)};
-        case kOther: return {px(168), px(kFooterTop + 9), px(246), px(kFooterTop + 41)};
-        case kOpen: return {px(254), px(kFooterTop + 9), px(kWidth - 12), px(kFooterTop + 41)};
+        case kCompareButton: return {px(12), px(kFooterTop + 9), px(188), px(kFooterTop + 41)};
+        case kOther: return {px(196), px(kFooterTop + 9), px(288), px(kFooterTop + 41)};
+        case kOpen: return {px(296), px(kFooterTop + 9), px(kWidth - 12), px(kFooterTop + 41)};
         default: return {};
     }
 }
@@ -576,11 +578,11 @@ void focusRing(Gdiplus::Graphics& g, RECT r) {
     g.DrawPath(&pen, &p);
 }
 
-void button(HDC dc, Gdiplus::Graphics& g, Part p, const wchar_t* label, bool pressed) {
+void button(HDC dc, Gdiplus::Graphics& g, Part p, const wchar_t* label, bool pressed, HFONT font) {
     const RECT r = area(p);
     box(g, r, static_cast<float>(px(4)), pressed ? g_theme.selected : g_hover == p ? g_theme.hover : g_theme.control, &g_theme.line);
     g.Flush(Gdiplus::FlushIntentionSync);
-    text(dc, label, r, g_body, g_theme.text, DT_CENTER);
+    text(dc, label, r, font, g_theme.text, DT_CENTER);
 }
 
 void draw(HDC dc) {
@@ -638,9 +640,9 @@ void draw(HDC dc) {
 
     Pen edge(solid(t.border));
     g.DrawLine(&edge, 0.0f, px(kFooterTop) + 0.5f, static_cast<float>(px(kWidth)), px(kFooterTop) + 0.5f);
-    button(dc, g, kCompareButton, L"Segure para comparar", g_comparing);
-    button(dc, g, kOther, otherText(), g_down == kOther && g_hover == kOther);
-    button(dc, g, kOpen, L"Abrir", g_down == kOpen && g_hover == kOpen);
+    button(dc, g, kCompareButton, L"Segure para comparar", g_comparing, g_body);
+    button(dc, g, kOther, otherText(), g_down == kOther && g_hover == kOther, g_body);
+    button(dc, g, kOpen, kOpenGlyph, g_down == kOpen && g_hover == kOpen, g_icons);
     if (g_keyboard && g_focus != kNone) focusRing(g, area(g_focus));
     DeleteObject(back);
 }
@@ -759,11 +761,24 @@ LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
         case WM_KILLFOCUS: compare(false); return 0;
         case WM_DESTROY:
             compare(false);
-            for (HFONT* f : {&g_title, &g_body, &g_small}) { DeleteObject(*f); *f = nullptr; }
+            for (HFONT* f : {&g_title, &g_body, &g_small, &g_icons}) { DeleteObject(*f); *f = nullptr; }
             g_panel = nullptr;
             return 0;
     }
     return DefWindowProcW(w, m, a, b);
+}
+
+// an icon alone needs its name when the mouse stops over it
+void addHint() {
+    InitCommonControls();
+    const HWND hint = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, g_panel, nullptr, g_instance, nullptr);
+    if (!hint) return;
+    if (g_theme.dark) SetWindowTheme(hint, L"DarkMode_Explorer", nullptr);
+    wchar_t words[std::size(kOpenHint)];
+    wcscpy_s(words, kOpenHint);
+    TTTOOLINFOW about{sizeof about, TTF_SUBCLASS, g_panel, 1, area(kOpen)};
+    about.lpszText = words;
+    SendMessageW(hint, TTM_ADDTOOLW, 0, reinterpret_cast<LPARAM>(&about));
 }
 
 void open() {
@@ -787,6 +802,7 @@ void open() {
     g_title = makeFont(px(16), FW_SEMIBOLD);
     g_body = makeFont(px(14), FW_NORMAL);
     g_small = makeFont(px(12), FW_NORMAL);
+    g_icons = CreateFontW(-px(16), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe Fluent Icons");
     g_hover = g_down = kNone;
     g_hoverRow = -1;
     g_focus = kNone;  // a space meant for the music player must not turn the equalizer off
@@ -802,6 +818,7 @@ void open() {
     DwmSetWindowAttribute(g_panel, 34, &border, sizeof border);
     DwmSetWindowAttribute(g_panel, 20, &dark, sizeof dark);
     SetWindowPos(g_panel, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE);
+    addHint();
     reveal(tiles().find(presetOf(g_output.guid)));
     ShowWindow(g_panel, SW_SHOW);
     SetForegroundWindow(g_panel);
