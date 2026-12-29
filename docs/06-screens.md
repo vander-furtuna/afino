@@ -18,7 +18,7 @@ Os textos, cores e medidas exatos estão em `screen-sources/`. As imagens usam a
 | Cartões e curva | Canto de 8 px |
 | Chave | 40 × 20 px |
 
-A chave "Ligado" e o atalho ficam no topo do menu lateral, em todas as telas.
+O ícone do Afino, a chave "Ligado" e o atalho ficam no topo do menu lateral, em todas as telas.
 
 ## Ações destrutivas [Implementado]
 
