@@ -9,7 +9,7 @@ A light, native, open source sound equalizer for Windows 11. [Leia em português
 - **From beginner to advanced:** 17 presets and, in the engine, up to 20 adjustable bands.
 - **Clean removal:** uninstalling puts the registry back as it was.
 
-The audio engine is done, the tray app and the installer are in progress, and the WinUI 3 window is only designed.
+The audio engine is done, the tray app and the installer are in progress, and the WinUI 3 window has just started: it only lists the presets.
 
 ## Build
 

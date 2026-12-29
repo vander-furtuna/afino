@@ -15,7 +15,7 @@ Equalizador de som nativo para Windows 11, leve e de código aberto. [Read in En
 | --- | --- |
 | Motor de áudio | Pronto, e ouvido num Windows |
 | Bandeja e instalador | Em andamento |
-| Janela em WinUI 3 | Só modelada |
+| Janela em WinUI 3 | Começada, só mostra os presets |
 
 ## Compilar
 

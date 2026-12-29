@@ -9,6 +9,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 - Motor de áudio com 17 presets, limitador e troca sem estalo.
 - Bandeja e instalador, em andamento.
 - O instalador avisa quando o Equalizer APO está no computador, porque os dois ajustes se somam.
+- Janela em WinUI 3, no começo: só mostra os presets.
 - Compilação com CMake, testes automáticos e guias de colaboração.
 
 ### Changed

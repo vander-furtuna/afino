@@ -1,6 +1,6 @@
 # Telas
 
-As telas são [Proposta] e Vander as viu. A única mudança que ele pediu foi seguir as cores de personalização do Windows. Nenhuma tela da janela foi programada ainda.
+As telas são [Proposta] e Vander as viu. A única mudança que ele pediu foi seguir as cores de personalização do Windows. Da janela, só a lista de presets começou a ser programada.
 
 Os textos, cores e medidas exatos estão em `screen-sources/`. As imagens usam a fonte Inter no lugar da Segoe UI, que é da Microsoft. No app, use a Segoe UI Variable.
 

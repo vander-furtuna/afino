@@ -49,6 +49,6 @@ Pastas de apoio:
 | 1. Protótipo do motor | Pronto. Ouvido no PC de Vander |
 | 2. Motor completo | Pronto e na `main`. Ouvido no Windows, com troca de presets |
 | 3. Bandeja e instalador | **Em andamento.** Instalou, funcionou e saiu sem restos no PC de Vander. Ainda há problemas conhecidos |
-| 4. Janela, modo simples e presets | Só modelada |
+| 4. Janela, modo simples e presets | **Começada.** A janela abre e mostra os presets, sem mudar o som |
 | 5. Modo avançado | Só modelada |
 | 6. Versão de teste em outros computadores | Não começou |

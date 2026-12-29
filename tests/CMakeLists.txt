@@ -15,6 +15,7 @@ add_executable(unit_tests
   unit/install_result_test.cpp
   unit/other_equalizer_test.cpp
   unit/preferences_test.cpp
+  unit/preset_groups_test.cpp
   unit/presets_test.cpp
   unit/settings_test.cpp)
 target_link_libraries(unit_tests PRIVATE afino_application Catch2::Catch2WithMain)
@@ -28,6 +29,12 @@ catch_discover_tests(integration_tests TEST_PREFIX "integration: " DISCOVERY_MOD
 # loads the real engine file inside a test program, without installing anything
 add_test(NAME "integration: motor.dll plays the 17 presets" COMMAND cli testar)
 set_tests_properties("integration: motor.dll plays the 17 presets" PROPERTIES LABELS integration)
+
+# builds the real screen without showing it; a computer without the windows app runtime skips it
+if(AFINO_BUILD_WINDOW)
+  add_test(NAME "integration: the window builds its screen" COMMAND window /verificar)
+  set_tests_properties("integration: the window builds its screen" PROPERTIES LABELS integration SKIP_RETURN_CODE 77 TIMEOUT 60)
+endif()
 
 # compares the sound with an independent calculation in scipy
 if(NOT AFINO_ASAN)

@@ -13,7 +13,7 @@ A ordem do trabalho também foi pedida: primeiro modelar bem, depois ir para o c
 | Tema | Decisão |
 | --- | --- |
 | Motor de áudio | Próprio, em vez de usar o Equalizer APO por baixo |
-| Janela | WinUI 3, nativa, leve em memória |
+| Janela | WinUI 3 em C++, nativa, leve em memória |
 | Nome | Afino |
 | Ícone | Diapasão, com a pegada da nova identidade de ícones da Microsoft, na cor Aurora |
 | Cores da interface | As mesmas da personalização do Windows |
@@ -46,7 +46,7 @@ A ordem do trabalho também foi pedida: primeiro modelar bem, depois ir para o c
 | Situação | Meta | Medido até agora |
 | --- | --- | --- |
 | Bandeja, com a janela fechada | Até 10 MB | Até 2,5 MB com uso do painel, e 1,7 MB depois de quase 3 horas |
-| Janela aberta | Até 120 MB | A janela ainda não existe |
+| Janela aberta | Até 120 MB | De 99 a 103 MB no total, e cerca de 32 MB só dela, só com a lista de presets |
 | Memória extra no `audiodg.exe` | Até 5 MB | 3 MB com o protótipo. No motor completo, ficou estável por 10 minutos, sem comparação com e sem |
 | Processador, tocando música | Até 1% de um núcleo | 0,038% só no motor, no preset Plano |
 | Atraso acrescentado | Abaixo de 1 ms | O motor informa zero. Falta medir por gravação |
