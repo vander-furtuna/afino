@@ -1,18 +1,18 @@
 # Continuação
 
-Este arquivo é o ponto de partida do Claude Code local. Estado em 29/12/2026.
+Este arquivo é o ponto de partida do Claude Code local. Estado em 30/12/2026.
 
 ## De onde partir
 
 - **Branch:** `develop`, que já tem os padrões do projeto, a bandeja e o instalador. Crie a sua a partir dela.
-- **As etapas 3 e 4 terminaram,** e nada delas está na `main` ainda. Da etapa 5, já funcionam os modos Faixas e Avançado.
+- **As etapas 3, 4 e 5 terminaram,** e nada delas está na `main` ainda.
 - **O merge é sempre de Vander.** O projeto segue o Git Flow do [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Estado de cada parte
 
 | Parte | Onde | Situação |
 | --- | --- | --- |
-| Motor | `src/engine/engine.cpp` e `src/core` | Pronto. Versão 4, com sinal de vida. Ouvida no Windows |
+| Motor | `src/engine/engine.cpp` e `src/core` | Pronto. Versão 5, com sinal de vida e medidores. Ouvida no Windows |
 | Ferramenta de teste | `src/cli/cli.cpp` | Pronta. O executável se chama `afino-teste.exe`, porque `afino.exe` é a bandeja |
 | Casos de uso | `src/application` | Ligar o motor à saída, soltar e desfazer, e a chave da proteção. Saíram de `src/windows/system.h` sem mudar o que fazem |
 | Bandeja | `src/tray` | Pronta para a versão sem janela. Testada no PC de Vander, com início automático, temas, escalas e horas de uso |
@@ -64,7 +64,7 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 
 ## Próximos passos
 
-1. Etapa 6: outros computadores, placas de som e jogos.
+1. Etapa 6: outros computadores, placas de som e jogos, com o roteiro de [15-compatibility-tests.md](15-compatibility-tests.md).
 
 ## Convenções
 
