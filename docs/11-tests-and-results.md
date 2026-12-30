@@ -119,8 +119,8 @@ O Wine imita o Windows no Linux e não carrega efeitos de áudio. Serve para ver
 4. Fones Bluetooth de outras marcas e com outros drivers.
 5. Atualização do driver, com aviso e reparo.
 6. Suspensão, troca de usuário e desligamento.
-7. Outros computadores, placas de som e jogos.
-8. A janela num Windows que nunca teve o Windows App Runtime. O teste automático confere que ela não carrega nada dele, mas o computador de Vander o tem.
+7. Outros computadores, placas de som e jogos. O roteiro está em [15-compatibility-tests.md](15-compatibility-tests.md).
+8. A janela num Windows que nunca teve o Windows App Runtime. O teste automático confere que ela não carrega nada dele, mas o computador de Vander o tem. Os arquivos da janela também não pedem o Visual C++ Redistributable, conferido em 30/12/2026.
 
 ## Defeito encontrado ao ouvir, em 29/12/2026
 
@@ -197,3 +197,7 @@ Por isso o corte continua tocando ao lado das faixas. Com ele, todos os presets 
 | Memória depois de 24 voltas pelos três modos | 56 MB e 135 MB, estável, acima da meta de 120 MB |
 
 Depois, Vander fez no PC os 7 testes do PR 17, com música, e todos passaram.
+
+## Pré-ganho manual, medidores e ícone sem borda, em 30/12/2026
+
+Vander fez no PC os 5 testes do PR 24, com música, e os 2 do PR 25. Todos passaram.

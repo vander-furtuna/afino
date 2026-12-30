@@ -466,7 +466,7 @@ int snapshot(const wchar_t* file) {
 }
 
 int help() {
-    puts("Motor do Afino, versão de teste 4\n\n"
+    puts("Motor do Afino, versão de teste 5\n\n"
          "  afino-teste testar              confere os presets, sem instalar nada\n"
          "  afino-teste listar              mostra as saídas de som\n"
          "  afino-teste foto ARQUIVO        guarda o estado atual, para comparar depois\n\n"

@@ -33,6 +33,7 @@ Os nomes de arquivos e pastas estão em inglês, e os textos, em português.
 | [12-continuation.md](12-continuation.md) | Estado de cada parte, como compilar, problemas conhecidos, próximos passos |
 | [13-open-questions.md](13-open-questions.md) | Perguntas em aberto, com opções, sem decidir por Vander |
 | [14-risks.md](14-risks.md) | Riscos e como tratar |
+| [15-compatibility-tests.md](15-compatibility-tests.md) | Roteiro para testar em outros computadores, e os resultados |
 | [adr](adr/README.md) | Decisões de arquitetura, com os motivos |
 | [original-design.md](original-design.md) | O documento de modelagem, com todas as fontes |
 
@@ -50,5 +51,5 @@ Pastas de apoio:
 | 2. Motor completo | Pronto e na `main`. Ouvido no Windows, com troca de presets |
 | 3. Bandeja e instalador | Pronto. Instalou, funcionou e saiu sem restos no PC de Vander |
 | 4. Janela, modo simples e presets | Pronto. Vander ouviu todos os presets |
-| 5. Modo avançado | **Programada.** Filtros, 10 faixas, importar, exportar, pré-ganho manual e medidores. Falta o teste dos dois últimos no PC |
-| 6. Versão de teste em outros computadores | Não começou |
+| 5. Modo avançado | Pronto. Filtros, 10 faixas, importar, exportar, pré-ganho manual e medidores |
+| 6. Versão de teste em outros computadores | O [roteiro](15-compatibility-tests.md) está pronto. Falta testar |
