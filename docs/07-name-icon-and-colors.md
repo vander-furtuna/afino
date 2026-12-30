@@ -28,6 +28,8 @@ Até 24 px, o ícone fica reto e mais grosso, para continuar legível. A partir 
 | `icon/afino-aurora.svg` e `afino-aurora-small.svg` | Vetores, o normal e o de tamanho pequeno |
 | `icon/icon.py` | Gera tudo. Precisa de `resvg_py` e `Pillow` |
 
+As fitas não têm borda. Quem separa uma da outra é a sombra. Havia um contorno branco translúcido por dentro, retirado a pedido de Vander porque os ícones novos da Microsoft não usam isso.
+
 Não use desfoque de SVG no ícone: alguns programas desenham quadrados no lugar da sombra. O script usa contornos finos empilhados.
 
 ## Ícone da bandeja [Proposta]
