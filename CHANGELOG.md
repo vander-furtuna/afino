@@ -26,6 +26,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 
 ### Changed
 
+- O ícone do Afino perdeu a borda branca translúcida, para seguir os ícones novos da Microsoft.
 - O menu Iniciar e o fim da instalação abrem a janela, e não mais o painel da bandeja. O início com o Windows continua só com o ícone.
 - "Segure para comparar" toca o som original no mesmo volume do preset.
 - Escolher um preset ou mover um controle liga o equalizador.
