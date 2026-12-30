@@ -28,6 +28,7 @@ A ordem do trabalho também foi pedida: primeiro modelar bem, depois ir para o c
 | Volume do som original | Igualado ao do preset só em "Segure para comparar". Desligar e sair devolvem o som original de verdade |
 | Equalizer APO | O instalador avisa sempre que ele estiver no computador |
 | Ligar e desligar | Chave geral na bandeja. A chave de cada saída fica na tela de dispositivos da janela |
+| Versão do Windows | O 11. O 10 entra como compatível depois de passar no [teste básico](15-compatibility-tests.md) num computador real |
 | Continuação | Assume o desenvolvimento localmente, com o Claude Code |
 
 ## O que é proposta [Proposta]
@@ -35,7 +36,6 @@ A ordem do trabalho também foi pedida: primeiro modelar bem, depois ir para o c
 | Tema | Proposta | Motivo |
 | --- | --- | --- |
 | Assinatura do motor | Sem assinatura na primeira versão, com aviso na instalação | Assinar exige empresa e certificado EV, e pagar não garante a aprovação |
-| Versão do Windows | Só o 11 no começo | Metade das combinações para testar |
 | Regra de uso | O equalizador funciona enquanto o ícone está na bandeja | Uma regra só, fácil de entender |
 | Tipo de instalador | Clássico, e não MSIX | O MSIX não aceita mudanças no registro da máquina nem módulos carregados por outros processos |
 | Modos | Simples, Faixas e Avançado mostram a mesma curva | Ninguém perde o ajuste ao trocar de modo |

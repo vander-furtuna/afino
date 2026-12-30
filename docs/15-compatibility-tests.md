@@ -12,7 +12,7 @@ Três ou quatro bem diferentes valem mais do que dez parecidos. Nesta ordem:
 4. **Um com fone Bluetooth de outra marca.**
 5. **Um usado para jogos,** com os jogos que a pessoa já tem.
 
-Precisa ter processador Intel ou AMD de 64 bits. Prefira o Windows 11, que é o alvo do projeto. O Windows 10 também vale como teste.
+Precisa ter processador Intel ou AMD de 64 bits. Prefira o Windows 11, que é o alvo do projeto. O Windows 10 só será anunciado como compatível depois de passar no teste básico num computador real, então um com ele também ajuda.
 
 ## Antes de começar
 
