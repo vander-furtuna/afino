@@ -16,6 +16,7 @@ struct Band {
 };
 
 constexpr uint32_t kUserBands = 20, kToneBands = 3, kMaxBands = kUserBands + kToneBands;
+constexpr float kLowestPreDb = -60, kHighestPreDb = 12;
 constexpr uint32_t kMagic = 0x32464141;  // changes when the layout changes
 
 struct Settings {
@@ -39,7 +40,7 @@ inline bool sanitize(Settings& s) {
     s.on = s.on != 0;
     s.limiter = s.limiter != 0;
     s.owned = s.owned != 0;
-    keep(s.preDb, -60, 12, 0);
+    keep(s.preDb, kLowestPreDb, kHighestPreDb, 0);
     for (uint32_t i = 0; i < s.count; ++i) {
         Band& b = s.bands[i];
         if (static_cast<uint32_t>(b.kind) >= static_cast<uint32_t>(Kind::Count)) return false;

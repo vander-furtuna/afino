@@ -3,7 +3,7 @@
 #include "system.h"
 #include <optional>
 
-inline constexpr ULONG_PTR kRequestText = 0x41465231, kStatusText = 0x41465331, kLibraryText = 0x41464C31, kDevicesText = 0x41464F31;  // AFR1, AFS1, AFL1 and AFO1
+inline constexpr ULONG_PTR kRequestText = 0x41465231, kStatusText = 0x41465331, kLibraryText = 0x41464C31, kDevicesText = 0x41464F31, kLevelsText = 0x41464D31;  // AFR1, AFS1, AFL1, AFO1 and AFM1
 inline constexpr size_t kLongestText = 4096, kLongestLibrary = 256 * 1024;
 inline constexpr wchar_t kReceiverClass[] = L"AfinoJanelaRecado";
 

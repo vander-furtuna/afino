@@ -40,13 +40,14 @@ inline std::string strengthText(const TrayStatus& s, const std::vector<Preset>& 
 // what is playing now: with nothing applied, the curve is flat
 inline Settings heardNow(const TrayStatus& s, const std::vector<Preset>& all = factoryPresets()) {
     const bool applied = s.on && s.ready && !s.comparing;
-    return applied ? build(bandsNow(s, all), s.mix) : Settings{};
+    return applied ? build(bandsNow(s, all), s.mix, true, s.preGain) : Settings{};
 }
 
-inline std::string soundPhrase(const TrayStatus& s, const Settings& heard) {
+inline std::string soundPhrase(const TrayStatus& s, const Settings& heard, bool advanced = false) {
     if (s.ready && !s.on && s.everywhere) return "Som original, só nesta saída";
     if (!s.on || !s.ready) return "Som original";
     if (s.comparing) return "Ouvindo sem efeito";
+    if (s.preGain) return "Pré-ganho manual de " + decibels(*s.preGain) + (advanced ? "" : ", escolhido no modo Avançado");
     if (std::lround(heard.preDb * 10) == 0) return "Sem mudança no volume";
     return "Volume reduzido em " + decibels(-heard.preDb).substr(1) + " para não distorcer";
 }

@@ -47,6 +47,7 @@ Uma memória dividida por saída, com o nome `Global\AfinoMotor-{GUID DA SAÍDA 
 | `version`, `created`, `prepared`, `refused`, `rate`, `channels`... | Motor | Prova de uso e diagnóstico |
 | `frames`, `busyTicks`, `slowestMicros` | Motor | Quanto som passou e quanto custou |
 | `inputEnergy`, `outputEnergy`, `lowestGainMilli` | Motor | Volume antes e depois, e quanto o limitador segurou |
+| `peakLeft`, `peakRight`, `held` | Motor. A bandeja zera ao ler | O pico de cada lado e quanto o limitador segurou desde a última leitura, para os medidores. Com mais de dois canais, eles se alternam entre os dois lados |
 
 Detalhes que importam:
 

@@ -47,7 +47,8 @@ As fórmulas são do Audio EQ Cookbook, publicado pelo W3C. Com `w = 2π·f/taxa
 ## Volume e proteção
 
 1. **Pré-ganho automático:** baixa o volume o quanto a curva sobe. O valor é o pior caso entre 44,1, 48 e 96 kHz.
-2. **Limitador:** segura os picos em 0 dB, sem atraso. A redução é imediata, fica 10 ms e solta em 80 ms. Todos os canais descem juntos, para o som não andar de lado.
+2. **Pré-ganho manual:** no modo Avançado, a pessoa pode trocar o valor automático pelo dela. Vale para a saída em uso e volta ao automático ao trocar de preset.
+3. **Limitador:** segura os picos em 0 dB, sem atraso. A redução é imediata, fica 10 ms e solta em 80 ms. Todos os canais descem juntos, para o som não andar de lado. Ele fica sempre ligado, também com o pré-ganho manual.
 
 ## Troca de ajuste sem estalo
 

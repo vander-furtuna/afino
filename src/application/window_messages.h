@@ -1,6 +1,7 @@
 // what the window and the tray say to each other: the window asks, the tray decides and answers how things are
 #pragma once
 #include "../core/preferences.h"
+#include "meters.h"
 #include <optional>
 #include <string>
 
@@ -20,10 +21,11 @@ struct TrayStatus {
     bool shortcutWorks = true;  // false when another program already has it
     bool everywhere = true;     // the main switch; when only the output is off, this one stays on
     std::optional<Draft> draft; // the filters, when they are no longer the ones of the preset
+    std::optional<float> preGain;  // the volume chosen by hand; none while it is automatic
 };
 
 struct WindowRequest {
-    enum class Kind { Hello, Choose, Switch, Change, Compare, Save, Rename, Remove, StartUp, Keys, ChooseAt, SwitchAt, Edit, Duplicate, Import } kind = Kind::Hello;
+    enum class Kind { Hello, Choose, Switch, Change, Compare, Save, Rename, Remove, StartUp, Keys, ChooseAt, SwitchAt, Edit, Duplicate, Import, Levels } kind = Kind::Hello;
     std::string preset;   // for Choose, ChooseAt, Save, Rename, Remove, Edit, Duplicate and Import
     bool on = false;      // for Switch, SwitchAt, Compare and StartUp
     Mix mix;              // for Change and Edit
@@ -31,6 +33,7 @@ struct WindowRequest {
     Shortcut shortcut = Shortcut::None;  // for Keys
     std::string output;   // for ChooseAt and SwitchAt
     std::optional<Draft> draft;  // for Edit and Import; in Edit, none goes back to the filters of the preset
+    std::optional<float> preGain;  // for Edit; none is the automatic volume
 };
 
 namespace detail {
@@ -61,7 +64,7 @@ inline std::optional<Shortcut> parseShortcut(const std::string& s) {
 inline std::string formatStatus(const TrayStatus& s) {
     const auto flag = [](bool b) { return b ? "1\n" : "0\n"; };
     return std::string("on=") + flag(s.on) + "ready=" + flag(s.ready) + "repair=" + flag(s.repair) + "output=" + detail::oneLine(s.output) + "\nmix=" + formatMix(s.mix) + "\ncomparing=" + flag(s.comparing) + "unsaved=" + flag(s.unsaved)
-        + "startup=" + flag(s.startUp) + "keys=" + std::to_string(static_cast<int>(s.shortcut)) + "\nkeyswork=" + flag(s.shortcutWorks) + "everywhere=" + flag(s.everywhere) + (s.draft ? "draft=" + formatDraft(*s.draft) + "\n" : "") + "preset=" + detail::oneLine(s.preset) + "\n";
+        + "startup=" + flag(s.startUp) + "keys=" + std::to_string(static_cast<int>(s.shortcut)) + "\nkeyswork=" + flag(s.shortcutWorks) + "everywhere=" + flag(s.everywhere) + (s.draft ? "draft=" + formatDraft(*s.draft) + "\n" : "") + (s.preGain ? "pregain=" + formatPreGain(*s.preGain) + "\n" : "") + "preset=" + detail::oneLine(s.preset) + "\n";
 }
 
 inline std::optional<TrayStatus> parseStatus(std::string text) {
@@ -80,12 +83,13 @@ inline std::optional<TrayStatus> parseStatus(std::string text) {
         else if (name == "keyswork") s.shortcutWorks = value == "1";
         else if (name == "everywhere") s.everywhere = value == "1";
         else if (name == "draft") s.draft = parseDraft(value);
+        else if (name == "pregain") s.preGain = parsePreGain(value);
         else if (name == "preset") { s.preset = value; complete = true; }
     }
     return complete ? std::optional(s) : std::nullopt;
 }
 
-inline constexpr char kNoDraft[] = "none";  // an empty text is a list without filters
+inline constexpr char kNoDraft[] = "none", kAutomatic[] = "auto";  // an empty text is a list without filters
 
 inline std::string formatRequest(const WindowRequest& r) {
     switch (r.kind) {
@@ -102,7 +106,8 @@ inline std::string formatRequest(const WindowRequest& r) {
         case WindowRequest::Kind::Keys: return "keys=" + std::to_string(static_cast<int>(r.shortcut)) + "\n";
         case WindowRequest::Kind::ChooseAt: return "chooseat=" + detail::oneLine(r.output) + "\t" + detail::oneLine(r.preset) + "\n";
         case WindowRequest::Kind::SwitchAt: return "switchat=" + detail::oneLine(r.output) + (r.on ? "\t1\n" : "\t0\n");
-        case WindowRequest::Kind::Edit: return "edit=" + detail::oneLine(r.preset) + "\t" + formatMix(r.mix) + "\t" + (r.draft ? formatDraft(*r.draft) : kNoDraft) + "\n";
+        case WindowRequest::Kind::Edit: return "edit=" + detail::oneLine(r.preset) + "\t" + formatMix(r.mix) + "\t" + (r.draft ? formatDraft(*r.draft) : kNoDraft) + "\t" + (r.preGain ? formatPreGain(*r.preGain) : kAutomatic) + "\n";
+        case WindowRequest::Kind::Levels: return "levels=1\n";
         default: return "hello=1\n";
     }
 }
@@ -111,6 +116,7 @@ inline std::optional<WindowRequest> parseRequest(std::string text) {
     std::string name, value;
     if (!detail::nextLine(text, name, value)) return std::nullopt;
     if (name == "hello") return WindowRequest{};
+    if (name == "levels") return WindowRequest{WindowRequest::Kind::Levels};
     if (name == "choose" && !value.empty()) return WindowRequest{WindowRequest::Kind::Choose, value};
     if (name == "save" && !value.empty()) return WindowRequest{WindowRequest::Kind::Save, value};
     if (name == "remove" && !value.empty()) return WindowRequest{WindowRequest::Kind::Remove, value};
@@ -139,13 +145,14 @@ inline std::optional<WindowRequest> parseRequest(std::string text) {
         return WindowRequest{WindowRequest::Kind::SwitchAt, "", rest == "1", {}, "", Shortcut::None, value.substr(0, tab)};
     }
     if (name == "edit") {
-        const size_t first = value.find('\t'), second = first == std::string::npos ? first : value.find('\t', first + 1);
-        if (second == std::string::npos || first == 0) return std::nullopt;
+        const size_t first = value.find('\t'), second = first == std::string::npos ? first : value.find('\t', first + 1), third = second == std::string::npos ? second : value.find('\t', second + 1);
+        if (third == std::string::npos || first == 0) return std::nullopt;
         WindowRequest r{WindowRequest::Kind::Edit, value.substr(0, first)};
         const auto mix = parseMix(value.substr(first + 1, second - first - 1));
-        const std::string rest = value.substr(second + 1);
+        const std::string rest = value.substr(second + 1, third - second - 1), gain = value.substr(third + 1);
+        if (gain != kAutomatic) r.preGain = parsePreGain(gain);
         if (rest != kNoDraft) r.draft = parseDraft(rest);
-        if (!mix || (rest != kNoDraft && !r.draft)) return std::nullopt;
+        if (!mix || (rest != kNoDraft && !r.draft) || (gain != kAutomatic && !r.preGain)) return std::nullopt;
         r.mix = *mix;
         return r;
     }

@@ -18,7 +18,7 @@
 
 namespace {
 
-constexpr UINT kIconMessage = WM_APP + 1, kRefreshMessage = WM_APP + 2, kShowMessage = WM_APP + 3, kTellMessage = WM_APP + 4;
+constexpr UINT kIconMessage = WM_APP + 1, kRefreshMessage = WM_APP + 2, kShowMessage = WM_APP + 3, kTellMessage = WM_APP + 4, kLevelsMessage = WM_APP + 5;
 constexpr UINT_PTR kBeatTimer = 1, kRefreshTimer = 2, kSaveTimer = 3;
 enum : UINT { kToggle = 1, kRepair, kStartUp, kOutputs, kUninstall, kQuit, kWindow, kShortcutFirst = 20, kPresetFirst = 100 };
 
@@ -74,7 +74,7 @@ std::vector<afino::Band> bandsOf(const wstring& output) {
 
 // ---- talking to the engine
 afino::Settings settingsFor(const wstring& output) {
-    afino::Settings s = afino::build(bandsOf(output), g_prefs.mixOf(utf8(upper(output))), g_prefs.plays(utf8(upper(output))));
+    afino::Settings s = afino::build(bandsOf(output), g_prefs.mixOf(utf8(upper(output))), g_prefs.plays(utf8(upper(output))), g_prefs.preGainOf(utf8(upper(output))));
     if (g_comparing && sameText(output, g_output.guid)) s = afino::originalAtSameVolume(s);
     s.owned = 1;
     return s;
@@ -136,7 +136,7 @@ void tellWindow(bool always = false) {
     if (!IsWindow(g_window)) { g_window = nullptr; return; }
     const afino::Draft* draft = g_prefs.draftOf(utf8(upper(g_output.guid)));
     const std::string text = afino::formatStatus({playsHere(), g_ready, g_repair, g_output.guid.empty() ? "" : utf8(g_output.name), presets()[presetOf(g_output.guid)].name, g_prefs.mixOf(utf8(upper(g_output.guid))), g_comparing, g_unsaved,
-        startsWithWindows(), g_prefs.shortcut, g_shortcutOk, g_prefs.on, draft ? std::optional(*draft) : std::nullopt});
+        startsWithWindows(), g_prefs.shortcut, g_shortcutOk, g_prefs.on, draft ? std::optional(*draft) : std::nullopt, g_prefs.preGainOf(utf8(upper(g_output.guid)))});
     bool lost = false;
     if (g_presetsTold != g_presetsVersion) {
         lost = sendText(g_window, g_main, kLibraryText, afino::formatLibrary(g_library.value_or(afino::Library{}))) == Sent::NoAnswer;
@@ -150,6 +150,22 @@ void tellWindow(bool always = false) {
     }
     if (!always && text == g_told) return;
     g_told = sendText(g_window, g_main, kStatusText, text) == Sent::Accepted && !lost ? text : "";
+}
+
+// the window asks many times a second while the meters are on the screen
+void tellLevels() {
+    static ULONGLONG last = 0;
+    afino::Levels levels;
+    const auto own = g_doors.find(upper(g_output.guid)), general = g_doors.find(L"GERAL");
+    Shared* s = nullptr;
+    // the general one is for when windows does not say to the engine which output it is in
+    for (const auto& door : {own, general}) if (!s && door != g_doors.end() && door->second->link.get() && door->second->link->version) s = door->second->link.get();
+    if (s) {
+        levels = {afino::peakToDb(s->peakLeft.exchange(0)), afino::peakToDb(s->peakRight.exchange(0)), -afino::peakToDb(1 - s->held.exchange(0))};
+        if (GetTickCount64() - last > 1000) levels = {};  // the highest since who knows when
+    }
+    last = GetTickCount64();
+    if (g_window) sendText(g_window, g_main, kLevelsText, afino::formatLevels(levels));
 }
 
 // ---- which output is playing
@@ -271,10 +287,10 @@ void change(const afino::Mix& mix) {
     changedAgain();
 }
 // a point of the curve moves as many times as a slider
-void edit(const std::string& preset, const afino::Mix& mix, const std::optional<afino::Draft>& draft) {
+void edit(const std::string& preset, const afino::Mix& mix, const std::optional<afino::Draft>& draft, const std::optional<float>& preGain) {
     if (g_output.guid.empty() || !afino::presetNamed(preset, presets())) return;
     const bool seen = !playsHere() || presets()[presetOf(g_output.guid)].name != preset;  // the icon speaks about these two
-    g_prefs.edit(utf8(upper(g_output.guid)), preset, mix, draft);
+    g_prefs.edit(utf8(upper(g_output.guid)), preset, mix, draft, preGain);
     if (seen) return changed();
     changedAgain();
 }
@@ -332,6 +348,7 @@ bool answer(HWND from, LPARAM message) {
     if (!request) return false;
     if (g_window != from || request->kind == afino::WindowRequest::Kind::Hello) { g_presetsTold = -1; g_devicesTold = "?"; }
     g_window = from;
+    if (request->kind == afino::WindowRequest::Kind::Levels) { PostMessageW(g_main, kLevelsMessage, 0, 0); return true; }
     // even a request that changes nothing gets the real state back, so the window never shows a wrong one
     PostMessageW(g_main, kTellMessage, 0, 0);
     if (request->kind == afino::WindowRequest::Kind::Switch && request->on != playsHere()) toggle();
@@ -339,7 +356,7 @@ bool answer(HWND from, LPARAM message) {
     if (request->kind == afino::WindowRequest::Kind::ChooseAt && hasEngine(request->output) && afino::presetNamed(request->preset, presets())) { g_prefs.chooseAt(request->output, request->preset); changed(); }
     if (request->kind == afino::WindowRequest::Kind::Compare) compare(request->on && g_ready);
     if (request->kind == afino::WindowRequest::Kind::Change && g_ready) change(request->mix);
-    if (request->kind == afino::WindowRequest::Kind::Edit && g_ready) edit(request->preset, request->mix, request->draft);
+    if (request->kind == afino::WindowRequest::Kind::Edit && g_ready) edit(request->preset, request->mix, request->draft, request->preGain);
     if (request->kind == afino::WindowRequest::Kind::Save && g_ready) savePreset(request->preset);
     if (request->kind == afino::WindowRequest::Kind::Rename) renamePreset(request->preset, request->newName);
     if (request->kind == afino::WindowRequest::Kind::Duplicate) duplicatePreset(request->preset, request->newName);
@@ -865,6 +882,7 @@ LRESULT CALLBACK mainProcedure(HWND w, UINT m, WPARAM a, LPARAM b) {
             return 0;
         case kShowMessage: openWindow(); return 0;
         case kTellMessage: tellWindow(true); return 0;
+        case kLevelsMessage: tellLevels(); return 0;
         case WM_COPYDATA: return answer(reinterpret_cast<HWND>(a), b);
         case kRefreshMessage: SetTimer(w, kRefreshTimer, 400, nullptr); return 0;
         case WM_TIMER: {

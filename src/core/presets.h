@@ -3,6 +3,7 @@
 #include "filters.h"
 #include <cstdio>
 #include <cstdlib>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -90,7 +91,8 @@ inline double peakDb(const Settings& s, double rate = 48000) {
 }
 
 // strength scales the gains; the volume drops by the highest point so nothing distorts
-inline Settings build(const std::vector<Band>& bands, const Mix& mix, bool on = true) {
+// a volume chosen by the person takes the place of that drop, and then only the limiter holds the peaks
+inline Settings build(const std::vector<Band>& bands, const Mix& mix, bool on = true, std::optional<float> preGain = std::nullopt) {
     Settings s;
     s.on = on;
     for (Band b : bands) {
@@ -101,7 +103,9 @@ inline Settings build(const std::vector<Band>& bands, const Mix& mix, bool on = 
     if (mix.bass != 0) s.bands[s.count++] = {Kind::LowShelf, 120, mix.bass, 0.71f};
     if (mix.mid != 0) s.bands[s.count++] = {Kind::Bell, 1000, mix.mid, 0.6f};
     if (mix.treble != 0) s.bands[s.count++] = {Kind::HighShelf, 5000, mix.treble, 0.71f};
+    s.preDb = preGain.value_or(0);
     sanitize(s);
+    if (preGain) return s;
     // the top moves a little with the sample rate, so take the highest of the usual ones
     for (const double rate : {44100.0, 48000.0, 96000.0}) s.preDb = std::fmin(s.preDb, static_cast<float>(-peakDb(s, rate)));
     return s;

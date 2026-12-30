@@ -46,7 +46,7 @@ LRESULT CALLBACK procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
         if (request->kind == afino::WindowRequest::Kind::Save) lookAtFiles(g_tray.window);
         if (request->kind == afino::WindowRequest::Kind::Choose) g_tray.status.preset = request->preset;
         if (request->kind == afino::WindowRequest::Kind::Change || request->kind == afino::WindowRequest::Kind::Edit) g_tray.status.mix = request->mix;
-        if (request->kind == afino::WindowRequest::Kind::Edit) g_tray.status.draft = request->draft;
+        if (request->kind == afino::WindowRequest::Kind::Edit) { g_tray.status.draft = request->draft; g_tray.status.preGain = request->preGain; }
         if (request->kind == afino::WindowRequest::Kind::Save) {
             for (const auto& p : afino::factoryPresets())
                 if (p.name == g_tray.status.preset) g_tray.library.save(request->preset, afino::frozen(p.bands, g_tray.status.mix));
@@ -109,7 +109,7 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
     g_tray = {};
     const DWORD code = runWindow();
     CHECK(code == 0);
-    REQUIRE(g_tray.asked.size() == 18);
+    REQUIRE(g_tray.asked.size() == 20);
     CHECK(g_tray.asked[0].kind == afino::WindowRequest::Kind::Hello);
     CHECK(g_tray.asked[1].kind == afino::WindowRequest::Kind::Choose);
     CHECK(g_tray.asked[1].preset == "Voz clara");
@@ -154,6 +154,9 @@ TEST_CASE("the window asks the tray for the preset and the tone and shows what i
         REQUIRE(g_tray.asked[i].draft->size() == 6);
         CHECK(g_tray.asked[i].draft->back().band.gainDb == (i == 16 ? -2.5f : 0));
     }
+    // the volume by hand starts where the automatic one was
+    CHECK(afino::samePreGain(g_tray.asked[18].preGain, afino::build(afino::playing(*g_tray.asked[18].draft), g_tray.asked[18].mix).preDb));
+    CHECK(afino::samePreGain(g_tray.asked[19].preGain, -3.0f));
     // everything comes from its own folder, so it opens on a computer without the windows app runtime
     CHECK(g_tray.ownFiles > 10);
     CHECK(g_tray.installedFiles == 0);

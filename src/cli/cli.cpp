@@ -5,6 +5,7 @@
 #include <propsys.h>
 #include <propidl.h>
 #include <psapi.h>
+#include <array>
 #include <cstdio>
 #include <cwchar>
 #include <string>
@@ -192,6 +193,31 @@ int test() {
         config->UnlockForProcess();
         rt->Release(); config->Release(); apo->Release();
     }
+    // the meters: each side on its own, and what the limiter had to hold
+    bool levels = true;
+    {
+        TestFormat format(48000, 2);
+        std::vector<float> buffer(960);
+        IAudioProcessingObject* apo = nullptr;
+        IAudioProcessingObjectConfiguration* config = nullptr;
+        IAudioProcessingObjectRT* rt = nullptr;
+        ApoConnectionDescriptor d{0, reinterpret_cast<UINT_PTR>(buffer.data()), 480, &format, 0};
+        ApoConnectionDescriptor* pd = &d;
+        link->settings.write({});
+        if (FAILED(factory->CreateInstance(nullptr, kIidApo, reinterpret_cast<void**>(&apo))) || FAILED(apo->QueryInterface(kIidApoConfig, reinterpret_cast<void**>(&config))) ||
+            FAILED(apo->QueryInterface(kIidApoRt, reinterpret_cast<void**>(&rt))) || FAILED(apo->Initialize(sizeof start, reinterpret_cast<BYTE*>(&start))) || FAILED(config->LockForProcess(1, &pd, 1, &pd))) { puts("FALHOU: o motor recusou a preparação."); return 1; }
+        const auto close = [](float a, float b) { return std::fabs(a - b) < 0.001f; };
+        for (const auto& [left, right, most, held] : {std::array{0.5f, 0.25f, 0.5f, 0.0f}, std::array{2.0f, 1.0f, 1.0f, 0.5f}}) {
+            for (float* one : {&buffer[0], &buffer[1]}) for (int i = 0; i < 480; ++i) one[i * 2] = one == &buffer[0] ? left : right;
+            for (auto* old : {&link->peakLeft, &link->peakRight, &link->held}) old->store(0);
+            ApoConnectionProperty p{reinterpret_cast<UINT_PTR>(buffer.data()), 480, kBufferValid, 0};
+            ApoConnectionProperty* pp = &p;
+            rt->APOProcess(1, &pp, 1, &pp);
+            levels = levels && close(link->peakLeft, most) && close(link->peakRight, right * (1 - held)) && close(link->held, held);
+        }
+        config->UnlockForProcess();
+        rt->Release(); config->Release(); apo->Release();
+    }
     // a preset that belongs to the app stops when the app stops saying it is alive
     bool alive = true;
     {
@@ -221,8 +247,8 @@ int test() {
         config->UnlockForProcess();
         rt->Release(); config->Release(); apo->Release();
     }
-    const bool ok = worst < 0.1 && alive;
-    printf("%s: %zu presets, %d medidas, maior erro de %.3f dB (limite 0,1).\nQuando o app fecha, o som original volta: %s.\nNada foi instalado.\n", ok ? "PASSOU" : "FALHOU", afino::factoryPresets().size(), runs, worst, alive ? "sim" : "não");
+    const bool ok = worst < 0.1 && alive && levels;
+    printf("%s: %zu presets, %d medidas, maior erro de %.3f dB (limite 0,1).\nQuando o app fecha, o som original volta: %s.\nOs medidores conferem: %s.\nNada foi instalado.\n", ok ? "PASSOU" : "FALHOU", afino::factoryPresets().size(), runs, worst, alive ? "sim" : "não", levels ? "sim" : "não");
     return ok ? 0 : 1;
 }
 

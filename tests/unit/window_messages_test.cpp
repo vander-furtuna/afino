@@ -146,3 +146,17 @@ TEST_CASE("each problem offers the way out that solves it") {
     CHECK(noticeAction(TrayLink::Connected, {true, false, false, "Fones", "Rock"}) == NoticeAction::AddOutput);
     CHECK(noticeAction(TrayLink::Connected, {true, false, false, "", "Plano"}) == NoticeAction::None);
 }
+
+TEST_CASE("the volume by hand crosses between the programs") {
+    TrayStatus s{true, true, false, "Fones", "Rock"};
+    CHECK_FALSE(parseStatus(formatStatus(s))->preGain);
+    s.preGain = -3.5f;
+    CHECK(samePreGain(parseStatus(formatStatus(s))->preGain, -3.5f));
+    WindowRequest r{Ask::Edit, "Rock"};
+    CHECK_FALSE(parseRequest(formatRequest(r))->preGain);
+    r.preGain = -3.5f;
+    CHECK(samePreGain(parseRequest(formatRequest(r))->preGain, -3.5f));
+    CHECK_FALSE(parseRequest("edit=Rock\t0;0;0;100\tnone"));
+    CHECK_FALSE(parseRequest("edit=Rock\t0;0;0;100\tnone\tx"));
+    CHECK(parseRequest(formatRequest({Ask::Levels}))->kind == Ask::Levels);
+}

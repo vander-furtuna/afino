@@ -117,3 +117,17 @@ TEST_CASE("a preset for another output does not turn everything on") {
     p.on = true;
     CHECK(p.plays("{A}"));
 }
+
+TEST_CASE("the volume by hand is kept for each output until another preset is picked") {
+    Preferences p;
+    p.edit("{A}", "Rock", {}, std::nullopt, -3.5f);
+    const Preferences back = parsePreferences(formatPreferences(p));
+    CHECK(samePreGain(back.preGainOf("{A}"), -3.5f));
+    CHECK_FALSE(back.preGainOf("{B}"));
+    CHECK(parsePreferences("{a}.PREGANHO=9999").preGainOf("{A}") == kHighestPreDb);
+    CHECK_FALSE(parsePreferences("{a}.PREGANHO=x").preGainOf("{A}"));
+    p.choose("{A}", "Rock");
+    CHECK(p.preGainOf("{A}"));
+    p.choose("{A}", "Jazz");  // what was right for one curve can be too loud for another
+    CHECK_FALSE(p.preGainOf("{A}"));
+}

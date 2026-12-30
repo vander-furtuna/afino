@@ -80,6 +80,12 @@ inline std::optional<float> readQuality(const std::string& text) {
     return static_cast<float>(std::round(std::clamp(t->value, 0.1, 10.0) * 100) / 100);
 }
 
+inline std::optional<float> readPreGain(const std::string& text) {
+    const auto t = readNumber(text);
+    if (!t || t->kilo) return std::nullopt;
+    return static_cast<float>(std::round(std::clamp<double>(t->value, kLowestPreDb, kHighestPreDb) * 10) / 10);
+}
+
 // three digits are finer than anyone hears, and easy to read
 inline float roundHertz(double hz) {
     hz = std::clamp(hz, 20.0, 20000.0);
@@ -90,14 +96,34 @@ inline float stepHertz(float hz, int steps) { return roundHertz(hz * std::pow(2,
 inline float stepDecibels(float db, int steps) { return static_cast<float>(std::clamp(std::round(db * 10) / 10 + steps * 0.5, -24.0, 24.0)); }
 inline float stepQuality(float q, int steps) { return static_cast<float>(std::clamp(std::round(q * std::pow(1.1, steps) * 100) / 100, 0.1, 10.0)); }
 
+// ---- the volume before the filters
+inline float automaticPreGain(const TrayStatus& s, const std::vector<Preset>& all) { return build(bandsNow(s, all), s.mix).preDb; }
+inline float stepPreGain(float db, int steps) { return static_cast<float>(std::clamp<double>(std::round(db * 10) / 10 + steps * 0.5, kLowestPreDb, kHighestPreDb)); }
+// only when the person asked for more volume than the curve leaves room for
+inline std::string preGainAdvice(const TrayStatus& s, const std::vector<Preset>& all) {
+    const float room = automaticPreGain(s, all);
+    if (!s.preGain || std::lround(*s.preGain * 10) <= std::lround(room * 10)) return "";
+    return "Acima de " + decibels(room) + ", que é o valor automático, os picos podem passar do limite. O Afino segura esses picos, mas o som pode perder impacto.";
+}
+
+inline std::string metersText(const Meters& m, bool applied) {
+    if (m.peak() <= kQuietDb) return "Nada tocando agora.";
+    const std::string peak = "Pico na saída: " + decibels(m.peak()) + ".";
+    if (!applied) return peak;
+    // a tenth of a dB is not something to worry about
+    if (m.held() > 0.1f) return peak + " O Afino segurou até " + decibels(m.held()).substr(1) + " dos picos.";
+    return peak + " Sem distorção.";
+}
+
 // ---- the filters
 struct Edit {
     std::string preset;
     Mix mix;
     std::optional<Draft> draft;  // none while the preset is as it was saved
+    std::optional<float> preGain;
 };
-inline Edit editOf(const TrayStatus& s) { return {s.preset, s.mix, s.draft}; }
-inline bool sameEdit(const Edit& a, const Edit& b) { return a.preset == b.preset && sameMix(a.mix, b.mix) && sameDraft(a.draft, b.draft); }
+inline Edit editOf(const TrayStatus& s) { return {s.preset, s.mix, s.draft, s.preGain}; }
+inline bool sameEdit(const Edit& a, const Edit& b) { return a.preset == b.preset && sameMix(a.mix, b.mix) && sameDraft(a.draft, b.draft) && samePreGain(a.preGain, b.preGain); }
 
 // the strength is already in the gains, so each number is what plays
 inline Draft shownBands(const TrayStatus& s, const std::vector<Preset>& all) {
@@ -110,7 +136,7 @@ inline Draft shownBands(const TrayStatus& s, const std::vector<Preset>& all) {
 
 // the strength went into the gains; what became equal to the preset again is not a change
 inline Edit edited(const TrayStatus& s, const Draft& now, const std::vector<Preset>& all) {
-    Edit e{s.preset, s.mix, now};
+    Edit e{s.preset, s.mix, now, s.preGain};
     e.mix.strength = 100;
     Draft original;
     if (const Preset* preset = presetNamed(s.preset, all)) for (const Band& b : preset->bands) original.push_back({b});
