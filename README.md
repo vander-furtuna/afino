@@ -40,7 +40,7 @@ Com o Visual Studio 2022 ou mais novo, carga **Desenvolvimento para desktop com 
 
 ## Participar
 
-Leia o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md). Falhas de segurança seguem o [SECURITY.md](SECURITY.md).
+Leia o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md). Falhas de segurança seguem o [SECURITY.md](SECURITY.md). A assinatura dos programas segue a [Code signing policy](CODE_SIGNING_POLICY.md).
 
 ## Licença
 

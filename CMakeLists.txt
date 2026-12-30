@@ -43,7 +43,7 @@ target_compile_definitions(afino_windows INTERFACE UNICODE _UNICODE _CRT_SECURE_
 target_include_directories(afino_windows INTERFACE ${CMAKE_BINARY_DIR}/generated src/windows)
 
 # ---- programs; the file names on the right are already in use on windows, so they stay
-add_library(engine SHARED src/engine/engine.cpp src/engine/engine.def)
+add_library(engine SHARED src/engine/engine.cpp src/engine/engine.def src/engine/engine.rc)
 target_link_libraries(engine PRIVATE afino_windows)
 set_target_properties(engine PROPERTIES OUTPUT_NAME motor)
 

@@ -42,7 +42,7 @@ As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho,
 
 ## Etapa 6 e distribuição
 
-**21. Assinar?** Perguntar à Microsoft se ela assina um efeito de uso geral antes de gastar. Sem assinatura, há o aviso do SmartScreen e a chave da proteção ligada.
+**21. Assinar?** Perguntar à Microsoft se ela assina um efeito de uso geral antes de gastar. Sem assinatura, há o aviso do SmartScreen e a chave da proteção ligada. Para o instalador, o pedido gratuito à SignPath Foundation está preparado em [16-code-signing.md](16-code-signing.md), sem nada enviado.
 
 **22. Como distribuir?** Página no GitHub, site próprio ou winget. O repositório é privado hoje.
 

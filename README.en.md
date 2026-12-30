@@ -27,7 +27,7 @@ Code, file names, branches, commits and pull request titles are in English. App 
 - **Tests:** unit and integration tests use Catch2, and the sound is checked against SciPy. None of them installs anything.
 - **Git Flow:** branch from `develop` as `feature/<name>` and use Conventional Commits.
 
-The full guide is in [CONTRIBUTING.md](CONTRIBUTING.md), in Portuguese. Report security problems as described in [SECURITY.md](SECURITY.md).
+The full guide is in [CONTRIBUTING.md](CONTRIBUTING.md), in Portuguese. Report security problems as described in [SECURITY.md](SECURITY.md). See also the [Code signing policy](CODE_SIGNING_POLICY.md).
 
 ## License
 
