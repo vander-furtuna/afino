@@ -35,6 +35,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 
 ### Fixed
 
+- No Windows 10, os ícones de abrir janela e da lixeira usam a fonte que ele tem.
 - O instalador silencioso terminava com sucesso mesmo quando uma saída recusava o motor.
 - Uma instalação interrompida entre duas gravações no registro deixava um valor na saída de som.
 - A janela aberta por um Terminal de administrador não mostrava a saída de som.

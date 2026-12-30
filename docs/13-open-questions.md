@@ -10,7 +10,7 @@ As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho,
 
 **6. Linguagem da janela.** [Decidido] C++, depois de medir as duas. Veja a decisão [0006](adr/0006-window-in-cpp.md).
 
-**7. Só Windows 11, ou 10 também?** A modelagem sugere só o 11 no começo.
+**7. Só Windows 11, ou 10 também?** A modelagem sugere só o 11 no começo. Em 30/12/2026, todos os testes do roteiro passaram numa máquina virtual com Windows 10. Falta Vander decidir se o Windows 10 entra como compatível.
 
 **8. O Windows App SDK vai junto ou é instalado à parte?** [Decidido] Junto, só com as partes usadas. Veja a decisão [0008](adr/0008-window-carries-its-runtime.md).
 

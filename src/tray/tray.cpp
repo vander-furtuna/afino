@@ -498,7 +498,7 @@ Part g_focus = kNone, g_hover = kNone, g_down = kNone;
 bool g_keyboard = false;
 ULONGLONG g_closedAt = 0;
 HFONT g_title, g_body, g_small, g_icons;
-constexpr wchar_t kOpenGlyph[] = L"\uE8A7", kOpenHint[] = L"Abrir janela";  // a square with an arrow going out
+constexpr wchar_t kOpenHint[] = L"Abrir janela";
 
 int px(int v) { return MulDiv(v, g_dpi, 96); }
 RECT area(Part p) {
@@ -824,7 +824,7 @@ void open() {
     g_title = makeFont(px(16), FW_SEMIBOLD);
     g_body = makeFont(px(14), FW_NORMAL);
     g_small = makeFont(px(12), FW_NORMAL);
-    g_icons = CreateFontW(-px(16), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe Fluent Icons");
+    g_icons = makeIconFont(px(16));
     g_hover = g_down = kNone;
     g_hoverRow = -1;
     g_focus = kNone;  // a space meant for the music player must not turn the equalizer off

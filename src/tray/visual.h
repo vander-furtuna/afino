@@ -1,5 +1,6 @@
 // colours, fonts and the tuning fork, following the person's windows theme
 #pragma once
+#include "../windows/fonts.h"
 #include <windows.h>
 #include <algorithm>
 #include <cmath>
@@ -124,17 +125,6 @@ inline HICON trayIcon(IconState state, int size) {
     }
     picture.GetHICON(&icon);
     return icon;
-}
-
-inline bool haveFont(const wchar_t* name) {
-    HDC dc = GetDC(nullptr);
-    LOGFONTW f{};
-    f.lfCharSet = DEFAULT_CHARSET;
-    lstrcpynW(f.lfFaceName, name, LF_FACESIZE);
-    bool found = false;
-    EnumFontFamiliesExW(dc, &f, [](const LOGFONTW*, const TEXTMETRICW*, DWORD, LPARAM p) { *reinterpret_cast<bool*>(p) = true; return 0; }, reinterpret_cast<LPARAM>(&found), 0);
-    ReleaseDC(nullptr, dc);
-    return found;
 }
 
 inline HFONT makeFont(int pixels, int weight) {
