@@ -12,7 +12,7 @@ Três ou quatro bem diferentes valem mais do que dez parecidos. Nesta ordem:
 4. **Um com fone Bluetooth de outra marca.**
 5. **Um usado para jogos,** com os jogos que a pessoa já tem.
 
-Precisa ser Windows 11, com processador Intel ou AMD de 64 bits.
+Precisa ter processador Intel ou AMD de 64 bits. Prefira o Windows 11, que é o alvo do projeto. O Windows 10 só será anunciado como compatível depois de passar no teste básico num computador real, então um com ele também ajuda.
 
 ## Antes de começar
 
@@ -91,6 +91,7 @@ Se algo falhar na instalação, clique em "Ver detalhes" antes de fechar e fotog
 | --- | --- | --- | --- |
 | PC de Vander, fones Realtek | Passou, sem seguir este roteiro | Um jogo teve som | Detalhes em [11-tests-and-results.md](11-tests-and-results.md) |
 | PC de Vander, JBL Tune 780NC por Bluetooth | Som, reinício e remoção passaram | Reconexão e chamada passaram | O motor fica na etapa da mistura |
+| Máquina virtual com Windows 10 | Passou, segundo Vander | Todos os testes passaram, sem lista do que foi feito | O ícone de abrir a janela, na bandeja, aparecia como um quadrado. Corrigido e conferido lá. O aviso do SmartScreen apareceu, como esperado sem assinatura. O som de uma máquina virtual é simulado, então não conta como outra placa de som |
 
 ## Quando a etapa termina
 

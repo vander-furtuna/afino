@@ -1,10 +1,9 @@
 // the red bin that marks what cannot be taken back, for the menus and dialogs that windows itself draws
 #pragma once
+#include "fonts.h"
 #include "windows_preferences.h"
 #include <commctrl.h>
 #include <iterator>
-
-inline constexpr wchar_t kBinGlyph[] = L"\uE74D";
 
 // the critical color of windows 11
 inline COLORREF destructiveColor(bool dark) { return dark ? RGB(0xFF, 0x99, 0xA4) : RGB(0xC4, 0x2B, 0x1C); }
@@ -18,7 +17,7 @@ inline HBITMAP glyphBitmap(const wchar_t* glyph, int size, COLORREF color, bool 
     if (!made) return nullptr;
     const HDC dc = CreateCompatibleDC(nullptr);
     const HGDIOBJ oldBitmap = SelectObject(dc, made);
-    const HFONT font = CreateFontW(-size, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe Fluent Icons");
+    const HFONT font = makeIconFont(size);
     const HGDIOBJ oldFont = SelectObject(dc, font);
     SetTextColor(dc, RGB(255, 255, 255));
     SetBkMode(dc, TRANSPARENT);
