@@ -1110,7 +1110,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         card(L"\uE74D", L"Desinstalar", L"Remove o Afino e devolve o som original. Você escolhe se guarda os presets.", uninstall);
 
         group(L"Sobre");
-        card(L"\uE946", L"Afino " + wide(AFINO_VERSION_TEXT), L"Código aberto, com a licença Apache 2.0. Os presets tradicionais usam ganhos do Android Open Source Project. A janela usa partes do Windows App SDK, da Microsoft.", nullptr);
+        card(L"\uE946", L"Afino " + wide(AFINO_VERSION_TEXT), L"Versão beta: pode ter falhas. Código aberto, com a licença Apache 2.0. Os presets tradicionais usam ganhos do Android Open Source Project. A janela usa partes do Windows App SDK, da Microsoft.", nullptr);
     }
 
     void solve() {

@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.25)
-project(Afino VERSION 0.4.0 DESCRIPTION "Sound equalizer for Windows" LANGUAGES CXX RC)
+project(Afino VERSION 0.5.0 DESCRIPTION "Sound equalizer for Windows" LANGUAGES CXX RC)
+set(AFINO_PRERELEASE "beta.1")  # empty in a final version
+set(AFINO_FULL_VERSION ${PROJECT_VERSION})
+if(AFINO_PRERELEASE)
+  string(APPEND AFINO_FULL_VERSION "-${AFINO_PRERELEASE}")
+endif()
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Afino builds with 64-bit MSVC. See CONTRIBUTING.md.")
@@ -43,7 +48,12 @@ target_compile_definitions(afino_windows INTERFACE UNICODE _UNICODE _CRT_SECURE_
 target_include_directories(afino_windows INTERFACE ${CMAKE_BINARY_DIR}/generated src/windows)
 
 # ---- programs; the file names on the right are already in use on windows, so they stay
+# the build does not see by itself that the version or the icon inside a .rc changed
+set(version_file ${CMAKE_BINARY_DIR}/generated/version.h)
+set(icon ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/afino.ico)
+
 add_library(engine SHARED src/engine/engine.cpp src/engine/engine.def src/engine/engine.rc)
+set_source_files_properties(src/engine/engine.rc PROPERTIES OBJECT_DEPENDS ${version_file})
 target_link_libraries(engine PRIVATE afino_windows)
 set_target_properties(engine PROPERTIES OUTPUT_NAME motor)
 
@@ -52,10 +62,8 @@ target_link_libraries(cli PRIVATE afino_windows psapi)
 target_link_options(cli PRIVATE /ENTRY:wmainCRTStartup)
 set_target_properties(cli PROPERTIES OUTPUT_NAME afino-teste)
 
-# the build does not see by itself that the icon inside a .rc changed
-set(icon ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/afino.ico)
 add_executable(tray WIN32 src/tray/tray.cpp src/tray/tray.rc)
-set_source_files_properties(src/tray/tray.rc PROPERTIES OBJECT_DEPENDS ${icon})
+set_source_files_properties(src/tray/tray.rc PROPERTIES OBJECT_DEPENDS "${version_file};${icon};${CMAKE_BINARY_DIR}/generated/tray.manifest")
 target_link_libraries(tray PRIVATE afino_windows gdi32 gdiplus dwmapi wtsapi32 comctl32 uxtheme)
 target_link_options(tray PRIVATE /MANIFEST:NO)
 set_target_properties(tray PROPERTIES OUTPUT_NAME afino)
@@ -68,7 +76,7 @@ if(AFINO_BUILD_WINDOW)
   target_link_libraries(window PRIVATE afino_windows windows_app_sdk)
   target_link_options(window PRIVATE /MANIFEST:NO)
   set_target_properties(window PROPERTIES OUTPUT_NAME afino-janela RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/janela)
-  set_source_files_properties(src/window/window.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/window/window.xaml;${icon}")
+  set_source_files_properties(src/window/window.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/window/window.xaml;${version_file};${icon};${CMAKE_BINARY_DIR}/generated/window.manifest")
   add_custom_command(TARGET window POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory ${AFINO_WINDOW_PARTS} $<TARGET_FILE_DIR:window>)
 endif()
 
@@ -89,7 +97,7 @@ set(carried ${CMAKE_BINARY_DIR}/bin/motor.dll ${CMAKE_BINARY_DIR}/bin/afino.exe)
 if(AFINO_BUILD_WINDOW)
   list(APPEND carried ${CMAKE_BINARY_DIR}/bin/janela/afino-janela.exe ${AFINO_WINDOW_CABINET})
 endif()
-set_source_files_properties(src/installer/installer.rc PROPERTIES OBJECT_DEPENDS "${carried};${icon}")
+set_source_files_properties(src/installer/installer.rc PROPERTIES OBJECT_DEPENDS "${carried};${version_file};${icon};${CMAKE_BINARY_DIR}/generated/installer.manifest")
 afino_add_installer(installer "Instalar Afino")
 # pretends the audio service but really changes the registry: only for a virtual machine
 afino_add_installer(installer_simulated simulado)

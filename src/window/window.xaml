@@ -635,7 +635,7 @@
     <RowDefinition Height="Auto"/>
     <RowDefinition Height="*"/>
   </Grid.RowDefinitions>
-  <TitleBar x:Name="TitleArea" Title="Afino"/>
+  <TitleBar x:Name="TitleArea" Title="Afino" Subtitle="Beta"/>
   <NavigationView x:Name="Menu" Grid.Row="1" OpenPaneLength="232" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="False">
     <NavigationView.PaneHeader>
       <Grid Margin="16,4,16,12" ColumnSpacing="8" HorizontalAlignment="Stretch">
