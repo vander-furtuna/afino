@@ -64,7 +64,7 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 
 ## Próximos passos
 
-1. Abrir o projeto e publicar a versão beta, na ordem de [16-beta-release.md](16-beta-release.md).
+1. Acompanhar as issues da [v0.5.0-beta.1](https://github.com/vander-furtuna/afino/releases/tag/v0.5.0-beta.1), publicada em 31/12/2026. O registro está em [16-beta-release.md](16-beta-release.md).
 2. Publicar a landing page, que está no repositório `afino-site`, e ligar o botão de baixar à versão.
 3. Etapa 6: outros computadores, placas de som e jogos, com o roteiro de [15-compatibility-tests.md](15-compatibility-tests.md).
 
