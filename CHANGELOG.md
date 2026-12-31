@@ -1,8 +1,12 @@
 # Changelog
 
-O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões seguem o [SemVer](https://semver.org/). Nenhuma versão foi publicada ainda.
+O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões seguem o [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.5.0-beta.1] - 2026-12-31
+
+Primeira versão pública, em beta.
 
 ### Added
 
@@ -46,3 +50,6 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/) e as versões 
 - Espaço ou Enter logo depois de abrir o painel da bandeja desligava o equalizador, porque a chave já vinha selecionada.
 - O motor não entrava em saídas cujo driver aponta para efeitos que o Windows não encontra, como um fone Bluetooth JBL. O instalador agora anota o motor fora da lista desses efeitos, sem mexer nela.
 - O ícone da bandeja ficava fino demais, principalmente em 16 pixels.
+
+[Unreleased]: https://github.com/vander-furtuna/afino/compare/v0.5.0-beta.1...develop
+[0.5.0-beta.1]: https://github.com/vander-furtuna/afino/releases/tag/v0.5.0-beta.1

@@ -13,16 +13,23 @@ Preparo da primeira versão pública, a `v0.5.0-beta.1`. Decisão de Vander em 3
 
 ## Ordem
 
-1. Juntar este preparo à `develop`.
-2. Criar a branch `release/0.5.0`, fechar o [CHANGELOG.md](../CHANGELOG.md) com a data e abrir o PR para a `main`.
-3. Instalar por cima no PC de Vander o instalador dessa branch e conferir som, versão e desinstalação.
-4. **Vander confirma** e torna o repositório público. Depois disso, cópias podem ficar com outras pessoas, mesmo que ele volte a ser privado.
-5. No GitHub, ligar o relato privado de falhas de segurança e proteger a `main` e a `develop`.
-6. Fazer o merge na `main`, criar a tag `v0.5.0-beta.1` e esperar o GitHub gerar o instalador.
-7. Publicar em Releases, marcada como **pre-release**, com o instalador e o SHA-256.
-8. Levar a `main` de volta para a `develop`.
+1. **Feito:** juntar este preparo à `develop`.
+2. **Feito:** criar a branch `release/0.5.0`, fechar o [CHANGELOG.md](../CHANGELOG.md) com a data e abrir o PR para a `main`.
+3. **Feito em 31/12/2026:** instalar por cima no PC de Vander e conferir som, versão e desinstalação. A branch não mudou o código depois desse teste.
+4. **Feito:** Vander confirma e torna o repositório público. Depois disso, cópias podem ficar com outras pessoas, mesmo que ele volte a ser privado.
+5. **Feito:** no GitHub, ligar o relato privado de falhas de segurança e proteger a `main` e a `develop`.
+6. **Feito em 31/12/2026:** fazer o merge na `main`, criar a tag `v0.5.0-beta.1` e esperar o GitHub gerar o instalador.
+7. **Feito em 31/12/2026:** instalar por cima o arquivo gerado pelo GitHub, que é o que as pessoas vão baixar, e conferir o som.
+8. **Feito em 31/12/2026:** publicar em Releases, marcada como **pre-release**, com o instalador e o SHA-256. O GitHub troca o espaço do nome por ponto: `Instalar.Afino.exe`.
+9. **Feito em 31/12/2026:** levar a `main` de volta para a `develop`.
 
 A tag precisa ser igual à versão do `CMakeLists.txt`: `scripts/check-release-files.ps1` recusa uma diferente. Na próxima beta, mude `AFINO_PRERELEASE` para `beta.2`. Na versão final, deixe vazio.
+
+## Se o antivírus acusar o instalador
+
+O Microsoft Defender acusou o instalador gerado pelo GitHub de `Trojan:Win32/Sabsik.FL.A!ml`. Era alarme falso: o arquivo foi enviado à Microsoft, que respondeu que ele não é malware e retirou a detecção em 31/12/2026.
+
+A próxima versão é outro arquivo e pode ser acusada de novo. Antes de publicar, abra o instalador do GitHub com o antivírus ligado. Se ele acusar, envie o arquivo em <https://www.microsoft.com/wdsi/filesubmission> e espere a resposta. Não desligue o antivírus nem crie exceção.
 
 ## Notas da versão
 

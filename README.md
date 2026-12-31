@@ -15,12 +15,12 @@ Equalizador de som nativo para Windows 11, leve e de código aberto. [Read in En
 
 ## Baixar
 
-As versões ficam em [Releases](https://github.com/vander-furtuna/afino/releases), no arquivo `Instalar Afino.exe`. Precisa do Windows 11, com processador Intel ou AMD de 64 bits, e de permissão de administrador para instalar.
+As versões ficam em [Releases](https://github.com/vander-furtuna/afino/releases), no arquivo `Instalar.Afino.exe`. Precisa do Windows 11, com processador Intel ou AMD de 64 bits, e de permissão de administrador para instalar.
 
 **O Windows mostra um aviso ao abrir o instalador,** porque ele ainda não tem assinatura digital. Confira se baixou desta página e escolha "Mais informações" e "Executar assim mesmo". Cada versão traz o SHA-256 do arquivo, para você comparar:
 
 ```powershell
-Get-FileHash '.\Instalar Afino.exe'
+Get-FileHash '.\Instalar.Afino.exe'
 ```
 
 ## Antes de instalar
