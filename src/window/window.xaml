@@ -635,21 +635,23 @@
     <RowDefinition Height="Auto"/>
     <RowDefinition Height="*"/>
   </Grid.RowDefinitions>
-  <TitleBar x:Name="TitleArea" Title="Afino"/>
+  <TitleBar x:Name="TitleArea" Title="Afino" Subtitle="Beta">
+    <TitleBar.LeftHeader>
+      <Image x:Name="AppIcon" Width="28" Height="28" Margin="12,0,-6,0" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw"/>
+    </TitleBar.LeftHeader>
+  </TitleBar>
   <NavigationView x:Name="Menu" Grid.Row="1" OpenPaneLength="232" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="False">
     <NavigationView.PaneHeader>
       <Grid Margin="16,4,16,12" ColumnSpacing="8" HorizontalAlignment="Stretch">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
-        <Image x:Name="AppIcon" Width="32" Height="32" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw"/>
-        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+        <StackPanel VerticalAlignment="Center">
           <TextBlock x:Name="StateText" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
           <TextBlock x:Name="ShortcutText" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </StackPanel>
-        <ToggleSwitch x:Name="OnSwitch" Grid.Column="2" MinWidth="0" VerticalAlignment="Center" IsEnabled="False"
+        <ToggleSwitch x:Name="OnSwitch" Grid.Column="1" MinWidth="0" VerticalAlignment="Center" IsEnabled="False"
                       OnContent="" OffContent="" AutomationProperties.Name="Equalizador"/>
       </Grid>
     </NavigationView.PaneHeader>

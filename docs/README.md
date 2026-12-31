@@ -34,6 +34,7 @@ Os nomes de arquivos e pastas estão em inglês, e os textos, em português.
 | [13-open-questions.md](13-open-questions.md) | Perguntas em aberto, com opções, sem decidir por Vander |
 | [14-risks.md](14-risks.md) | Riscos e como tratar |
 | [15-compatibility-tests.md](15-compatibility-tests.md) | Roteiro para testar em outros computadores, e os resultados |
+| [16-beta-release.md](16-beta-release.md) | O que falta para abrir o projeto e publicar a versão beta |
 | [adr](adr/README.md) | Decisões de arquitetura, com os motivos |
 | [original-design.md](original-design.md) | O documento de modelagem, com todas as fontes |
 

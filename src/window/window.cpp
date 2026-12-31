@@ -191,6 +191,8 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         window.Content(root);
         window.ExtendsContentIntoTitleBar(true);
         window.SetTitleBar(root.FindName(L"TitleArea").as<mux::UIElement>());
+        // the window buttons follow the taller title bar
+        window.AppWindow().TitleBar().PreferredHeightOption(winrt::Microsoft::UI::Windowing::TitleBarHeightOption::Tall);
         window.Closed([this](auto&&, auto&&) { hold(false); timer.Stop(); if (meterTimer) meterTimer.Stop(); DestroyWindow(receiver); });
 
         winrt::check_hresult(window.as<IWindowNative>()->get_WindowHandle(&handle));
@@ -201,7 +203,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
             const HANDLE icon = LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_AFINO), IMAGE_ICON, size, size, LR_SHARED);
             SendMessageW(handle, WM_SETICON, use, reinterpret_cast<LPARAM>(icon));
         }
-        if (const auto picture = appIcon(MulDiv(32, dpi, 96))) root.FindName(L"AppIcon").as<controls::Image>().Source(picture);
+        if (const auto picture = appIcon(MulDiv(28, dpi, 96))) root.FindName(L"AppIcon").as<controls::Image>().Source(picture);
 
         listen();
         open(Screen::Equalizer);
@@ -248,8 +250,12 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
                 if (e.SelectedItem() == root.FindName(item) && screen != wanted) { open(wanted); draw(); }
         });
         // in a narrow window the menu closes, and this button brings it back
-        menu.DisplayModeChanged([title](auto&&, const controls::NavigationViewDisplayModeChangedEventArgs& e) {
-            title.IsPaneToggleButtonVisible(e.DisplayMode() != controls::NavigationViewDisplayMode::Expanded);
+        const auto icon = root.FindName(L"AppIcon").as<controls::Image>();
+        menu.DisplayModeChanged([title, icon](auto&&, const controls::NavigationViewDisplayModeChangedEventArgs& e) {
+            const bool narrow = e.DisplayMode() != controls::NavigationViewDisplayMode::Expanded;
+            title.IsPaneToggleButtonVisible(narrow);
+            // the title bar changes its own spaces with the button, and this keeps the icon at the same distance from the name
+            icon.Margin(narrow ? mux::Thickness{0, 0, 6, 0} : mux::Thickness{12, 0, -6, 0});
         });
         title.PaneToggleRequested([this](auto&&, auto&&) { menu.IsPaneOpen(!menu.IsPaneOpen()); });
     }
@@ -1110,7 +1116,7 @@ struct App : mux::ApplicationT<App, mux::Markup::IXamlMetadataProvider> {
         card(L"\uE74D", L"Desinstalar", L"Remove o Afino e devolve o som original. Você escolhe se guarda os presets.", uninstall);
 
         group(L"Sobre");
-        card(L"\uE946", L"Afino " + wide(AFINO_VERSION_TEXT), L"Código aberto, com a licença Apache 2.0. Os presets tradicionais usam ganhos do Android Open Source Project. A janela usa partes do Windows App SDK, da Microsoft.", nullptr);
+        card(L"\uE946", L"Afino " + wide(AFINO_VERSION_TEXT), L"Versão beta: pode ter falhas. Código aberto, com a licença Apache 2.0. Os presets tradicionais usam ganhos do Android Open Source Project. A janela usa partes do Windows App SDK, da Microsoft.", nullptr);
     }
 
     void solve() {

@@ -451,11 +451,11 @@ int firstTime(const std::vector<wstring>& asked) {
         Key audio;
         DWORD off = 0;
         const bool already = audio.read(kAudio) && audio.number(kProtected, off) && off == 1;
-        const wstring text = L"Em qual saída de som o Afino deve funcionar? Dá para mudar depois.\n\nO som para algumas vezes durante a instalação. Pause a música antes." + (bad.empty() ? L"" : L"\n\nFicam de fora:" + bad) + equalizerWarning();
+        const wstring text = L"Esta é uma versão beta e pode ter falhas.\n\nEm qual saída de som o Afino deve funcionar? Dá para mudar depois.\n\nO som para algumas vezes durante a instalação. Pause a música antes." + (bad.empty() ? L"" : L"\n\nFicam de fora:" + bad) + equalizerWarning();
         const wstring more = wstring(L"O Afino grava os arquivos em ") + place.folder + L", liga o motor à saída escolhida e " +
             (already ? L"mantém a chave DisableProtectedAudioDG, que já estava ligada neste computador."
                      : L"liga a chave DisableProtectedAudioDG do Windows, porque o motor ainda não tem assinatura digital. Com ela ligada, programas com som protegido podem ficar sem som.") +
-            L"\n\nA janela usa partes do Windows App SDK, da Microsoft, que não são de código aberto. A licença delas fica em " + inFolder(kWindowFolder) + L"\\licenca-microsoft.txt e em nuget.org/packages/Microsoft.WindowsAppSDK.Foundation." +
+            L"\n\nA janela usa partes do Windows App SDK, da Microsoft, que não são de código aberto. A licença delas fica em " + inFolder(kWindowFolder) + L"\\licenca-microsoft.txt e em nuget.org/packages/Microsoft.WindowsAppSDK.Foundation. A Microsoft diz que elas podem coletar dados de uso. O código do Afino não acessa a internet." +
             L"\n\nPara desfazer tudo, desinstale o Afino em Configurações do Windows, Aplicativos.";
         TASKDIALOGCONFIG c = base(L"Instalar o Afino", text.c_str());
         c.dwCommonButtons = TDCBF_CANCEL_BUTTON;

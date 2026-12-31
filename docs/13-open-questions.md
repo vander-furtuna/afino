@@ -42,9 +42,9 @@ As perguntas 1 a 5 foram decididas por Vander em 28/12/2026: instalador, atalho,
 
 ## Etapa 6 e distribuição
 
-**21. Assinar?** Perguntar à Microsoft se ela assina um efeito de uso geral antes de gastar. Sem assinatura, há o aviso do SmartScreen e a chave da proteção ligada.
+**21. Assinar?** Perguntar à Microsoft se ela assina um efeito de uso geral antes de gastar. Sem assinatura, há o aviso do SmartScreen e a chave da proteção ligada. Para o instalador, Vander deixou a assinatura para depois, em 30/12/2026. O rascunho do pedido gratuito à SignPath Foundation está na branch `docs/code-signing-draft`.
 
-**22. Como distribuir?** Página no GitHub, site próprio ou winget. O repositório é privado hoje.
+**22. Como distribuir?** Decidido: Releases do GitHub, como beta, com o repositório público. O preparo está em [16-beta-release.md](16-beta-release.md). O winget fica para depois.
 
 **23. Atualizações.** Falta decidir se o app confere versões novas, e como. A bandeja hoje não acessa a internet.
 

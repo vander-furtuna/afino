@@ -1,0 +1,49 @@
+name: Installer
+
+# builds the installer from the source, so that anyone can see where the file came from; nothing is signed or published
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: [.github/workflows/installer.yml, scripts/check-release-files.ps1]
+
+permissions: {}
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - run: 'python -m pip install --only-binary :all: -r tests/conformance/requirements.txt'
+      - run: ./scripts/build.ps1 -Preset release
+        shell: pwsh
+      - name: Check the names and versions, and write the SHA-256
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          ./scripts/check-release-files.ps1 -Tag $env:TAG
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item 'build/release/bin/Instalar Afino.exe' out
+          $line = (Get-FileHash 'out/Instalar Afino.exe' -Algorithm SHA256).Hash.ToLower() + '  Instalar Afino.exe'
+          Set-Content out/SHA256SUMS.txt $line
+          "Commit $env:GITHUB_SHA, not signed`n`n``$line``" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: afino-installer
+          path: out
+          if-no-files-found: error
+          retention-days: 14

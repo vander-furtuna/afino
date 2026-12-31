@@ -11,7 +11,7 @@ body:
     validations: { required: true }
   - type: input
     id: version
-    attributes: { label: Versão do Afino }
+    attributes: { label: Versão do Afino, description: Aparece no fim das Configurações da janela., placeholder: 0.5.0-beta.1 }
     validations: { required: true }
   - type: input
     id: windows

@@ -64,7 +64,9 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 
 ## Próximos passos
 
-1. Etapa 6: outros computadores, placas de som e jogos, com o roteiro de [15-compatibility-tests.md](15-compatibility-tests.md).
+1. Abrir o projeto e publicar a versão beta, na ordem de [16-beta-release.md](16-beta-release.md).
+2. Landing page do Afino, inspirada no Fluent Design.
+3. Etapa 6: outros computadores, placas de som e jogos, com o roteiro de [15-compatibility-tests.md](15-compatibility-tests.md).
 
 ## Convenções
 
