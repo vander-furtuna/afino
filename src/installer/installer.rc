@@ -1,0 +1,35 @@
+// resources
+#pragma code_page(65001)
+#include <windows.h>
+#include "resources.h"
+#include "version.h"
+IDI_AFINO ICON "afino.ico"
+1 RT_MANIFEST "installer.manifest"
+IDR_ENGINE RCDATA "motor.dll"
+IDR_TRAY RCDATA "afino.exe"
+#ifdef AFINO_WITH_WINDOW
+IDR_WINDOW RCDATA "janela/afino-janela.exe"
+IDR_WINDOW_PARTS RCDATA "janela.cab"
+#endif
+1 VERSIONINFO
+FILEVERSION AFINO_VERSION
+PRODUCTVERSION AFINO_VERSION
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041604B0"
+    BEGIN
+      VALUE "FileDescription", "Instalador do Afino"
+      VALUE "ProductName", "Afino"
+      VALUE "CompanyName", "Afino"
+      VALUE "FileVersion", AFINO_VERSION_TEXT
+      VALUE "ProductVersion", AFINO_VERSION_TEXT
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x416, 1200
+  END
+END

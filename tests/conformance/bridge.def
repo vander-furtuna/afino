@@ -1,0 +1,15 @@
+EXPORTS
+  create
+  destroy
+  change
+  play
+  is_silent
+  lowest_gain
+  settings_size
+  sanitize_settings
+  preset_count
+  preset_name
+  build_preset
+  peak_db
+  parse_text
+  race

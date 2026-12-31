@@ -1,0 +1,30 @@
+name: Defeito
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Falha de segurança? Não abra um relato aqui. Siga o SECURITY.md.
+  - type: textarea
+    id: what
+    attributes: { label: O que aconteceu, description: O que você fez, o que esperava e o que viu ou ouviu. }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Versão do Afino, description: Aparece no fim das Configurações da janela., placeholder: 0.5.0-beta.1 }
+    validations: { required: true }
+  - type: input
+    id: windows
+    attributes: { label: Versão do Windows, placeholder: Windows 11 25H2 }
+    validations: { required: true }
+  - type: input
+    id: output
+    attributes: { label: Saída de som, placeholder: Fones Realtek }
+    validations: { required: true }
+  - type: checkboxes
+    id: others
+    attributes:
+      label: Outros programas de áudio
+      options:
+        - label: Tenho o Equalizer APO instalado
+        - label: Uso Dolby, DTS ou outro efeito do fabricante

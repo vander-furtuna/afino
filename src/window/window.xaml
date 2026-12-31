@@ -1,0 +1,687 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <!-- the full red of windows in both themes: the critical color of the dark one is too light to fill a button -->
+          <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="ConfirmBackBrush" Color="#C42B1C"/>
+            <SolidColorBrush x:Key="ConfirmTextBrush" Color="White"/>
+          </ResourceDictionary>
+          <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="ConfirmBackBrush" Color="#C42B1C"/>
+            <SolidColorBrush x:Key="ConfirmTextBrush" Color="White"/>
+          </ResourceDictionary>
+          <ResourceDictionary x:Key="HighContrast">
+            <SolidColorBrush x:Key="ConfirmBackBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+            <SolidColorBrush x:Key="ConfirmTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+          </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    <!-- what takes something away: the critical color of windows, and an icon that comes in the tag -->
+    <Style x:Key="DestructiveButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}"/>
+        <Setter Property="Tag" Value="&#xE74D;"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Grid x:Name="Back" Background="{TemplateBinding Background}" BackgroundSizing="{TemplateBinding BackgroundSizing}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                <VisualStateManager.VisualStateGroups>
+                  <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal"/>
+                    <VisualState x:Name="PointerOver">
+                      <VisualState.Setters>
+                        <Setter Target="Back.Background" Value="{ThemeResource ButtonBackgroundPointerOver}"/>
+                      </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                      <VisualState.Setters>
+                        <Setter Target="Back.Background" Value="{ThemeResource ButtonBackgroundPressed}"/>
+                        <Setter Target="Back.Opacity" Value="0.8"/>
+                      </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                      <VisualState.Setters>
+                        <Setter Target="Back.Background" Value="{ThemeResource ButtonBackgroundDisabled}"/>
+                        <Setter Target="Back.BorderBrush" Value="{ThemeResource ButtonBorderBrushDisabled}"/>
+                        <Setter Target="Icon.Foreground" Value="{ThemeResource ButtonForegroundDisabled}"/>
+                        <Setter Target="Words.Foreground" Value="{ThemeResource ButtonForegroundDisabled}"/>
+                      </VisualState.Setters>
+                    </VisualState>
+                  </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                  <FontIcon x:Name="Icon" FontSize="14" Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{TemplateBinding Foreground}" AutomationProperties.AccessibilityView="Raw"/>
+                  <ContentPresenter x:Name="Words" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" AutomationProperties.AccessibilityView="Raw"/>
+                </StackPanel>
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="DestructiveConfirm" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Background" Value="{ThemeResource ConfirmBackBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource ConfirmTextBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Tag" Value="&#xE74D;"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Grid x:Name="Back" Background="{TemplateBinding Background}" BackgroundSizing="{TemplateBinding BackgroundSizing}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                <VisualStateManager.VisualStateGroups>
+                  <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal"/>
+                    <VisualState x:Name="PointerOver">
+                      <VisualState.Setters>
+                        <Setter Target="Back.Background" Value="{ThemeResource ConfirmBackBrush}"/>
+                        <Setter Target="Back.Opacity" Value="0.9"/>
+                      </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                      <VisualState.Setters>
+                        <Setter Target="Back.Background" Value="{ThemeResource ConfirmBackBrush}"/>
+                        <Setter Target="Back.Opacity" Value="0.8"/>
+                      </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                      <VisualState.Setters>
+                        <Setter Target="Back.Background" Value="{ThemeResource AccentButtonBackgroundDisabled}"/>
+                        <Setter Target="Back.BorderBrush" Value="{ThemeResource AccentButtonBorderBrushDisabled}"/>
+                        <Setter Target="Icon.Foreground" Value="{ThemeResource AccentButtonForegroundDisabled}"/>
+                        <Setter Target="Words.Foreground" Value="{ThemeResource AccentButtonForegroundDisabled}"/>
+                      </VisualState.Setters>
+                    </VisualState>
+                  </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                  <FontIcon x:Name="Icon" FontSize="14" Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{TemplateBinding Foreground}" AutomationProperties.AccessibilityView="Raw"/>
+                  <ContentPresenter x:Name="Words" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" AutomationProperties.AccessibilityView="Raw"/>
+                </StackPanel>
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+    </Style>
+    <DataTemplate x:Key="GroupTitle">
+      <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,12,0,4" AutomationProperties.HeadingLevel="Level2"/>
+    </DataTemplate>
+    <DataTemplate x:Key="PresetGrid">
+      <ItemsRepeater TabFocusNavigation="Once" XYFocusKeyboardNavigation="Enabled">
+        <ItemsRepeater.Layout>
+          <UniformGridLayout MinItemWidth="160" MinItemHeight="76" MinRowSpacing="8" MinColumnSpacing="8" ItemsStretch="Fill"/>
+        </ItemsRepeater.Layout>
+      </ItemsRepeater>
+    </DataTemplate>
+    <DataTemplate x:Key="PresetTile">
+      <RadioButton GroupName="Presets" Style="{ThemeResource DefaultToggleButtonStyle}" Height="76" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+        <StackPanel Spacing="6">
+          <PathIcon Width="96" Height="28" HorizontalAlignment="Center"/>
+          <TextBlock HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </RadioButton>
+    </DataTemplate>
+    <DataTemplate x:Key="Dial">
+      <Grid ColumnSpacing="8" RowSpacing="4">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock/>
+        <TextBlock Grid.Column="1" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        <Slider Grid.Row="1" Grid.ColumnSpan="2" IsThumbToolTipEnabled="False"/>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="NameDialog">
+      <ContentDialog Style="{ThemeResource DefaultContentDialogStyle}" CloseButtonText="Cancelar" DefaultButton="Primary">
+        <StackPanel Spacing="8">
+          <TextBox Header="Nome do preset" MaxLength="40"/>
+          <TextBlock TextWrapping="Wrap" MinHeight="40" Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+      </ContentDialog>
+    </DataTemplate>
+    <DataTemplate x:Key="TellDialog">
+      <ContentDialog Style="{ThemeResource DefaultContentDialogStyle}" CloseButtonText="Fechar" DefaultButton="Close">
+        <TextBlock TextWrapping="Wrap"/>
+      </ContentDialog>
+    </DataTemplate>
+    <DataTemplate x:Key="RemoveDialog">
+      <ContentDialog Style="{ThemeResource DefaultContentDialogStyle}" PrimaryButtonText="Apagar" PrimaryButtonStyle="{StaticResource DestructiveConfirm}" CloseButtonText="Cancelar" DefaultButton="Close">
+        <TextBlock TextWrapping="Wrap"/>
+      </ContentDialog>
+    </DataTemplate>
+    <DataTemplate x:Key="Card">
+      <Border Padding="16,12" MinHeight="64" CornerRadius="4" BorderThickness="1"
+              Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+        <Grid ColumnSpacing="16">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <FontIcon FontSize="16" AutomationProperties.AccessibilityView="Raw"/>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock TextWrapping="Wrap"/>
+            <TextBlock TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+          </StackPanel>
+          <ContentPresenter Grid.Column="2" VerticalAlignment="Center"/>
+        </Grid>
+      </Border>
+    </DataTemplate>
+    <DataTemplate x:Key="PresetRow">
+      <Grid ColumnSpacing="16">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <PathIcon Width="72" Height="28" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="BandRow">
+      <Grid ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="28"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="84"/>
+          <ColumnDefinition Width="76"/>
+          <ColumnDefinition Width="48"/>
+        </Grid.ColumnDefinitions>
+        <CheckBox MinWidth="0" Width="28"/>
+        <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+        <TextBlock Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="3" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="4" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="5" VerticalAlignment="Center"/>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="BandPoint">
+      <Grid Width="24" Height="24">
+        <Border CornerRadius="12" BorderThickness="2" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"/>
+        <Border CornerRadius="12" Background="{ThemeResource AccentFillColorDefaultBrush}"/>
+        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="BandSlider">
+      <StackPanel Spacing="4">
+        <TextBlock HorizontalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        <Slider Orientation="Vertical" Height="180" HorizontalAlignment="Center" Minimum="-12" Maximum="12" StepFrequency="0.1" SmallChange="0.5" LargeChange="2"
+                TickFrequency="12" TickPlacement="Outside" IsThumbToolTipEnabled="False"/>
+        <TextBlock HorizontalAlignment="Center"/>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="GridLine">
+      <Border Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+    </DataTemplate>
+    <DataTemplate x:Key="GridText">
+      <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+    </DataTemplate>
+    <DataTemplate x:Key="EqualizerPage">
+      <ScrollViewer>
+        <StackPanel Padding="40,28">
+          <Grid ColumnSpacing="16" RowSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel>
+              <TextBlock x:Name="OutputName" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                         AutomationProperties.HeadingLevel="Level1"/>
+              <TextBlock Text="Saída em uso. Cada saída guarda o próprio ajuste." Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                         TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <StackPanel x:Name="TopTools" Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+              <SelectorBar x:Name="Mode" VerticalAlignment="Center" AutomationProperties.Name="Modo do equalizador">
+                <SelectorBarItem Text="Simples" IsSelected="True"/>
+                <SelectorBarItem Text="Faixas"/>
+                <SelectorBarItem Text="Avançado"/>
+              </SelectorBar>
+              <Button x:Name="Compare" VerticalAlignment="Center" Content="Segure para comparar" IsEnabled="False"/>
+            </StackPanel>
+          </Grid>
+          <Border Height="200" Margin="0,20,0,8" CornerRadius="8" BorderThickness="1"
+                  Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+            <Grid x:Name="CurveArea">
+              <Border Height="1" VerticalAlignment="Center" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+              <Polygon x:Name="CurveFill" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.2"/>
+              <Polyline x:Name="CurveLine" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2.5" StrokeLineJoin="Round"/>
+            </Grid>
+          </Border>
+          <Grid>
+            <TextBlock Text="Graves" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <TextBlock x:Name="Phrase" HorizontalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <TextBlock Text="Agudos" HorizontalAlignment="Right" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+          </Grid>
+          <ItemsRepeater x:Name="Dials" Margin="0,20,0,8">
+            <ItemsRepeater.Layout>
+              <UniformGridLayout MinItemWidth="180" MinRowSpacing="8" MinColumnSpacing="32" ItemsStretch="Fill"/>
+            </ItemsRepeater.Layout>
+          </ItemsRepeater>
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+            <Button x:Name="SavePreset" Content="Salvar como preset" IsEnabled="False"/>
+            <Button x:Name="RenamePreset" Content="Renomear" Visibility="Collapsed"/>
+            <Button x:Name="RemovePreset" Style="{StaticResource DestructiveButton}" Content="Apagar" Visibility="Collapsed"/>
+            <TextBlock x:Name="EditedNote" Text="Filtros alterados, ainda não salvos" VerticalAlignment="Center" Visibility="Collapsed" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+          </StackPanel>
+          <StackPanel x:Name="Presets"/>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+    <DataTemplate x:Key="BandsPage">
+      <ScrollViewer>
+        <StackPanel Padding="40,28">
+          <Grid ColumnSpacing="16" RowSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel>
+              <TextBlock x:Name="OutputName" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                         AutomationProperties.HeadingLevel="Level1"/>
+              <TextBlock Text="Saída em uso. Cada saída guarda o próprio ajuste." Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                         TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <StackPanel x:Name="TopTools" Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+              <SelectorBar x:Name="Mode" VerticalAlignment="Center" AutomationProperties.Name="Modo do equalizador">
+                <SelectorBarItem Text="Simples"/>
+                <SelectorBarItem Text="Faixas" IsSelected="True"/>
+                <SelectorBarItem Text="Avançado"/>
+              </SelectorBar>
+              <Button x:Name="Compare" VerticalAlignment="Center" Content="Segure para comparar" IsEnabled="False"/>
+            </StackPanel>
+          </Grid>
+          <Grid Margin="0,20,0,0" ColumnSpacing="16" RowSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ComboBox x:Name="PresetBox" Width="200" AutomationProperties.Name="Preset"/>
+              <Button x:Name="Undo" Height="32" ToolTipService.ToolTip="Desfazer (Ctrl + Z)" AutomationProperties.Name="Desfazer" IsEnabled="False">
+                <Button.KeyboardAccelerators><KeyboardAccelerator Key="Z" Modifiers="Control"/></Button.KeyboardAccelerators>
+                <FontIcon Glyph="&#xE7A7;" FontSize="14"/>
+              </Button>
+              <Button x:Name="Redo" Height="32" ToolTipService.ToolTip="Refazer (Ctrl + Y)" AutomationProperties.Name="Refazer" IsEnabled="False">
+                <Button.KeyboardAccelerators><KeyboardAccelerator Key="Y" Modifiers="Control"/></Button.KeyboardAccelerators>
+                <FontIcon Glyph="&#xE7A6;" FontSize="14"/>
+              </Button>
+            </StackPanel>
+            <StackPanel x:Name="EditTools" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+              <Button x:Name="DropDraft" Style="{StaticResource DestructiveButton}" Tag="&#xE711;" Content="Descartar alterações" Visibility="Collapsed"/>
+              <Button x:Name="ZeroBands" Content="Zerar faixas" IsEnabled="False"/>
+              <Button x:Name="SavePreset" Content="Salvar" IsEnabled="False"/>
+            </StackPanel>
+          </Grid>
+          <Border Height="200" Margin="0,12,0,8" CornerRadius="8" BorderThickness="1"
+                  Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+            <Grid x:Name="CurveArea" AutomationProperties.AccessibilityView="Raw">
+              <Canvas x:Name="CurveGrid"/>
+              <Polygon x:Name="CurveFill" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.2"/>
+              <Polyline x:Name="CurveLine" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2.5" StrokeLineJoin="Round"/>
+            </Grid>
+          </Border>
+          <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="Phrase" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <TextBlock x:Name="EditedNote" Grid.Column="1" Text="Alterações ainda não salvas" Visibility="Collapsed" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+          </Grid>
+          <Grid x:Name="Sliders" Margin="0,16,0,0"/>
+          <TextBlock x:Name="TenNote" Margin="0,16,0,0" TextWrapping="Wrap" Visibility="Collapsed" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+    <DataTemplate x:Key="AdvancedPage">
+      <ScrollViewer>
+        <StackPanel x:Name="Whole" Padding="40,28">
+          <Grid ColumnSpacing="16" RowSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel>
+              <TextBlock x:Name="OutputName" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                         AutomationProperties.HeadingLevel="Level1"/>
+              <TextBlock Text="Saída em uso. Cada saída guarda o próprio ajuste." Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                         TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <StackPanel x:Name="TopTools" Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+              <SelectorBar x:Name="Mode" VerticalAlignment="Center" AutomationProperties.Name="Modo do equalizador">
+                <SelectorBarItem Text="Simples"/>
+                <SelectorBarItem Text="Faixas"/>
+                <SelectorBarItem Text="Avançado" IsSelected="True"/>
+              </SelectorBar>
+              <Button x:Name="Compare" VerticalAlignment="Center" Content="Segure para comparar" IsEnabled="False"/>
+            </StackPanel>
+          </Grid>
+          <Grid Margin="0,20,0,0" ColumnSpacing="16" RowSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ComboBox x:Name="PresetBox" Width="200" AutomationProperties.Name="Preset"/>
+              <Button x:Name="Undo" Height="32" ToolTipService.ToolTip="Desfazer (Ctrl + Z)" AutomationProperties.Name="Desfazer" IsEnabled="False">
+                <Button.KeyboardAccelerators><KeyboardAccelerator Key="Z" Modifiers="Control"/></Button.KeyboardAccelerators>
+                <FontIcon Glyph="&#xE7A7;" FontSize="14"/>
+              </Button>
+              <Button x:Name="Redo" Height="32" ToolTipService.ToolTip="Refazer (Ctrl + Y)" AutomationProperties.Name="Refazer" IsEnabled="False">
+                <Button.KeyboardAccelerators><KeyboardAccelerator Key="Y" Modifiers="Control"/></Button.KeyboardAccelerators>
+                <FontIcon Glyph="&#xE7A6;" FontSize="14"/>
+              </Button>
+            </StackPanel>
+            <StackPanel x:Name="EditTools" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+              <Button x:Name="DropDraft" Style="{StaticResource DestructiveButton}" Tag="&#xE711;" Content="Descartar alterações" Visibility="Collapsed"/>
+              <Button x:Name="SavePreset" Content="Salvar" IsEnabled="False"/>
+              <Button x:Name="AddBand" Content="Adicionar filtro" Style="{ThemeResource AccentButtonStyle}" IsEnabled="False"/>
+            </StackPanel>
+          </Grid>
+          <Border Height="264" Margin="0,12,0,8" CornerRadius="8" BorderThickness="1"
+                  Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+            <Grid x:Name="CurveArea" Background="Transparent" AutomationProperties.AccessibilityView="Raw">
+              <Canvas x:Name="CurveGrid" IsHitTestVisible="False"/>
+              <Polygon x:Name="CurveFill" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.2" IsHitTestVisible="False"/>
+              <Polyline x:Name="OneLine" Stroke="{ThemeResource TextFillColorSecondaryBrush}" StrokeThickness="1.5" StrokeDashArray="3,3" IsHitTestVisible="False"/>
+              <Polyline x:Name="CurveLine" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2.5" StrokeLineJoin="Round" IsHitTestVisible="False"/>
+              <Canvas x:Name="Points" IsHitTestVisible="False"/>
+            </Grid>
+          </Border>
+          <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="Phrase" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <TextBlock x:Name="EditedNote" Grid.Column="1" Text="Alterações ainda não salvas" Visibility="Collapsed" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+          </Grid>
+          <Border Margin="0,12,0,0" Padding="16,12" CornerRadius="8" BorderThickness="1"
+                  Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+            <StackPanel Spacing="8">
+              <Grid ColumnSpacing="40">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                  <TextBlock Text="Pré-ganho automático" VerticalAlignment="Center"/>
+                  <ToggleSwitch x:Name="AutoPreGain" MinWidth="0" OnContent="" OffContent="" Margin="0,0,-12,0" VerticalAlignment="Center" AutomationProperties.Name="Pré-ganho automático"/>
+                  <TextBox x:Name="PreGain" Width="96" VerticalAlignment="Center" AutomationProperties.Name="Pré-ganho"/>
+                </StackPanel>
+                <Grid x:Name="Meters" Grid.Column="1" ColumnSpacing="12" VerticalAlignment="Center">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="16"/>
+                    <RowDefinition Height="16"/>
+                    <RowDefinition Height="Auto"/>
+                  </Grid.RowDefinitions>
+                  <TextBlock Text="E" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.AccessibilityView="Raw"/>
+                  <TextBlock Grid.Row="1" Text="D" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.AccessibilityView="Raw"/>
+                  <Border x:Name="MeterRoom" Grid.Column="1" Height="6" CornerRadius="3" Background="{ThemeResource ControlStrongFillColorDisabledBrush}"/>
+                  <Border Grid.Row="1" Grid.Column="1" Height="6" CornerRadius="3" Background="{ThemeResource ControlStrongFillColorDisabledBrush}"/>
+                  <Border x:Name="LeftMeter" Grid.Column="1" Height="6" Width="0" HorizontalAlignment="Left" CornerRadius="3" Background="{ThemeResource AccentFillColorDefaultBrush}"/>
+                  <Border x:Name="RightMeter" Grid.Row="1" Grid.Column="1" Height="6" Width="0" HorizontalAlignment="Left" CornerRadius="3" Background="{ThemeResource AccentFillColorDefaultBrush}"/>
+                  <TextBlock x:Name="MeterText" TextWrapping="Wrap" Grid.Row="2" Grid.Column="1" Margin="0,4,0,0" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </Grid>
+              </Grid>
+              <TextBlock x:Name="PreGainAdvice" Visibility="Collapsed" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/>
+            </StackPanel>
+          </Border>
+          <Grid Margin="0,16,0,0" ColumnSpacing="40" RowSpacing="16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="1" Margin="-12,0,0,0">
+              <Grid x:Name="BandHeaders" ColumnSpacing="8" Margin="16,0,12,4">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="28"/>
+                  <ColumnDefinition Width="28"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="84"/>
+                  <ColumnDefinition Width="76"/>
+                  <ColumnDefinition Width="48"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="2" Text="Filtro" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <TextBlock Grid.Column="3" Text="Frequência" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <TextBlock Grid.Column="4" Text="Ganho" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <TextBlock Grid.Column="5" Text="Q" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+              </Grid>
+              <ListView x:Name="Bands" AutomationProperties.Name="Filtros"/>
+              <TextBlock x:Name="NoBands" Margin="12,8,0,0" TextWrapping="Wrap" Text="Nenhum filtro. Clique em “Adicionar filtro” ou dê dois cliques na curva."/>
+              <StackPanel x:Name="ToneArea" Margin="12,16,0,0" Spacing="8" Visibility="Collapsed">
+                <TextBlock x:Name="ToneText" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <Button x:Name="ToneToBands" Content="Transformar em filtros"/>
+              </StackPanel>
+            </StackPanel>
+            <StackPanel x:Name="Details" Grid.Row="1" Grid.Column="1" Width="264" VerticalAlignment="Top" Spacing="12">
+              <TextBlock x:Name="BandTitle" Style="{ThemeResource SubtitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level2"/>
+              <ComboBox x:Name="BandKind" Header="Tipo" HorizontalAlignment="Stretch"/>
+              <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="64"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="BandHertz" Header="Frequência"/>
+                <TextBox x:Name="BandGain" Grid.Column="1" Header="Ganho"/>
+                <TextBox x:Name="BandQuality" Grid.Column="2" Header="Q"/>
+              </Grid>
+              <Button x:Name="RemoveBand" Style="{StaticResource DestructiveButton}" Content="Apagar filtro"/>
+              <TextBlock TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                         Text="Arraste os pontos da curva, ou digite os valores. As setas para cima e para baixo também mudam o número. Sobre a curva, Ctrl e a roda do mouse mudam o Q, que é a largura do filtro."/>
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+    <DataTemplate x:Key="PresetsPage">
+      <ScrollViewer>
+        <Grid x:Name="Columns" Padding="40,28" ColumnSpacing="40" RowSpacing="20">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <StackPanel Grid.ColumnSpan="2" Spacing="8">
+            <Grid>
+              <TextBlock Text="Presets" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <Button x:Name="ImportPreset" AutomationProperties.Name="Importar">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE896;" FontSize="14"/>
+                    <TextBlock Text="Importar"/>
+                  </StackPanel>
+                </Button>
+                <Button x:Name="NewPreset" AutomationProperties.Name="Novo preset">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE710;" FontSize="14"/>
+                    <TextBlock Text="Novo preset"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Grid>
+            <SelectorBar x:Name="Filter" Margin="-12,0,0,0">
+              <SelectorBarItem Text="Todos" IsSelected="True"/>
+              <SelectorBarItem Text="Meus"/>
+              <SelectorBarItem Text="Rápidos"/>
+              <SelectorBarItem Text="Tradicionais"/>
+              <SelectorBarItem Text="Profissionais"/>
+            </SelectorBar>
+          </StackPanel>
+          <StackPanel x:Name="Library" Grid.Row="2" Margin="-12,-12,0,0"/>
+          <StackPanel x:Name="Details" Grid.Row="2" Grid.Column="1" Width="304" VerticalAlignment="Top" Spacing="8">
+            <Border Height="132" CornerRadius="8" BorderThickness="1"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+              <Grid x:Name="PickedArea">
+                <Border Height="1" VerticalAlignment="Center" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+                <Polygon x:Name="PickedFill" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.2"/>
+                <Polyline x:Name="PickedLine" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2" StrokeLineJoin="Round"/>
+              </Grid>
+            </Border>
+            <TextBlock x:Name="PickedName" Margin="0,8,0,0" TextWrapping="Wrap" Style="{ThemeResource SubtitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level2"/>
+            <TextBlock x:Name="PickedAbout" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <TextBlock x:Name="PickedFilters" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <Button x:Name="UsePicked" Margin="0,8,0,0" HorizontalAlignment="Stretch" Style="{ThemeResource AccentButtonStyle}">
+              <TextBlock x:Name="UsePickedText" TextTrimming="CharacterEllipsis"/>
+            </Button>
+            <Grid x:Name="CopyTools" ColumnSpacing="8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Button x:Name="DuplicatePicked" HorizontalAlignment="Stretch" AutomationProperties.Name="Duplicar">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <FontIcon Glyph="&#xE8C8;" FontSize="14"/>
+                  <TextBlock Text="Duplicar"/>
+                </StackPanel>
+              </Button>
+              <Button x:Name="ExportPicked" Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.Name="Exportar">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <FontIcon Glyph="&#xE898;" FontSize="14"/>
+                  <TextBlock Text="Exportar"/>
+                </StackPanel>
+              </Button>
+            </Grid>
+            <Grid x:Name="OwnTools" ColumnSpacing="8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Button x:Name="RenamePicked" Content="Renomear" HorizontalAlignment="Stretch"/>
+              <Button x:Name="RemovePicked" Grid.Column="1" Style="{StaticResource DestructiveButton}" Content="Apagar" HorizontalAlignment="Stretch"/>
+            </Grid>
+            <TextBlock x:Name="FactoryHint" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+    </DataTemplate>
+    <DataTemplate x:Key="DevicesPage">
+      <ScrollViewer>
+        <StackPanel Padding="40,28">
+          <Grid ColumnSpacing="16" Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="Dispositivos" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
+              <TextBlock Text="Ao conectar uma saída, o ajuste dela entra sozinho." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <Button x:Name="PickOutputs" Grid.Column="1" VerticalAlignment="Center" Content="Escolher saídas"/>
+          </Grid>
+          <TextBlock x:Name="NoDevices" Text="O Afino não está em nenhuma saída de som." TextWrapping="Wrap"/>
+          <StackPanel x:Name="Devices" Spacing="4"/>
+          <TextBlock Margin="0,16,0,0" Text="Programas que usam ASIO ou o modo exclusivo tocam sem o equalizador." TextWrapping="Wrap"
+                     Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+    <DataTemplate x:Key="SettingsPage">
+      <ScrollViewer>
+        <StackPanel Padding="40,28" Spacing="4">
+          <TextBlock Text="Configurações" Style="{ThemeResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"/>
+          <StackPanel x:Name="Settings" Spacing="4"/>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+    </ResourceDictionary>
+  </Grid.Resources>
+  <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="*"/>
+  </Grid.RowDefinitions>
+  <TitleBar x:Name="TitleArea" Title="Afino" Subtitle="Beta">
+    <TitleBar.LeftHeader>
+      <Image x:Name="AppIcon" Width="28" Height="28" Margin="12,0,-6,0" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw"/>
+    </TitleBar.LeftHeader>
+  </TitleBar>
+  <NavigationView x:Name="Menu" Grid.Row="1" OpenPaneLength="232" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="False">
+    <NavigationView.PaneHeader>
+      <Grid Margin="16,4,16,12" ColumnSpacing="8" HorizontalAlignment="Stretch">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="StateText" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+          <TextBlock x:Name="ShortcutText" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        </StackPanel>
+        <ToggleSwitch x:Name="OnSwitch" Grid.Column="1" MinWidth="0" VerticalAlignment="Center" IsEnabled="False"
+                      OnContent="" OffContent="" AutomationProperties.Name="Equalizador"/>
+      </Grid>
+    </NavigationView.PaneHeader>
+    <NavigationView.MenuItems>
+      <NavigationViewItem x:Name="EqualizerItem" Content="Equalizador" IsSelected="True">
+        <NavigationViewItem.Icon><FontIcon Glyph="&#xE9E9;"/></NavigationViewItem.Icon>
+      </NavigationViewItem>
+      <NavigationViewItem x:Name="PresetsItem" Content="Presets">
+        <NavigationViewItem.Icon><FontIcon Glyph="&#xE8FD;"/></NavigationViewItem.Icon>
+      </NavigationViewItem>
+      <NavigationViewItem x:Name="DevicesItem" Content="Dispositivos">
+        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F6;"/></NavigationViewItem.Icon>
+      </NavigationViewItem>
+    </NavigationView.MenuItems>
+    <NavigationView.FooterMenuItems>
+      <NavigationViewItem x:Name="SettingsItem" Content="Configurações">
+        <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;"/></NavigationViewItem.Icon>
+      </NavigationViewItem>
+    </NavigationView.FooterMenuItems>
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <InfoBar x:Name="Notice" IsClosable="False" Severity="Warning" Margin="40,20,40,0">
+        <InfoBar.ActionButton>
+          <Button x:Name="NoticeButton"/>
+        </InfoBar.ActionButton>
+      </InfoBar>
+      <Border x:Name="Page" Grid.Row="1"/>
+    </Grid>
+  </NavigationView>
+</Grid>
