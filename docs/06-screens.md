@@ -9,7 +9,7 @@ Os textos, cores e medidas exatos estão em `screen-sources/`. As imagens usam a
 | Item | Valor |
 | --- | --- |
 | Janela | 1200 × 760 |
-| Barra de título | 48 px, com o ícone em 20 px e o nome em 12 px |
+| Barra de título | 48 px, com o ícone em 28 px ao lado do nome, em 12 px |
 | Menu lateral | 232 px. Itens com 36 px, ícone de 16 px e marca de 3 × 16 px na cor de destaque |
 | Conteúdo | Margem de 28 px em cima e 40 px dos lados, canto de 8 px |
 | Título da página | 28/36 px, peso 600, Segoe UI Variable Display |
@@ -18,7 +18,7 @@ Os textos, cores e medidas exatos estão em `screen-sources/`. As imagens usam a
 | Cartões e curva | Canto de 8 px |
 | Chave | 40 × 20 px |
 
-O ícone do Afino, a chave "Ligado" e o atalho ficam no topo do menu lateral, em todas as telas.
+O ícone do Afino fica na barra de título, ao lado do nome. A chave "Ligado" e o atalho ficam no topo do menu lateral, em todas as telas.
 
 ## Ações destrutivas [Implementado]
 
