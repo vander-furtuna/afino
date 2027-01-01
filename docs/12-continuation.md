@@ -1,11 +1,11 @@
 # Continuação
 
-Este arquivo é o ponto de partida do Claude Code local. Estado em 30/12/2026.
+Este arquivo é o ponto de partida do Claude Code local. Estado em 01/01/2027.
 
 ## De onde partir
 
 - **Branch:** `develop`, que já tem os padrões do projeto, a bandeja e o instalador. Crie a sua a partir dela.
-- **As etapas 3, 4 e 5 terminaram,** e nada delas está na `main` ainda.
+- **As etapas 3, 4 e 5 terminaram** e estão na `main`, na versão `0.5.0-beta.1`.
 - **O merge é sempre de Vander.** O projeto segue o Git Flow do [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Estado de cada parte
@@ -65,8 +65,9 @@ Não apague `HKLM\SOFTWARE\Afino` nem `HKLM\SOFTWARE\AfinoTeste` à mão: é ali
 ## Próximos passos
 
 1. Acompanhar as issues da [v0.5.0-beta.1](https://github.com/vander-furtuna/afino/releases/tag/v0.5.0-beta.1), publicada em 31/12/2026. O registro está em [16-beta-release.md](16-beta-release.md).
-2. Publicar a landing page, que está no repositório `afino-site`, e ligar o botão de baixar à versão.
-3. Etapa 6: outros computadores, placas de som e jogos, com o roteiro de [15-compatibility-tests.md](15-compatibility-tests.md).
+2. Etapa 6: outros computadores, placas de som e jogos, com o roteiro de [15-compatibility-tests.md](15-compatibility-tests.md).
+
+O site está no ar em <https://afino.vander.tec.br>, no repositório [afino-site](https://github.com/vander-furtuna/afino-site). O botão de baixar aponta para uma versão fixa: atualize o site a cada publicação, como diz o [16-beta-release.md](16-beta-release.md).
 
 ## Convenções
 

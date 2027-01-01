@@ -25,6 +25,8 @@ Preparo da primeira versão pública, a `v0.5.0-beta.1`. Decisão de Vander em 3
 
 A tag precisa ser igual à versão do `CMakeLists.txt`: `scripts/check-release-files.ps1` recusa uma diferente. Na próxima beta, mude `AFINO_PRERELEASE` para `beta.2`. Na versão final, deixe vazio.
 
+Depois de publicar, atualize o site: no repositório `afino-site`, troque `VERSION` e os tamanhos em `src/features/download/constants/release.constant.ts`. Sem isso, o botão continua baixando a versão anterior.
+
 ## Se o antivírus acusar o instalador
 
 O Microsoft Defender acusou o instalador gerado pelo GitHub de `Trojan:Win32/Sabsik.FL.A!ml`. Era alarme falso: o arquivo foi enviado à Microsoft, que respondeu que ele não é malware e retirou a detecção em 31/12/2026.

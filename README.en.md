@@ -2,6 +2,8 @@
 
 A light, native, open source sound equalizer for Windows 11. [Leia em português](README.md).
 
+**[afino.vander.tec.br](https://afino.vander.tec.br)**: see it, try it with music in the browser and download it. In Portuguese for now.
+
 > [!WARNING]
 > **Beta version.** Afino works, but it has been tested on few computers and may have bugs. Create a restore point before installing and start with the volume low. The app itself is only in Portuguese for now.
 
@@ -15,9 +17,9 @@ A light, native, open source sound equalizer for Windows 11. [Leia em português
 
 ## Download
 
-Get `Instalar.Afino.exe` from [Releases](https://github.com/vander-furtuna/afino/releases). It needs Windows 11 on a 64-bit Intel or AMD processor, and administrator rights to install.
+Get `Instalar.Afino.exe` from the [website](https://afino.vander.tec.br) or from [Releases](https://github.com/vander-furtuna/afino/releases). It needs Windows 11 on a 64-bit Intel or AMD processor, and administrator rights to install.
 
-**Windows shows a warning when the installer opens,** because it is not signed yet. Make sure that you got it from this page, then choose "More info" and "Run anyway". Each release lists the SHA-256 of the file.
+**Windows shows a warning when the installer opens,** because it is not signed yet. Make sure that you got it from the website or this page, then choose "More info" and "Run anyway". Each release lists the SHA-256 of the file.
 
 ## Before installing
 
